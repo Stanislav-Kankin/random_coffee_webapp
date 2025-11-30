@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="max-w-4xl mx-auto px-4 py-10 space-y-6">
+
+  <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-6" data-aos="fade-down">
+    <h1 class="text-2xl font-semibold mb-2">Регистрация / анкета</h1>
+    <p class="text-sm text-slate-300">
+      Здесь вы указываете, как с вами можно связаться для встречи или созвона.
+      Контакты <span class="text-amber-300 font-semibold">не видны другим участникам</span>,
+      пока вы явно не согласитесь на встречу.
+    </p>
+  </div>
+
+  {% if errors and errors|length > 0 %}
+    <div class="bg-red-900/30 border border-red-500/60 rounded-2xl p-4 text-sm text-red-100" data-aos="fade-up">
+      <ul class="list-disc list-inside space-y-1">
+        {% for e in errors %}
+          <li>{{ e }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% set form = form if form is defined else {} %}
+
+  <form method="post" class="space-y-8" data-aos="fade-up">
+    <!-- Базовая информация -->
+    <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-4">
+      <h2 class="text-lg font-semibold">О вас</h2>
+
+      <div class="grid md:grid-cols-2 gap-4 text-sm">
+        <div>
+          <label class="block mb-1 text-slate-300">Имя <span class="text-red-400">*</span></label>
+          <input name="name" value="{{ form.name or '' }}"
+                 placeholder="Как к вам обращаться"
+                 class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block mb-1 text-slate-300">Город</label>
+          <input name="city" value="{{ form.city or '' }}"
+                 placeholder="Например: Dublin"
+                 class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block mb-1 text-slate-300">Профессия / род деятельности</label>
+          <input name="profession" value="{{ form.profession or '' }}"
+                 placeholder="Чем вы занимаетесь"
+                 class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block mb-1 text-slate-300">LinkedIn (по желанию)</label>
+          <input name="linkedin_url" value="{{ form.linkedin_url or '' }}"
+                 placeholder="https://linkedin.com/in/..."
+                 class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4 text-sm">
+        <div>
+          <label class="block mb-1 text-slate-300">Интересы / темы для разговора</label>
+          <textarea name="interests" rows="2"
+                    placeholder="О чём вам интересно поговорить, какие у вас хобби"
+                    class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400">{{ form.interests or '' }}</textarea>
+        </div>
+        <div>
+          <label class="block mb-1 text-slate-300">Пара слов о себе</label>
+          <textarea name="about" rows="2"
+                    placeholder="Кратко о себе в свободной форме"
+                    class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400">{{ form.about or '' }}</textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Способы связи -->
+    <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-4">
+      <h2 class="text-lg font-semibold">Предпочитаемые способы общения</h2>
+      <p class="text-sm text-slate-300 mb-2">
+        Выберите, как вам комфортнее общаться. Мы покажем контакты только тем,
+        с кем будет взаимный интерес к встрече.
+      </p>
+
+      {% set comms = form.communications if form.communications is defined else [] %}
+
+      <div class="grid md:grid-cols-2 gap-4 text-sm">
+        <label class="flex items-start gap-2">
+          <input type="checkbox" name="communications" value="whatsapp"
+                 {% if 'whatsapp' in comms %}checked{% endif %}
+                 class="mt-1">
+          <span>
+            <span class="font-medium text-slate-100">WhatsApp</span><br>
+            <span class="text-slate-400 text-xs">номер телефона или ссылка</span>
+          </span>
+        </label>
+
+        <label class="flex items-start gap-2">
+          <input type="checkbox" name="communications" value="telegram"
+                 {% if 'telegram' in comms %}checked{% endif %}
+                 class="mt-1">
+          <span>
+            <span class="font-medium text-slate-100">Telegram</span><br>
+            <span class="text-slate-400 text-xs">@username или ссылка</span>
+          </span>
+        </label>
+
+        <label class="flex items-start gap-2">
+          <input type="checkbox" name="communications" value="email"
+                 {% if 'email' in comms %}checked{% endif %}
+                 class="mt-1">
+          <span>
+            <span class="font-medium text-slate-100">Email</span><br>
+            <span class="text-slate-400 text-xs">подходит для переписки</span>
+          </span>
+        </label>
+
+        <label class="flex items-start gap-2">
+          <input type="checkbox" name="communications" value="in_person"
+                 {% if 'in_person' in comms %}checked{% endif %}
+                 class="mt-1">
+          <span>
+            <span class="font-medium text-slate-100">Личные встречи</span><br>
+            <span class="text-slate-400 text-xs">готовы встречаться оффлайн (например, в Дублине)</span>
+          </span>
+        </label>
+
+        <label class="flex items-start gap-2 md:col-span-2">
+          <input type="checkbox" name="communications" value="video"
+                 {% if 'video' in comms %}checked{% endif %}
+                 class="mt-1">
+          <span>
+            <span class="font-medium text-slate-100">Видеосвязь</span><br>
+            <span class="text-slate-400 text-xs">Zoom, Google Meet, Teams или другой сервис</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4 text-sm mt-4">
+        <div>
+          <label class="block mb-1 text-slate-300">Контакт для WhatsApp</label>
+          <input name="whatsapp_contact" value="{{ form.whatsapp_contact or '' }}"
+                 placeholder="+353..."
+                 class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block mb-1 text-slate-300">Контакт для Telegram</label>
+          <input name="telegram_contact" value="{{ form.telegram_contact or '' }}"
+                 placeholder="@username или ссылка"
+                 class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block mb-1 text-slate-300">Email</label>
+          <input name="email_contact" value="{{ form.email_contact or '' }}"
+                 placeholder="you@example.com"
+                 class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block mb-1 text-slate-300">Сервис для видеосвязи</label>
+          <input name="video_platform" value="{{ form.video_platform or '' }}"
+                 placeholder="Zoom / Google Meet / Teams / другое"
+                 class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Конфиденциальность -->
+    <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-3 text-sm">
+      <h2 class="text-lg font-semibold">Конфиденциальность</h2>
+      <p class="text-slate-300">
+        Ваши контакты используются только для организации встреч и созвонов в рамках Random Coffee.
+        Мы не передаём их третьим лицам и не показываем другим участникам, пока вы явно не согласитесь на встречу.
+      </p>
+      <label class="flex items-start gap-2 text-slate-200">
+        <input type="checkbox" name="consent_privacy" value="1" class="mt-1">
+        <span>Я согласен(на) с правилами конфиденциальности и обработкой моих контактных данных.</span>
+      </label>
+    </div>
+
+    <div class="flex justify-end items-center gap-4">
+      <a href="/"
+         class="text-sm text-slate-400 hover:text-slate-200 transition">
+        ← На главную
+      </a>
+      <button type="submit"
+              class="px-5 py-2 rounded-xl bg-amber-400 text-slate-900 font-semibold shadow-md
+                     hover:-translate-y-0.5 hover:shadow-lg transition">
+        Сохранить анкету
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}

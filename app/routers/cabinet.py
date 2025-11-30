@@ -1,13 +1,14 @@
 import json
-from typing import Optional
+from typing import Optional, List
 
 from fastapi import APIRouter, Request, Depends, Query, Form
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
-from app.models import User
+from app.models import User, Match
 
 templates = Jinja2Templates(directory="app/templates")
 router = APIRouter()
@@ -19,6 +20,25 @@ def _get_user(db: Session, user_id: Optional[int]) -> Optional[User]:
     return db.get(User, user_id)
 
 
+def _get_user_matches(db: Session, user_id: Optional[int]) -> List[Match]:
+    """Возвращаем все активные мэтчи пользователя (пока без статусов принятия)."""
+    if not user_id:
+        return []
+
+    return (
+        db.query(Match)
+        .filter(
+            or_(
+                Match.user1_id == user_id,
+                Match.user2_id == user_id,
+            ),
+            Match.status == "pending",
+        )
+        .order_by(Match.created_at.desc())
+        .all()
+    )
+
+
 @router.get("/")
 def cabinet_root(
     request: Request,
@@ -26,13 +46,14 @@ def cabinet_root(
     db: Session = Depends(get_db),
 ):
     user = _get_user(db, user_id)
+    matches: list[Match] = _get_user_matches(db, user.id) if user else []
 
-    # Пока мэтчинга нет, просто показываем данные профиля
     return templates.TemplateResponse(
         "cabinet.html",
         {
             "request": request,
             "user": user,
+            "matches": matches,
         },
     )
 

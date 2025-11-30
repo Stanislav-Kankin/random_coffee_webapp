@@ -8,19 +8,22 @@
         для новых идей и знакомств
       </h1>
       <p class="text-slate-300 mb-6">
-        Твой профиль уже живёт в Telegram-боте. Теперь у тебя будет
-        удобный веб-кабинет: статистика, встречи, обратная связь и админ-панель.
+        Это самостоятельный веб-сервис для нетворкинга: заполняешь профиль,
+        указываешь удобные каналы связи — и периодически получаешь предложения
+        новых кофейных встреч онлайн или оффлайн.
       </p>
       <div class="flex flex-wrap gap-3">
-        <a href="/cabinet"
+        <!-- Кнопка для новых пользователей -->
+        <a href="/register"
            class="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-semibold shadow-md
                   hover:-translate-y-0.5 hover:shadow-lg transition">
-          Войти в личный кабинет
+          Заполнить анкету
         </a>
-        <a href="https://t.me/your_bot" target="_blank"
+        <!-- Кнопка для тех, кто уже регистрировался -->
+        <a href="/cabinet"
            class="px-4 py-2 rounded-xl border border-slate-500 text-slate-100
                   hover:bg-slate-800/60 transition">
-          Перейти к Telegram-боту
+          Войти в личный кабинет
         </a>
       </div>
     </div>
@@ -31,19 +34,19 @@
         <ul class="space-y-3 text-sm">
           <li class="flex gap-2">
             <span class="mt-1 text-amber-400">1</span>
-            <span>Заполняешь профиль в боте: интересы, цели, город.</span>
+            <span>Заполняешь профиль: город, род деятельности, интересы и цели.</span>
           </li>
           <li class="flex gap-2">
             <span class="mt-1 text-amber-400">2</span>
-            <span>Алгоритм подбирает тебе собеседников по интересам и географии.</span>
+            <span>Указываешь, как тебе удобно общаться: WhatsApp, Telegram, email, видеосвязь или только офлайн.</span>
           </li>
           <li class="flex gap-2">
             <span class="mt-1 text-amber-400">3</span>
-            <span>Получаешь предложения, принимаешь мэтчи, назначаешь кофе.</span>
+            <span>Алгоритм подбирает тебе собеседников по интересам и географии, админ запускает раунд мэтчинга.</span>
           </li>
           <li class="flex gap-2">
             <span class="mt-1 text-amber-400">4</span>
-            <span>Отслеживаешь статистику и историю встреч в веб-кабинете.</span>
+            <span>Получаешь предложения, договариваешься о кофе и пополняешь свою сеть контактов.</span>
           </li>
         </ul>
       </div>
