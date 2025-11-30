@@ -2,41 +2,87 @@
 {% block content %}
 <section class="max-w-5xl mx-auto px-4 py-10 space-y-8">
 
+  {# --- когда user не передан (нет ?user_id=...) --- #}
   {% if not user %}
-    <div class="bg-slate-900/60 border border-slate-700 rounded-2xl p-6" data-aos="fade-up">
+    <div class="bg-slate-900/60 border border-slate-700 rounded-2xl p-6 space-y-4" data-aos="fade-up">
       <h2 class="text-xl font-semibold mb-3">Личный кабинет</h2>
-      <p class="text-slate-300 mb-4">
+      <p class="text-slate-300">
         Пока мы не знаем, кто ты в системе 🙂<br/>
-        Для теста укажи в адресной строке <code class="bg-slate-800 px-1 rounded text-xs">?user_id=123456789</code>
-        с ID пользователя из БД.
+        Для начала просто заполни анкету — это займёт пару минут.
       </p>
-      <p class="text-xs text-slate-500">
-        Позже здесь будет нормальная авторизация (по e-mail / Telegram).
+      <div class="flex flex-wrap gap-3 pt-2">
+        <a href="/cabinet/register"
+           class="px-5 py-2 rounded-xl bg-amber-400 text-slate-900 text-sm font-semibold shadow-md
+                  hover:-translate-y-0.5 hover:shadow-lg transition">
+          Заполнить анкету
+        </a>
+        <a href="/"
+           class="px-5 py-2 rounded-xl border border-slate-500 text-slate-100 text-sm
+                  hover:bg-slate-800/60 transition">
+          На главную
+        </a>
+      </div>
+      <p class="text-xs text-slate-500 mt-3">
+        Для отладки можно вручную указать в адресной строке
+        <code class="bg-slate-800 px-1 rounded text-[11px]">?user_id=1</code>,
+        но обычным пользователям это не понадобится.
       </p>
     </div>
+
+  {# --- когда user выбран (есть ?user_id=...) --- #}
   {% else %}
     <div class="grid md:grid-cols-3 gap-6">
+      {# Левая колонка — карточка профиля #}
       <div class="md:col-span-1" data-aos="fade-right">
-        <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-2">
-          <h2 class="text-lg font-semibold mb-2">👤 {{ user.name or "Без имени" }}</h2>
-          <p class="text-sm text-slate-300">
-            {% if user.city %}🏙 {{ user.city }}{% endif %}<br/>
-            {% if user.profession %}💼 {{ user.profession }}{% endif %}
-          </p>
-          <p class="text-xs text-slate-400 mt-3">
-            Интересы: {{ user.interests or "не указаны" }}<br/>
-            Цели: {{ user.goals or "не указаны" }}
-          </p>
-          <p class="text-xs text-slate-500 mt-3">
+        <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-3">
+          <div>
+            <h2 class="text-lg font-semibold mb-1">👤 {{ user.name or "Без имени" }}</h2>
+            <p class="text-sm text-slate-300">
+              {% if user.city %}🏙 {{ user.city }}{% endif %}<br/>
+              {% if user.profession %}💼 {{ user.profession }}{% endif %}
+            </p>
+          </div>
+
+          <div class="text-xs text-slate-400 space-y-1">
+            <p><span class="font-semibold">Интересы:</span> {{ user.interests or "не указаны" }}</p>
+            {% if user.about %}
+              <p><span class="font-semibold">О себе:</span> {{ user.about }}</p>
+            {% endif %}
+          </div>
+
+          <p class="text-xs text-slate-500 pt-1">
             Успешных мэтчей: {{ user.matches_count or 0 }}
           </p>
+
+          <div class="border-t border-slate-700/60 pt-3 mt-3 text-xs text-slate-500 space-y-1">
+            <p>
+              Твой ID:
+              <code class="bg-slate-800 px-1 rounded text-[11px] align-middle">
+                {{ user.id }}
+              </code>
+            </p>
+          </div>
+
+          <div class="pt-3 flex flex-col gap-2">
+            <a href="/cabinet/register"
+               class="w-full text-center px-4 py-2 rounded-xl bg-amber-400 text-slate-900 text-sm font-semibold shadow-md
+                      hover:-translate-y-0.5 hover:shadow-lg transition">
+              Создать ещё одну анкету
+            </a>
+            <a href="/cabinet"
+               class="w-full text-center px-4 py-2 rounded-xl border border-slate-600 text-slate-100 text-xs
+                      hover:bg-slate-800/70 transition">
+              Сменить участника / выйти
+            </a>
+          </div>
         </div>
       </div>
 
+      {# Правая колонка — активные предложения (мэтчи) #}
       <div class="md:col-span-2" data-aos="fade-left">
         <h2 class="text-lg font-semibold mb-3">Твои активные предложения</h2>
 
-        {% if matches|length == 0 %}
+        {% if not matches or matches|length == 0 %}
           <div class="bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl p-5 text-sm text-slate-300">
             Пока нет предложений ☕️<br/>
             Жди следующего раунда мэтчинга от администратора.
@@ -44,15 +90,21 @@
         {% else %}
           <div class="space-y-4">
             {% for m in matches %}
-              <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 hover:border-amber-400/60 transition" data-aos="fade-up">
-                <p class="text-sm text-slate-300 mb-1">
-                  Мэтч #{{ m.id }} · баллы: {{ m.match_score }}
+              {% set partner = m.user1 if m.user1.id != user.id else m.user2 %}
+              <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 hover:border-amber-400/60 transition"
+                   data-aos="fade-up">
+                <p class="text-sm text-slate-100 mb-1">
+                  Мэтч #{{ m.id }} · {{ partner.name or "Участник" }}
                 </p>
-                <p class="text-xs text-slate-400 mb-2">
-                  Статус: {{ m.status }}
+                <p class="text-xs text-slate-300 mb-1">
+                  {% if partner.city %}🏙 {{ partner.city }}{% endif %}
+                  {% if partner.profession %} · 💼 {{ partner.profession }}{% endif %}
                 </p>
-                <p class="text-xs text-slate-500">
-                  Создан: {{ m.created_date[:19] if m.created_date }}
+                <p class="text-xs text-slate-400 mb-1">
+                  Баллы: {{ m.match_score }} · Статус: {{ m.status }}
+                </p>
+                <p class="text-[11px] text-slate-500">
+                  Создан: {{ m.created_at }}
                 </p>
               </div>
             {% endfor %}
