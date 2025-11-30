@@ -1,7 +1,14 @@
 import json
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 
-from fastapi import APIRouter, Request, Depends, Query, Form
+from fastapi import (
+    APIRouter,
+    Request,
+    Depends,
+    Query,
+    Form,
+    HTTPException,
+)
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import or_
@@ -20,11 +27,8 @@ def _get_user(db: Session, user_id: Optional[int]) -> Optional[User]:
     return db.get(User, user_id)
 
 
-def _get_user_matches(db: Session, user_id: Optional[int]) -> List[Match]:
-    """Возвращаем все активные мэтчи пользователя (пока без статусов принятия)."""
-    if not user_id:
-        return []
-
+def _get_user_matches(db: Session, user_id: int) -> List[Match]:
+    """Все ещё актуальные мэтчи (кроме явно отклонённых)."""
     return (
         db.query(Match)
         .filter(
@@ -32,11 +36,39 @@ def _get_user_matches(db: Session, user_id: Optional[int]) -> List[Match]:
                 Match.user1_id == user_id,
                 Match.user2_id == user_id,
             ),
-            Match.status == "pending",
+            Match.status != "rejected",
         )
         .order_by(Match.created_at.desc())
         .all()
     )
+
+
+def _build_match_view(match: Match, current_user_id: int) -> Dict[str, Any]:
+    """Подготовка данных для шаблона: партнёр, каналы и статусы."""
+    if current_user_id == match.user1_id:
+        partner = match.user2
+        user_accepted = match.user1_accepted
+        other_accepted = match.user2_accepted
+    else:
+        partner = match.user1
+        user_accepted = match.user2_accepted
+        other_accepted = match.user1_accepted
+
+    try:
+        channels = json.loads(partner.contact_channels or "{}")
+    except Exception:
+        channels = {}
+
+    return {
+        "id": match.id,
+        "status": match.status,
+        "score": match.match_score,
+        "created_at": match.created_at,
+        "partner": partner,
+        "channels": channels,
+        "user_accepted": user_accepted,
+        "other_accepted": other_accepted,
+    }
 
 
 @router.get("/")
@@ -46,14 +78,18 @@ def cabinet_root(
     db: Session = Depends(get_db),
 ):
     user = _get_user(db, user_id)
-    matches: list[Match] = _get_user_matches(db, user.id) if user else []
+
+    matches_view: List[Dict[str, Any]] = []
+    if user:
+        for m in _get_user_matches(db, user.id):
+            matches_view.append(_build_match_view(m, user.id))
 
     return templates.TemplateResponse(
         "cabinet.html",
         {
             "request": request,
             "user": user,
-            "matches": matches,
+            "matches": matches_view,
         },
     )
 
@@ -62,7 +98,6 @@ def cabinet_root(
 def cabinet_register_get(
     request: Request,
 ):
-    # Просто рендер пустой формы
     return templates.TemplateResponse(
         "register.html",
         {
@@ -167,5 +202,70 @@ def cabinet_register_post(
 
     return RedirectResponse(
         url=f"/cabinet/?user_id={user.id}",
+        status_code=303,
+    )
+
+
+# --------- Действия по мэтчам ---------
+
+
+@router.post("/match/{match_id}/accept")
+def accept_match(
+    match_id: int,
+    user_id: int = Query(...),
+    db: Session = Depends(get_db),
+):
+    match = db.get(Match, match_id)
+    if not match:
+        raise HTTPException(status_code=404, detail="Мэтч не найден")
+
+    if user_id not in (match.user1_id, match.user2_id):
+        raise HTTPException(status_code=404, detail="Мэтч не найден для этого пользователя")
+
+    if user_id == match.user1_id:
+        match.user1_accepted = True
+    else:
+        match.user2_accepted = True
+
+    # Если оба сказали "да" — матч принят
+    if match.user1_accepted and match.user2_accepted and match.status != "accepted":
+        match.status = "accepted"
+        user1 = db.get(User, match.user1_id)
+        user2 = db.get(User, match.user2_id)
+        if user1:
+            user1.matches_count = (user1.matches_count or 0) + 1
+        if user2:
+            user2.matches_count = (user2.matches_count or 0) + 1
+
+    db.commit()
+    return RedirectResponse(
+        url=f"/cabinet/?user_id={user_id}",
+        status_code=303,
+    )
+
+
+@router.post("/match/{match_id}/reject")
+def reject_match(
+    match_id: int,
+    user_id: int = Query(...),
+    db: Session = Depends(get_db),
+):
+    match = db.get(Match, match_id)
+    if not match:
+        raise HTTPException(status_code=404, detail="Мэтч не найден")
+
+    if user_id not in (match.user1_id, match.user2_id):
+        raise HTTPException(status_code=404, detail="Мэтч не найден для этого пользователя")
+
+    if user_id == match.user1_id:
+        match.user1_accepted = False
+    else:
+        match.user2_accepted = False
+
+    match.status = "rejected"
+    db.commit()
+
+    return RedirectResponse(
+        url=f"/cabinet/?user_id={user_id}",
         status_code=303,
     )

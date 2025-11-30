@@ -25,7 +25,7 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
-    # Основные поля профиля
+    # Основная информация
     name: Mapped[str] = mapped_column(String(255))
     city: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     profession: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -33,8 +33,9 @@ class User(Base):
     about: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     linkedin_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
 
-    # Каналы связи и предпочтения
-    # JSON-строка с флагами: {"whatsapp": true, "telegram": false, ...}
+    # Каналы связи и контакты
+    # contact_channels — JSON строка с флагами, типа:
+    # {"whatsapp": true, "telegram": false, "email": true, ...}
     contact_channels: Mapped[str] = mapped_column(Text)
 
     whatsapp_contact: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -77,10 +78,19 @@ class Match(Base):
     )
 
     match_score: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Общий статус мэтча
+    # pending  — кто-то ещё не ответил
+    # accepted — оба подтвердили
+    # rejected — кто-то отказался
     status: Mapped[str] = mapped_column(
         String(32),
-        default="pending",  # pending / accepted / rejected
+        default="pending",
     )
+
+    # Ответы каждой стороны (None — ещё не отвечал)
+    user1_accepted: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    user2_accepted: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

@@ -29,7 +29,6 @@
       </p>
     </div>
 
-  {# --- когда user выбран (есть ?user_id=...) --- #}
   {% else %}
     <div class="grid md:grid-cols-3 gap-6">
       {# Левая колонка — карточка профиля #}
@@ -90,20 +89,89 @@
         {% else %}
           <div class="space-y-4">
             {% for m in matches %}
-              {% set partner = m.user1 if m.user1.id != user.id else m.user2 %}
+              {% set p = m.partner %}
               <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 hover:border-amber-400/60 transition"
                    data-aos="fade-up">
                 <p class="text-sm text-slate-100 mb-1">
-                  Мэтч #{{ m.id }} · {{ partner.name or "Участник" }}
+                  Мэтч #{{ m.id }} · {{ p.name or "Участник" }}
                 </p>
                 <p class="text-xs text-slate-300 mb-1">
-                  {% if partner.city %}🏙 {{ partner.city }}{% endif %}
-                  {% if partner.profession %} · 💼 {{ partner.profession }}{% endif %}
+                  {% if p.city %}🏙 {{ p.city }}{% endif %}
+                  {% if p.profession %} · 💼 {{ p.profession }}{% endif %}
                 </p>
-                <p class="text-xs text-slate-400 mb-1">
-                  Баллы: {{ m.match_score }} · Статус: {{ m.status }}
+                <p class="text-xs text-slate-400 mb-2">
+                  Баллы: {{ m.score }} · Статус: {{ m.status }}
                 </p>
-                <p class="text-[11px] text-slate-500">
+
+                {# Если оба подтвердили — показываем контакты #}
+                {% if m.status == "accepted" %}
+                  <div class="mt-2 text-xs text-slate-200 space-y-1">
+                    <p class="text-[11px] text-emerald-400 mb-1">
+                      Обоюдное согласие ✔ Контакты собеседника:
+                    </p>
+                    {% if m.channels.whatsapp and p.whatsapp_contact %}
+                      <p>📱 WhatsApp: {{ p.whatsapp_contact }}</p>
+                    {% endif %}
+                    {% if m.channels.telegram and p.telegram_contact %}
+                      <p>💬 Telegram: {{ p.telegram_contact }}</p>
+                    {% endif %}
+                    {% if m.channels.email and p.email %}
+                      <p>✉️ Email: {{ p.email }}</p>
+                    {% endif %}
+                    {% if m.channels.video and p.video_platform %}
+                      <p>🎥 Видеосвязь: {{ p.video_platform }}</p>
+                    {% endif %}
+                    {% if m.channels.in_person %}
+                      <p>☕️ Готов к личным встречам оффлайн.</p>
+                    {% endif %}
+                  </div>
+
+                {# Иначе — показываем кнопки / статусы #}
+                {% else %}
+                  <div class="mt-2 text-xs text-slate-300 space-y-2">
+                    {% if m.user_accepted and not m.other_accepted %}
+                      <p>Ты уже подтвердил(а) встречу. Ждём ответа собеседника ☕️</p>
+                    {% elif m.other_accepted and not m.user_accepted %}
+                      <p>Собеседник готов встретиться. Подтвердить?</p>
+                      <div class="flex flex-wrap gap-2 pt-1">
+                        <form method="post" action="/cabinet/match/{{ m.id }}/accept?user_id={{ user.id }}">
+                          <button type="submit"
+                                  class="px-3 py-1 rounded-xl bg-emerald-500 text-slate-900 text-xs font-semibold
+                                         hover:-translate-y-0.5 hover:shadow-md transition">
+                            Принять
+                          </button>
+                        </form>
+                        <form method="post" action="/cabinet/match/{{ m.id }}/reject?user_id={{ user.id }}">
+                          <button type="submit"
+                                  class="px-3 py-1 rounded-xl bg-slate-800 border border-slate-500 text-slate-200 text-xs
+                                         hover:bg-slate-900 transition">
+                            Отклонить
+                          </button>
+                        </form>
+                      </div>
+                    {% elif not m.user_accepted and not m.other_accepted %}
+                      <p>Новый потенциальный мэтч. Реши, хочешь ли ты встречу.</p>
+                      <div class="flex flex-wrap gap-2 pt-1">
+                        <form method="post" action="/cabinet/match/{{ m.id }}/accept?user_id={{ user.id }}">
+                          <button type="submit"
+                                  class="px-3 py-1 rounded-xl bg-emerald-500 text-slate-900 text-xs font-semibold
+                                         hover:-translate-y-0.5 hover:shadow-md transition">
+                            Принять
+                          </button>
+                        </form>
+                        <form method="post" action="/cabinet/match/{{ m.id }}/reject?user_id={{ user.id }}">
+                          <button type="submit"
+                                  class="px-3 py-1 rounded-xl bg-slate-800 border border-slate-500 text-slate-200 text-xs
+                                         hover:bg-slate-900 transition">
+                            Отклонить
+                          </button>
+                        </form>
+                      </div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+
+                <p class="text-[11px] text-slate-500 mt-2">
                   Создан: {{ m.created_at }}
                 </p>
               </div>
