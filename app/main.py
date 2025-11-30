@@ -1,19 +1,21 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
-from app.core.db import init_db
-from app.routers import public, cabinet, admin
+from app.routers.public import router as public_router
+from app.routers.cabinet import router as cabinet_router
+from app.routers.admin import router as admin_router
 
-app = FastAPI(title="Random Coffee Web")
 
-# статика (если вдруг понадобится)
+app = FastAPI()
+
+# Статика
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
-app.include_router(public.router)
-app.include_router(cabinet.router, prefix="/cabinet")
-app.include_router(admin.router, prefix="/admin")
+# Templates
+templates = Jinja2Templates(directory="app/templates")
 
-
-@app.on_event("startup")
-def on_startup() -> None:
-    init_db()
+# Подключаем роутеры
+app.include_router(public_router)
+app.include_router(cabinet_router, prefix="/cabinet")
+app.include_router(admin_router, prefix="/admin")
