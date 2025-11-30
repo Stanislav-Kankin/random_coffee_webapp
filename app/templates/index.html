@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="max-w-5xl mx-auto px-4 py-12">
+  <div class="grid md:grid-cols-2 gap-10 items-center">
+    <div data-aos="fade-right">
+      <h1 class="text-3xl md:text-4xl font-bold mb-4">
+        Случайные <span class="text-amber-400">кофейные встречи</span><br/>
+        для новых идей и знакомств
+      </h1>
+      <p class="text-slate-300 mb-6">
+        Твой профиль уже живёт в Telegram-боте. Теперь у тебя будет
+        удобный веб-кабинет: статистика, встречи, обратная связь и админ-панель.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href="/cabinet"
+           class="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 font-semibold shadow-md
+                  hover:-translate-y-0.5 hover:shadow-lg transition">
+          Войти в личный кабинет
+        </a>
+        <a href="https://t.me/your_bot" target="_blank"
+           class="px-4 py-2 rounded-xl border border-slate-500 text-slate-100
+                  hover:bg-slate-800/60 transition">
+          Перейти к Telegram-боту
+        </a>
+      </div>
+    </div>
+    <div class="relative" data-aos="fade-left">
+      <div class="absolute -inset-6 bg-amber-500/10 rounded-3xl blur-2xl"></div>
+      <div class="relative bg-slate-900/60 border border-slate-700 rounded-3xl p-6 shadow-xl">
+        <p class="text-sm text-slate-400 mb-3">Как это работает</p>
+        <ul class="space-y-3 text-sm">
+          <li class="flex gap-2">
+            <span class="mt-1 text-amber-400">1</span>
+            <span>Заполняешь профиль в боте: интересы, цели, город.</span>
+          </li>
+          <li class="flex gap-2">
+            <span class="mt-1 text-amber-400">2</span>
+            <span>Алгоритм подбирает тебе собеседников по интересам и географии.</span>
+          </li>
+          <li class="flex gap-2">
+            <span class="mt-1 text-amber-400">3</span>
+            <span>Получаешь предложения, принимаешь мэтчи, назначаешь кофе.</span>
+          </li>
+          <li class="flex gap-2">
+            <span class="mt-1 text-amber-400">4</span>
+            <span>Отслеживаешь статистику и историю встреч в веб-кабинете.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

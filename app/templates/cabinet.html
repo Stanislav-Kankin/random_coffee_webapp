@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="max-w-5xl mx-auto px-4 py-10 space-y-8">
+
+  {% if not user %}
+    <div class="bg-slate-900/60 border border-slate-700 rounded-2xl p-6" data-aos="fade-up">
+      <h2 class="text-xl font-semibold mb-3">Личный кабинет</h2>
+      <p class="text-slate-300 mb-4">
+        Пока мы не знаем, кто ты в системе 🙂<br/>
+        Для теста укажи в адресной строке <code class="bg-slate-800 px-1 rounded text-xs">?user_id=123456789</code>
+        с ID пользователя из БД.
+      </p>
+      <p class="text-xs text-slate-500">
+        Позже здесь будет нормальная авторизация (по e-mail / Telegram).
+      </p>
+    </div>
+  {% else %}
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="md:col-span-1" data-aos="fade-right">
+        <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-2">
+          <h2 class="text-lg font-semibold mb-2">👤 {{ user.name or "Без имени" }}</h2>
+          <p class="text-sm text-slate-300">
+            {% if user.city %}🏙 {{ user.city }}{% endif %}<br/>
+            {% if user.profession %}💼 {{ user.profession }}{% endif %}
+          </p>
+          <p class="text-xs text-slate-400 mt-3">
+            Интересы: {{ user.interests or "не указаны" }}<br/>
+            Цели: {{ user.goals or "не указаны" }}
+          </p>
+          <p class="text-xs text-slate-500 mt-3">
+            Успешных мэтчей: {{ user.matches_count or 0 }}
+          </p>
+        </div>
+      </div>
+
+      <div class="md:col-span-2" data-aos="fade-left">
+        <h2 class="text-lg font-semibold mb-3">Твои активные предложения</h2>
+
+        {% if matches|length == 0 %}
+          <div class="bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl p-5 text-sm text-slate-300">
+            Пока нет предложений ☕️<br/>
+            Жди следующего раунда мэтчинга от администратора.
+          </div>
+        {% else %}
+          <div class="space-y-4">
+            {% for m in matches %}
+              <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 hover:border-amber-400/60 transition" data-aos="fade-up">
+                <p class="text-sm text-slate-300 mb-1">
+                  Мэтч #{{ m.id }} · баллы: {{ m.match_score }}
+                </p>
+                <p class="text-xs text-slate-400 mb-2">
+                  Статус: {{ m.status }}
+                </p>
+                <p class="text-xs text-slate-500">
+                  Создан: {{ m.created_date[:19] if m.created_date }}
+                </p>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

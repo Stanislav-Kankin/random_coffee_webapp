@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <title>{{ page_title or "Random Coffee" }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- TailwindCSS CDN (для начала можно так, потом собрать локально) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- AOS (Animate On Scroll) для приятных анимаций -->
+    <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+
+    <!-- Простейший кастомный стиль -->
+    <style>
+      body {
+        background: radial-gradient(circle at top, #0f172a, #020617);
+      }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col">
+    <header class="border-b border-slate-700/40 backdrop-blur bg-slate-900/70">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2">
+                <span class="text-2xl">☕</span>
+                <span class="font-semibold tracking-wide">Random Coffee</span>
+            </a>
+            <nav class="flex gap-3 text-sm">
+                <a href="/" class="hover:text-amber-400 transition">Главная</a>
+                <a href="/cabinet" class="hover:text-amber-400 transition">Личный кабинет</a>
+                <a href="/admin" class="hover:text-amber-400 transition">Админ</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-slate-800 mt-8">
+        <div class="max-w-5xl mx-auto px-4 py-4 text-xs text-slate-400 flex justify-between">
+            <span>Random Coffee Bot · {{ request.url.hostname or "" }}</span>
+            <span>Made with ☕ & FastAPI</span>
+        </div>
+    </footer>
+
+    <script>
+      AOS.init({
+        duration: 600,
+        once: true
+      });
+    </script>
+</body>
+</html>
