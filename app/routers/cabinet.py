@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User, Match
+from app.utils.avatar import build_avatar
 
 templates = Jinja2Templates(directory="app/templates")
 router = APIRouter()
@@ -28,7 +29,6 @@ def _get_user(db: Session, user_id: Optional[int]) -> Optional[User]:
 
 
 def _get_user_matches(db: Session, user_id: int) -> List[Match]:
-    """Все ещё актуальные мэтчи (кроме явно отклонённых)."""
     return (
         db.query(Match)
         .filter(
@@ -44,7 +44,6 @@ def _get_user_matches(db: Session, user_id: int) -> List[Match]:
 
 
 def _build_match_view(match: Match, current_user_id: int) -> Dict[str, Any]:
-    """Подготовка данных для шаблона: партнёр, каналы и статусы."""
     if current_user_id == match.user1_id:
         partner = match.user2
         user_accepted = match.user1_accepted
@@ -65,6 +64,7 @@ def _build_match_view(match: Match, current_user_id: int) -> Dict[str, Any]:
         "score": match.match_score,
         "created_at": match.created_at,
         "partner": partner,
+        "partner_avatar": build_avatar(partner.name or "?"),
         "channels": channels,
         "user_accepted": user_accepted,
         "other_accepted": other_accepted,
@@ -89,21 +89,17 @@ def cabinet_root(
         {
             "request": request,
             "user": user,
+            "avatar": build_avatar(user.name) if user else None,
             "matches": matches_view,
         },
     )
 
 
 @router.get("/register")
-def cabinet_register_get(
-    request: Request,
-):
+def cabinet_register_get(request: Request):
     return templates.TemplateResponse(
         "register.html",
-        {
-            "request": request,
-            "errors": [],
-        },
+        {"request": request, "errors": []},
     )
 
 
@@ -136,16 +132,16 @@ def cabinet_register_post(
         errors.append("Выберите хотя бы один удобный способ общения.")
 
     if "whatsapp" in communications and not whatsapp_contact.strip():
-        errors.append("Для WhatsApp укажите контакт (номер или ссылку).")
+        errors.append("Для WhatsApp укажите контакт.")
 
     if "telegram" in communications and not telegram_contact.strip():
-        errors.append("Для Telegram укажите @username или ссылку.")
+        errors.append("Для Telegram укажите @username.")
 
     if "email" in communications and not email_contact.strip():
         errors.append("Для Email укажите адрес.")
 
     if "video" in communications and not video_platform.strip():
-        errors.append("Укажите сервис для видеосвязи (Zoom / Meet / Teams / другое).")
+        errors.append("Укажите сервис видеосвязи.")
 
     if not consent_privacy:
         errors.append("Нужно согласиться с правилами конфиденциальности.")
@@ -206,56 +202,41 @@ def cabinet_register_post(
     )
 
 
-# --------- Действия по мэтчам ---------
-
+# ===== MATCH ACTIONS =====
 
 @router.post("/match/{match_id}/accept")
-def accept_match(
-    match_id: int,
-    user_id: int = Query(...),
-    db: Session = Depends(get_db),
-):
+def accept_match(match_id: int, user_id: int = Query(...), db: Session = Depends(get_db)):
     match = db.get(Match, match_id)
     if not match:
-        raise HTTPException(status_code=404, detail="Мэтч не найден")
+        raise HTTPException(404)
 
     if user_id not in (match.user1_id, match.user2_id):
-        raise HTTPException(status_code=404, detail="Мэтч не найден для этого пользователя")
+        raise HTTPException(404)
 
     if user_id == match.user1_id:
         match.user1_accepted = True
     else:
         match.user2_accepted = True
 
-    # Если оба сказали "да" — матч принят
-    if match.user1_accepted and match.user2_accepted and match.status != "accepted":
+    if match.user1_accepted and match.user2_accepted:
         match.status = "accepted"
-        user1 = db.get(User, match.user1_id)
-        user2 = db.get(User, match.user2_id)
-        if user1:
-            user1.matches_count = (user1.matches_count or 0) + 1
-        if user2:
-            user2.matches_count = (user2.matches_count or 0) + 1
+        u1 = db.get(User, match.user1_id)
+        u2 = db.get(User, match.user2_id)
+        u1.matches_count += 1
+        u2.matches_count += 1
 
     db.commit()
-    return RedirectResponse(
-        url=f"/cabinet/?user_id={user_id}",
-        status_code=303,
-    )
+    return RedirectResponse(url=f"/cabinet/?user_id={user_id}", status_code=303)
 
 
 @router.post("/match/{match_id}/reject")
-def reject_match(
-    match_id: int,
-    user_id: int = Query(...),
-    db: Session = Depends(get_db),
-):
+def reject_match(match_id: int, user_id: int = Query(...), db: Session = Depends(get_db)):
     match = db.get(Match, match_id)
     if not match:
-        raise HTTPException(status_code=404, detail="Мэтч не найден")
+        raise HTTPException(404)
 
     if user_id not in (match.user1_id, match.user2_id):
-        raise HTTPException(status_code=404, detail="Мэтч не найден для этого пользователя")
+        raise HTTPException(404)
 
     if user_id == match.user1_id:
         match.user1_accepted = False
@@ -265,7 +246,4 @@ def reject_match(
     match.status = "rejected"
     db.commit()
 
-    return RedirectResponse(
-        url=f"/cabinet/?user_id={user_id}",
-        status_code=303,
-    )
+    return RedirectResponse(url=f"/cabinet/?user_id={user_id}", status_code=303)
