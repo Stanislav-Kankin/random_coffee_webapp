@@ -1,39 +1,15 @@
 version: "3.9"
 
 services:
-  db:
-    image: postgres:16
-    container_name: randomcoffee_db
-    restart: always
-    environment:
-      POSTGRES_DB: coffee_web
-      POSTGRES_USER: coffee_user
-      POSTGRES_PASSWORD: coffee_pass
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    networks:
-      - coffee_net
-
   web:
     build: .
     container_name: randomcoffee_web
     restart: always
-    depends_on:
-      - db
+    env_file:
+      - .env
     environment:
       ENV: prod
-      DATABASE_URL: postgresql+psycopg2://coffee_user:coffee_pass@db:5432/coffee_web
-      # креды админов (как мы делали ранее)
-      # пример: ADMIN_CREDENTIALS=stas:8844ksa,oleg:qwerty
-      ADMIN_CREDENTIALS: ${ADMIN_CREDENTIALS}
-      SECRET_KEY: ${SECRET_KEY}
     ports:
       - "8000:8000"
-    networks:
-      - coffee_net
-
-volumes:
-  postgres_data:
-
-networks:
-  coffee_net:
+    volumes:
+      - ./coffee_web.db:/app/coffee_web.db
