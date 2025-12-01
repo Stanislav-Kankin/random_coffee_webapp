@@ -2,7 +2,7 @@ import json
 from typing import Optional, List, Dict
 
 from fastapi import APIRouter, Request, Depends, Query, Form
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
@@ -112,6 +112,22 @@ def _parse_channels(raw: str) -> set[str]:
     return set()
 
 
+def _build_messages_list(match: Match, user: User) -> List[Dict]:
+    """Собираем сообщения мэтча в удобный вид."""
+    msg_items: List[Dict] = []
+    for msg in (match.messages or []):
+        msg_items.append(
+            {
+                "id": msg.id,
+                "author_id": msg.author_id,
+                "is_self": (msg.author_id == user.id),
+                "text": msg.text,
+                "created_at": msg.created_at,
+            }
+        )
+    return msg_items
+
+
 def _build_match_items(db: Session, user: User) -> List[Dict]:
     """
     Формируем список мэтчей для кабинета.
@@ -167,18 +183,7 @@ def _build_match_items(db: Session, user: User) -> List[Dict]:
             "in_person": "in_person" in common_channels,
         }
 
-        # Сообщения в мэтче — формируем компактный вид
-        msg_items: List[Dict] = []
-        for msg in (m.messages or []):
-            msg_items.append(
-                {
-                    "id": msg.id,
-                    "author_id": msg.author_id,
-                    "is_self": (msg.author_id == user.id),
-                    "text": msg.text,
-                    "created_at": msg.created_at,
-                }
-            )
+        msg_items = _build_messages_list(m, user)
 
         items.append(
             {
@@ -485,8 +490,7 @@ def cabinet_match_message(
     if match.user1_id != user.id and match.user2_id != user.id:
         return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
 
-    # Можно ограничить чат только принятными мэтчами:
-    # если хочешь, можно убрать это условие, тогда чат будет доступен и до согласия
+    # чат только для принятых мэтчей
     if match.status != "accepted":
         return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
 
@@ -508,3 +512,37 @@ def cabinet_match_message(
         url=f"/cabinet/?user_id={user.id}",
         status_code=303,
     )
+
+
+@router.get("/match/{match_id}/messages")
+def cabinet_match_messages_json(
+    match_id: int,
+    user_id: int = Query(...),
+    db: Session = Depends(get_db),
+):
+    """
+    JSON-эндпоинт для фронта:
+    отдаём все сообщения мэтча для данного пользователя.
+    Используется для периодического обновления чата.
+    """
+    user = _get_user(db, user_id)
+    if not user:
+        return JSONResponse(status_code=404, content={"error": "user not found"})
+
+    match = db.get(Match, match_id)
+    if not match or (match.user1_id != user.id and match.user2_id != user.id):
+        return JSONResponse(status_code=404, content={"error": "match not found"})
+
+    msgs: List[Dict] = []
+    for msg in (match.messages or []):
+        msgs.append(
+            {
+                "id": msg.id,
+                "author_id": msg.author_id,
+                "is_self": msg.author_id == user.id,
+                "text": msg.text,
+                "created_at": msg.created_at.isoformat() if msg.created_at else None,
+            }
+        )
+
+    return {"messages": msgs}

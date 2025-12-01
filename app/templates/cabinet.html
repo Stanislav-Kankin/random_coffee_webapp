@@ -254,7 +254,10 @@
                       <span class="text-slate-500 text-[11px]">для согласования деталей</span>
                     </div>
 
-                    <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
+                    <div class="space-y-2 max-h-40 overflow-y-auto pr-1"
+                         id="chat-{{ m.id }}"
+                         data-chat-match-id="{{ m.id }}"
+                         data-chat-user-id="{{ user.id }}">
                       {% if m.messages and m.messages|length > 0 %}
                         {% for msg in m.messages %}
                           <div class="flex {% if msg.is_self %}justify-end{% else %}justify-start{% endif %}">
@@ -368,7 +371,7 @@
 
 </section>
 
-{# --- Лёгкий авторефреш, если есть мэтчи в статусе "я уже принял, ждём второго" --- #}
+{# --- JS: автообновление статусов + "Показать контакты" + realtime-чат --- #}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
     // Автообновление, пока есть мэтчи "я уже принял, ждём второго"
@@ -390,6 +393,68 @@
         btn.remove();
       });
     });
+
+    // ===== Реалтайм-обновление чата (лайтовый polling) =====
+    function renderMessages(container, messages) {
+      container.innerHTML = '';
+      if (!messages || messages.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'text-slate-500 text-[11px]';
+        p.textContent = 'Пока нет сообщений. Можешь написать первое 🙂';
+        container.appendChild(p);
+        return;
+      }
+
+      messages.forEach(function (msg) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex ' + (msg.is_self ? 'justify-end' : 'justify-start');
+
+        const bubble = document.createElement('div');
+        bubble.className = 'max-w-[80%] px-3 py-2 rounded-2xl text-[11px] ' +
+          (msg.is_self
+            ? 'bg-emerald-500 text-slate-900 rounded-br-none'
+            : 'bg-slate-800 text-slate-100 rounded-bl-none');
+
+        const pText = document.createElement('p');
+        pText.className = 'whitespace-pre-wrap break-words';
+        pText.textContent = msg.text;
+
+        const pMeta = document.createElement('p');
+        pMeta.className = 'mt-1 text-[10px] opacity-70 text-right';
+        pMeta.textContent = msg.is_self ? 'Ты' : 'Собеседник';
+
+        bubble.appendChild(pText);
+        bubble.appendChild(pMeta);
+        wrapper.appendChild(bubble);
+        container.appendChild(wrapper);
+      });
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    const chatBlocks = document.querySelectorAll('[data-chat-match-id]');
+    if (chatBlocks.length > 0) {
+      setInterval(function () {
+        chatBlocks.forEach(function (block) {
+          const matchId = block.getAttribute('data-chat-match-id');
+          const userId = block.getAttribute('data-chat-user-id');
+          if (!matchId || !userId) return;
+
+          fetch(`/cabinet/match/${matchId}/messages?user_id=${encodeURIComponent(userId)}`)
+            .then(function (resp) {
+              if (!resp.ok) return null;
+              return resp.json();
+            })
+            .then(function (data) {
+              if (!data || !data.messages) return;
+              renderMessages(block, data.messages);
+            })
+            .catch(function () {
+              // тихо игнорируем сетевые ошибки
+            });
+        });
+      }, 3000);
+    }
   });
 </script>
 {% endblock %}
