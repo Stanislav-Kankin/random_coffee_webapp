@@ -5,9 +5,10 @@ from fastapi import APIRouter, Request, Depends, Query, Form
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
+from sqlalchemy import or_
 
 from app.core.db import get_db
-from app.models import User
+from app.models import User, Match
 
 templates = Jinja2Templates(directory="app/templates")
 router = APIRouter()
@@ -87,8 +88,103 @@ def _build_interest_tags(user: User) -> List[Dict[str, str]]:
     return tags
 
 
+def _parse_channels(raw: str) -> set[str]:
+    """
+    Парсим поле User.contact_channels.
+
+    Сейчас мы сохраняем туда JSON-строку с list[str], например:
+      ["whatsapp", "telegram", "email"]
+
+    Но на всякий случай поддержим и формат-словарь:
+      {"whatsapp": true, "telegram": false, ...}
+    """
+    if not raw:
+        return set()
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return set()
+
+    if isinstance(data, list):
+        return {str(x) for x in data}
+    if isinstance(data, dict):
+        return {k for k, v in data.items() if v}
+    return set()
+
+
+def _build_match_items(db: Session, user: User) -> List[Dict]:
+    """
+    Формируем список мэтчей для кабинета.
+
+    На выходе — список dict'ов, которые удобно использовать в Jinja:
+      m.id
+      m.status
+      m.user_accepted
+      m.other_accepted
+      m.score
+      m.created_at
+      m.partner
+      m.partner_avatar
+      m.channels.whatsapp / telegram / email / video / in_person
+    """
+    q = (
+        db.query(Match)
+        .filter(
+            or_(Match.user1_id == user.id, Match.user2_id == user.id)
+        )
+        .order_by(Match.created_at.desc())
+    )
+
+    items: List[Dict] = []
+
+    # каналы текущего пользователя
+    user_channels = _parse_channels(user.contact_channels or "[]")
+
+    for m in q.all():
+        # Определяем, кто собеседник и какие поля согласия наши
+        if m.user1_id == user.id:
+            partner = m.user2
+            user_accepted = m.user1_accepted
+            other_accepted = m.user2_accepted
+        else:
+            partner = m.user1
+            user_accepted = m.user2_accepted
+            other_accepted = m.user1_accepted
+
+        if not partner:
+            # на всякий случай защитимся от битых данных
+            continue
+
+        partner_channels = _parse_channels(partner.contact_channels or "[]")
+        common_channels = user_channels & partner_channels
+
+        channels = {
+            "whatsapp": "whatsapp" in common_channels,
+            "telegram": "telegram" in common_channels,
+            "email": "email" in common_channels,
+            "video": "video" in common_channels,
+            "in_person": "in_person" in common_channels,
+        }
+
+        items.append(
+            {
+                "id": m.id,
+                "status": m.status,
+                "user_accepted": user_accepted,
+                "other_accepted": other_accepted,
+                "score": m.match_score,
+                "created_at": m.created_at,
+                "partner": partner,
+                "partner_avatar": _build_avatar(partner),
+                "channels": channels,
+            }
+        )
+
+    return items
+
+
 # -----------------------------
-# Роуты кабинета
+# Роуты кабинета — просмотр
 # -----------------------------
 
 
@@ -116,9 +212,7 @@ def cabinet_root(
 
     avatar = _build_avatar(user)
     interests_tags = _build_interest_tags(user)
-
-    # Пока аккуратно: список мэтчей оставим пустым, позже подцепим реальную выборку из БД
-    matches: list = []
+    matches = _build_match_items(db, user)
 
     return templates.TemplateResponse(
         "cabinet.html",
@@ -130,6 +224,11 @@ def cabinet_root(
             "matches": matches,
         },
     )
+
+
+# -----------------------------
+# Роуты кабинета — регистрация
+# -----------------------------
 
 
 @router.get("/register")
@@ -226,6 +325,113 @@ def cabinet_register_post(
     db.add(user)
     db.commit()
     db.refresh(user)
+
+    return RedirectResponse(
+        url=f"/cabinet/?user_id={user.id}",
+        status_code=303,
+    )
+
+
+# -----------------------------
+# Роуты кабинета — принять / отклонить мэтч
+# -----------------------------
+
+
+@router.post("/match/{match_id}/accept")
+def cabinet_match_accept(
+    request: Request,
+    match_id: int,
+    user_id: int = Query(...),
+    db: Session = Depends(get_db),
+):
+    """
+    Пользователь принимает предложение встретиться.
+    Если оба приняли — статус мэтча становится accepted,
+    и обоим увеличивается счётчик успешных мэтчей.
+    """
+    user = _get_user(db, user_id)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    match = db.get(Match, match_id)
+    if not match:
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    # пользователь не является участником мэтча — выходим
+    if match.user1_id != user.id and match.user2_id != user.id:
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    # если мэтч уже отклонён — не даём ничего менять
+    if match.status == "rejected":
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    # отмечаем согласие текущего пользователя
+    if match.user1_id == user.id:
+        match.user1_accepted = True
+        partner = match.user2
+    else:
+        match.user2_accepted = True
+        partner = match.user1
+
+    # если оба согласились
+    if match.user1_accepted and match.user2_accepted:
+        match.status = "accepted"
+
+        # увеличиваем счётчики успешных мэтчей
+        if user.matches_count is None:
+            user.matches_count = 0
+        user.matches_count += 1
+
+        if partner:
+            if partner.matches_count is None:
+                partner.matches_count = 0
+            partner.matches_count += 1
+    else:
+        # иначе мэтч остаётся в ожидании
+        match.status = "pending"
+
+    db.commit()
+
+    return RedirectResponse(
+        url=f"/cabinet/?user_id={user.id}",
+        status_code=303,
+    )
+
+
+@router.post("/match/{match_id}/reject")
+def cabinet_match_reject(
+    request: Request,
+    match_id: int,
+    user_id: int = Query(...),
+    db: Session = Depends(get_db),
+):
+    """
+    Пользователь отклоняет предложение. Статус мэтча становится rejected.
+    """
+    user = _get_user(db, user_id)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    match = db.get(Match, match_id)
+    if not match:
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    # пользователь не является участником мэтча — выходим
+    if match.user1_id != user.id and match.user2_id != user.id:
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    # если уже accepted — на всякий случай не даём "откатить" через UI
+    if match.status == "accepted":
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    # ставим статус rejected и помечаем, что текущий не согласен
+    match.status = "rejected"
+    if match.user1_id == user.id:
+        match.user1_accepted = False
+    else:
+        match.user2_accepted = False
+
+    db.commit()
 
     return RedirectResponse(
         url=f"/cabinet/?user_id={user.id}",
