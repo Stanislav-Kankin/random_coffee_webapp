@@ -214,6 +214,16 @@ def cabinet_root(
     user_id: int | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
+    # 1) если user_id не передан в query — пробуем взять его из куки
+    if user_id is None:
+        cookie_val = request.cookies.get("rc_user_id")
+        if cookie_val:
+            try:
+                user_id = int(cookie_val)
+            except ValueError:
+                user_id = None
+
+    # 2) получаем пользователя
     user = _get_user(db, user_id)
 
     # Если пользователя нет — просто отрисовываем "пустой" кабинет
@@ -230,6 +240,7 @@ def cabinet_root(
             },
         )
 
+    # Если пользователь есть — собираем данные для отображения
     avatar = _build_avatar(user)
     interests_tags = _build_interest_tags(user)
     matches = _build_match_items(db, user)
@@ -244,6 +255,68 @@ def cabinet_root(
             "matches": matches,
         },
     )
+
+
+@router.post("/login")
+def cabinet_login_post(
+    request: Request,
+    db: Session = Depends(get_db),
+    email: str = Form(""),
+):
+    """
+    Вход в кабинет по email.
+
+    - Ищем пользователя по полю email.
+    - Если нашли — ставим куку rc_user_id и редиректим в кабинет.
+    - Если нет — показываем экран кабинета без пользователя + сообщение об ошибке.
+    """
+    email_clean = (email or "").strip()
+
+    if not email_clean:
+        error = "Укажите email, с которым вы заполняли анкету."
+        return templates.TemplateResponse(
+            "cabinet.html",
+            {
+                "request": request,
+                "user": None,
+                "avatar": None,
+                "interests_tags": [],
+                "matches": [],
+                "login_error": error,
+            },
+            status_code=400,
+        )
+
+    user = db.query(User).filter(User.email == email_clean).first()
+
+    if not user:
+        error = "Пользователь с таким email не найден. Проверьте адрес или заполните новую анкету."
+        return templates.TemplateResponse(
+            "cabinet.html",
+            {
+                "request": request,
+                "user": None,
+                "avatar": None,
+                "interests_tags": [],
+                "matches": [],
+                "login_error": error,
+            },
+            status_code=404,
+        )
+
+    # если нашли — ставим куку и отправляем в кабинет
+    redirect = RedirectResponse(
+        url=f"/cabinet/?user_id={user.id}",
+        status_code=303,
+    )
+    redirect.set_cookie(
+        key="rc_user_id",
+        value=str(user.id),
+        max_age=60 * 60 * 24 * 365,  # 1 год
+        httponly=False,
+        samesite="lax",
+    )
+    return redirect
 
 
 # -----------------------------
@@ -270,6 +343,7 @@ def cabinet_register_get(
 def cabinet_register_post(
     request: Request,
     db: Session = Depends(get_db),
+    user_id: int | None = Form(default=None),
     name: str = Form(""),
     city: str = Form(""),
     profession: str = Form(""),
@@ -285,6 +359,7 @@ def cabinet_register_post(
 ):
     errors: list[str] = []
 
+    # ----- валидация -----
     if not name.strip():
         errors.append("Пожалуйста, укажите имя.")
 
@@ -306,49 +381,129 @@ def cabinet_register_post(
     if not consent_privacy:
         errors.append("Нужно согласиться с правилами конфиденциальности.")
 
+    form_data = {
+        "name": name,
+        "city": city,
+        "profession": profession,
+        "interests": interests,
+        "about": about,
+        "linkedin_url": linkedin_url,
+        "communications": communications,
+        "whatsapp_contact": whatsapp_contact,
+        "telegram_contact": telegram_contact,
+        "email_contact": email_contact,
+        "video_platform": video_platform,
+    }
+
     if errors:
         return templates.TemplateResponse(
             "register.html",
             {
                 "request": request,
                 "errors": errors,
-                "form": {
-                    "name": name,
-                    "city": city,
-                    "profession": profession,
-                    "interests": interests,
-                    "about": about,
-                    "linkedin_url": linkedin_url,
-                    "whatsapp_contact": whatsapp_contact,
-                    "telegram_contact": telegram_contact,
-                    "email_contact": email_contact,
-                    "video_platform": video_platform,
-                    "communications": communications,
-                },
+                "form": form_data,
+                "editing": bool(user_id),
+                "user_id": user_id,
             },
             status_code=400,
         )
 
-    user = User(
-        name=name.strip(),
-        city=city.strip() or None,
-        profession=profession.strip() or None,
-        interests=interests.strip() or None,
-        about=about.strip() or None,
-        linkedin_url=linkedin_url.strip() or None,
-        whatsapp_contact=whatsapp_contact.strip() or None,
-        telegram_contact=telegram_contact.strip() or None,
-        email=email_contact.strip() or None,
-        video_platform=video_platform.strip() or None,
-        contact_channels=json.dumps(communications, ensure_ascii=False),
-    )
-    db.add(user)
+    # ----- создаём или обновляем пользователя -----
+    if user_id:
+        user = db.query(User).filter(User.id == user_id).first()
+        if not user:
+            user = User()
+            db.add(user)
+    else:
+        user = User()
+        db.add(user)
+
+    user.name = name.strip()
+    user.city = city.strip() or None
+    user.profession = profession.strip() or None
+    user.interests = interests.strip() or None
+    user.about = about.strip() or None
+    user.linkedin_url = linkedin_url.strip() or None
+    user.whatsapp_contact = whatsapp_contact.strip() or None
+    user.telegram_contact = telegram_contact.strip() or None
+    user.email = email_contact.strip() or None
+    user.video_platform = video_platform.strip() or None
+    user.contact_channels = json.dumps(communications, ensure_ascii=False)
+
     db.commit()
     db.refresh(user)
 
-    return RedirectResponse(
+    # ----- редирект в кабинет + сохраняем user_id в куку -----
+    redirect = RedirectResponse(
         url=f"/cabinet/?user_id={user.id}",
         status_code=303,
+    )
+    redirect.set_cookie(
+        key="rc_user_id",
+        value=str(user.id),
+        max_age=60 * 60 * 24 * 365,  # 1 год
+        httponly=False,
+        samesite="lax",
+    )
+    return redirect
+
+
+@router.get("/profile/edit")
+def cabinet_profile_edit(
+    request: Request,
+    db: Session = Depends(get_db),
+    user_id: int | None = Query(default=None),
+):
+    """
+    Страница редактирования анкеты.
+    Берём user_id из query или из куки rc_user_id.
+    """
+    # сначала пытаемся достать user_id из query
+    if user_id is None:
+        cookie_val = request.cookies.get("rc_user_id")
+        if cookie_val:
+            try:
+                user_id = int(cookie_val)
+            except ValueError:
+                user_id = None
+
+    if user_id is None:
+        # если мы вообще не знаем пользователя — отправляем на регистрацию
+        return RedirectResponse(url="/cabinet/register", status_code=303)
+
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        return RedirectResponse(url="/cabinet/register", status_code=303)
+
+    # восстанавливаем каналы связи
+    try:
+        communications = json.loads(user.contact_channels or "[]")
+    except Exception:
+        communications = []
+
+    form_data = {
+        "name": user.name or "",
+        "city": user.city or "",
+        "profession": user.profession or "",
+        "interests": user.interests or "",
+        "about": user.about or "",
+        "linkedin_url": user.linkedin_url or "",
+        "communications": communications,
+        "whatsapp_contact": user.whatsapp_contact or "",
+        "telegram_contact": user.telegram_contact or "",
+        "email_contact": user.email or "",
+        "video_platform": user.video_platform or "",
+    }
+
+    return templates.TemplateResponse(
+        "register.html",
+        {
+            "request": request,
+            "errors": [],
+            "form": form_data,
+            "editing": True,
+            "user_id": user.id,
+        },
     )
 
 
@@ -457,6 +612,16 @@ def cabinet_match_reject(
         url=f"/cabinet/?user_id={user.id}",
         status_code=303,
     )
+
+
+@router.get("/logout")
+def cabinet_logout():
+    """
+    Выход из кабинета: очищаем куку и возвращаемся на /cabinet.
+    """
+    response = RedirectResponse(url="/cabinet", status_code=303)
+    response.delete_cookie("rc_user_id")
+    return response
 
 
 # -----------------------------
