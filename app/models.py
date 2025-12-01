@@ -35,7 +35,7 @@ class User(Base):
 
     # Каналы связи и контакты
     # contact_channels — JSON строка с флагами, типа:
-    # {"whatsapp": true, "telegram": false, "email": true, ...}
+    # ["whatsapp", "telegram", "email", ...]
     contact_channels: Mapped[str] = mapped_column(Text)
 
     whatsapp_contact: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -63,6 +63,8 @@ class User(Base):
         foreign_keys="Match.user2_id",
         cascade="all, delete-orphan",
     )
+
+    # (Опционально можно завести связь с сообщениями, но пока не требуется)
 
 
 class Match(Base):
@@ -105,3 +107,40 @@ class Match(Base):
         back_populates="matches_as_user2",
         foreign_keys=[user2_id],
     )
+
+    # Сообщения внутри мэтча (микро-чат)
+    messages: Mapped[List["MatchMessage"]] = relationship(
+        back_populates="match",
+        cascade="all, delete-orphan",
+        order_by="MatchMessage.created_at",
+    )
+
+
+class MatchMessage(Base):
+    """
+    Простые сообщения внутри мэтча.
+
+    Используем как маленький чат: текст, автор, время.
+    """
+    __tablename__ = "match_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+
+    match_id: Mapped[int] = mapped_column(
+        ForeignKey("matches.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    author_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )
+
+    match: Mapped["Match"] = relationship(back_populates="messages")
+    author: Mapped["User"] = relationship()

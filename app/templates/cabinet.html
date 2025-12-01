@@ -175,27 +175,68 @@
                   <span class="text-amber-300 font-semibold">{{ m.score }}</span>
                 </p>
 
-                {# ==== ЕСЛИ ОБА ПРИНЯЛИ — КОНТАКТЫ ==== #}
+                {# ==== ЕСЛИ ОБА ПРИНЯЛИ — КОНТАКТЫ + ЧАТ ==== #}
                 {% if status == "accepted" %}
-                  <div class="mt-4 bg-slate-800/60 border border-emerald-500/50 rounded-xl p-4 space-y-2 text-sm">
+                  <div class="mt-4 bg-slate-800/60 border border-emerald-500/50 rounded-xl p-4 space-y-3 text-sm">
                     <div class="flex items-center gap-2 text-emerald-300 text-xs font-semibold mb-1">
                       <span>✔</span>
                       <span>Контакты доступны — можно договариваться о встрече.</span>
                     </div>
 
                     <div class="grid md:grid-cols-2 gap-y-1 text-sm">
-                      {% if m.channels.whatsapp and p.whatsapp_contact %}
-                        <p>📱 <span class="text-slate-300">WhatsApp:</span> <b>{{ p.whatsapp_contact }}</b></p>
-                      {% endif %}
-                      {% if m.channels.telegram and p.telegram_contact %}
-                        <p>💬 <span class="text-slate-300">Telegram:</span> <b>{{ p.telegram_contact }}</b></p>
-                      {% endif %}
+                      {# Email показываем сразу #}
                       {% if m.channels.email and p.email %}
                         <p>✉ <span class="text-slate-300">Email:</span> <b>{{ p.email }}</b></p>
                       {% endif %}
-                      {% if m.channels.video and p.video_platform %}
-                        <p>🎥 <span class="text-slate-300">Видеосвязь:</span> <b>{{ p.video_platform }}</b></p>
+
+                      {# WhatsApp — по кнопке "Показать" #}
+                      {% if m.channels.whatsapp and p.whatsapp_contact %}
+                        <p>
+                          📱 <span class="text-slate-300">WhatsApp:</span>
+                          <button type="button"
+                                  class="ml-2 text-[11px] px-2 py-1 rounded-full border border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/10 transition"
+                                  data-reveal-btn
+                                  data-target-id="wa-{{ m.id }}">
+                            Показать
+                          </button>
+                          <span id="wa-{{ m.id }}" class="ml-2 font-semibold hidden">
+                            {{ p.whatsapp_contact }}
+                          </span>
+                        </p>
                       {% endif %}
+
+                      {# Telegram — по кнопке "Показать" #}
+                      {% if m.channels.telegram and p.telegram_contact %}
+                        <p>
+                          💬 <span class="text-slate-300">Telegram:</span>
+                          <button type="button"
+                                  class="ml-2 text-[11px] px-2 py-1 rounded-full border border-sky-400/60 text-sky-300 hover:bg-sky-500/10 transition"
+                                  data-reveal-btn
+                                  data-target-id="tg-{{ m.id }}">
+                            Показать
+                          </button>
+                          <span id="tg-{{ m.id }}" class="ml-2 font-semibold hidden">
+                            {{ p.telegram_contact }}
+                          </span>
+                        </p>
+                      {% endif %}
+
+                      {# Видео — по кнопке "Показать" #}
+                      {% if m.channels.video and p.video_platform %}
+                        <p>
+                          🎥 <span class="text-slate-300">Видеосвязь:</span>
+                          <button type="button"
+                                  class="ml-2 text-[11px] px-2 py-1 rounded-full border border-purple-400/60 text-purple-300 hover:bg-purple-500/10 transition"
+                                  data-reveal-btn
+                                  data-target-id="vd-{{ m.id }}">
+                            Показать
+                          </button>
+                          <span id="vd-{{ m.id }}" class="ml-2 font-semibold hidden">
+                            {{ p.video_platform }}
+                          </span>
+                        </p>
+                      {% endif %}
+
                       {% if m.channels.in_person %}
                         <p>☕ <span class="text-slate-300">Личная встреча:</span> готов(а) встречаться оффлайн.</p>
                       {% endif %}
@@ -204,6 +245,51 @@
                     <p class="text-[11px] text-slate-500 pt-1">
                       Договоритесь о формате и времени так, как удобно вам обоим.
                     </p>
+                  </div>
+
+                  {# --- МИНИ-ЧАТ --- #}
+                  <div class="mt-4 bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-3 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="text-slate-300 font-semibold">Мини-чат</span>
+                      <span class="text-slate-500 text-[11px]">для согласования деталей</span>
+                    </div>
+
+                    <div class="space-y-2 max-h-40 overflow-y-auto pr-1">
+                      {% if m.messages and m.messages|length > 0 %}
+                        {% for msg in m.messages %}
+                          <div class="flex {% if msg.is_self %}justify-end{% else %}justify-start{% endif %}">
+                            <div class="max-w-[80%] px-3 py-2 rounded-2xl text-[11px]
+                                        {% if msg.is_self %}
+                                          bg-emerald-500 text-slate-900 rounded-br-none
+                                        {% else %}
+                                          bg-slate-800 text-slate-100 rounded-bl-none
+                                        {% endif %}">
+                              <p class="whitespace-pre-wrap break-words">{{ msg.text }}</p>
+                              <p class="mt-1 text-[10px] opacity-70 text-right">
+                                {% if msg.is_self %}Ты{% else %}Собеседник{% endif %}
+                              </p>
+                            </div>
+                          </div>
+                        {% endfor %}
+                      {% else %}
+                        <p class="text-slate-500 text-[11px]">
+                          Пока нет сообщений. Можешь написать первое 🙂
+                        </p>
+                      {% endif %}
+                    </div>
+
+                    <form method="post"
+                          action="/cabinet/match/{{ m.id }}/message?user_id={{ user.id }}"
+                          class="mt-2 flex gap-2">
+                      <input name="message_text"
+                             placeholder="Напиши короткое сообщение..."
+                             class="flex-1 rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-1.5 text-[12px] text-slate-100 focus:outline-none focus:border-amber-400" />
+                      <button type="submit"
+                              class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-900 text-[12px] font-semibold shadow-md
+                                     hover:-translate-y-0.5 hover:shadow transition">
+                        Отправить
+                      </button>
+                    </form>
                   </div>
 
                 {# ==== ЕСЛИ МЭТЧ ЕЩЁ НЕ ЗАВЕРШЁН — КНОПКИ / СОСТОЯНИЯ ==== #}
@@ -285,14 +371,25 @@
 {# --- Лёгкий авторефреш, если есть мэтчи в статусе "я уже принял, ждём второго" --- #}
 <script>
   document.addEventListener('DOMContentLoaded', function () {
-    const hasWaiting = document.querySelector('[data-match-state="waiting-self-accepted"]');
-    if (hasWaiting) {
-      // раз в 15 секунд тихо обновляем страницу,
-      // чтобы подтянуть новый статус (accepted/ rejected)
-      setTimeout(function () {
+    // Автообновление, пока есть мэтчи "я уже принял, ждём второго"
+    const waitingCards = document.querySelectorAll('[data-match-state="waiting-self-accepted"]');
+    if (waitingCards.length > 0) {
+      setInterval(function () {
         window.location.reload();
-      }, 15000);
+      }, 5000);
     }
+
+    // Логика кнопок "Показать" для контактов
+    document.querySelectorAll('[data-reveal-btn]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const targetId = btn.getAttribute('data-target-id');
+        if (!targetId) return;
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        target.classList.remove('hidden');
+        btn.remove();
+      });
+    });
   });
 </script>
 {% endblock %}

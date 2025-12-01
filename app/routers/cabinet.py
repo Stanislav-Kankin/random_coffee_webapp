@@ -126,6 +126,7 @@ def _build_match_items(db: Session, user: User) -> List[Dict]:
       m.partner
       m.partner_avatar
       m.channels.whatsapp / telegram / email / video / in_person
+      m.messages: [{text, is_self, created_at}, ...]
     """
     q = (
         db.query(Match)
@@ -166,6 +167,19 @@ def _build_match_items(db: Session, user: User) -> List[Dict]:
             "in_person": "in_person" in common_channels,
         }
 
+        # Сообщения в мэтче — формируем компактный вид
+        msg_items: List[Dict] = []
+        for msg in (m.messages or []):
+            msg_items.append(
+                {
+                    "id": msg.id,
+                    "author_id": msg.author_id,
+                    "is_self": (msg.author_id == user.id),
+                    "text": msg.text,
+                    "created_at": msg.created_at,
+                }
+            )
+
         items.append(
             {
                 "id": m.id,
@@ -177,6 +191,7 @@ def _build_match_items(db: Session, user: User) -> List[Dict]:
                 "partner": partner,
                 "partner_avatar": _build_avatar(partner),
                 "channels": channels,
+                "messages": msg_items,
             }
         )
 
@@ -431,6 +446,62 @@ def cabinet_match_reject(
     else:
         match.user2_accepted = False
 
+    db.commit()
+
+    return RedirectResponse(
+        url=f"/cabinet/?user_id={user.id}",
+        status_code=303,
+    )
+
+
+# -----------------------------
+# Роуты кабинета — сообщения в мэтче (микро-чат)
+# -----------------------------
+
+
+@router.post("/match/{match_id}/message")
+def cabinet_match_message(
+    request: Request,
+    match_id: int,
+    user_id: int = Query(...),
+    message_text: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    """
+    Простейший чат внутри мэтча:
+    - пользователь пишет сообщение;
+    - оно сохраняется в match_messages;
+    - после чего делаем redirect обратно в кабинет.
+    """
+    user = _get_user(db, user_id)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    match = db.get(Match, match_id)
+    if not match:
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    # пользователь не участвует в мэтче
+    if match.user1_id != user.id and match.user2_id != user.id:
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    # Можно ограничить чат только принятными мэтчами:
+    # если хочешь, можно убрать это условие, тогда чат будет доступен и до согласия
+    if match.status != "accepted":
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    text = (message_text or "").strip()
+    if not text:
+        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+
+    from app.models import MatchMessage  # локальный импорт, чтобы избежать циклов
+
+    msg = MatchMessage(
+        match_id=match.id,
+        author_id=user.id,
+        text=text,
+    )
+    db.add(msg)
     db.commit()
 
     return RedirectResponse(
