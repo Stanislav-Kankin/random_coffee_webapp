@@ -9,6 +9,7 @@ from sqlalchemy import or_
 
 from app.core.db import get_db
 from app.models import User, Match
+from app.utils.auth import verify_password, hash_password
 
 templates = Jinja2Templates(directory="app/templates")
 router = APIRouter()
@@ -262,49 +263,23 @@ def cabinet_login_post(
     request: Request,
     db: Session = Depends(get_db),
     email: str = Form(""),
+    password: str = Form(""),
 ):
-    """
-    Вход в кабинет по email.
-
-    - Ищем пользователя по полю email.
-    - Если нашли — ставим куку rc_user_id и редиректим в кабинет.
-    - Если нет — показываем экран кабинета без пользователя + сообщение об ошибке.
-    """
-    email_clean = (email or "").strip()
-
-    if not email_clean:
-        error = "Укажите email, с которым вы заполняли анкету."
-        return templates.TemplateResponse(
-            "cabinet.html",
-            {
-                "request": request,
-                "user": None,
-                "avatar": None,
-                "interests_tags": [],
-                "matches": [],
-                "login_error": error,
-            },
-            status_code=400,
-        )
+    email_clean = email.strip()
 
     user = db.query(User).filter(User.email == email_clean).first()
 
     if not user:
-        error = "Пользователь с таким email не найден. Проверьте адрес или заполните новую анкету."
-        return templates.TemplateResponse(
-            "cabinet.html",
-            {
-                "request": request,
-                "user": None,
-                "avatar": None,
-                "interests_tags": [],
-                "matches": [],
-                "login_error": error,
-            },
-            status_code=404,
-        )
+        return _login_error(request, "Пользователь не найден.")
 
-    # если нашли — ставим куку и отправляем в кабинет
+    if not user.password_hash:
+        return _login_error(request, "У этого профиля ещё не установлен пароль.")
+
+    # проверяем пароль
+    if not verify_password(password, user.password_hash):
+        return _login_error(request, "Неверный пароль.")
+
+    # вход успешен → ставим cookie
     redirect = RedirectResponse(
         url=f"/cabinet/?user_id={user.id}",
         status_code=303,
@@ -312,11 +287,26 @@ def cabinet_login_post(
     redirect.set_cookie(
         key="rc_user_id",
         value=str(user.id),
-        max_age=60 * 60 * 24 * 365,  # 1 год
+        max_age=60 * 60 * 24 * 365,
         httponly=False,
         samesite="lax",
     )
     return redirect
+
+
+def _login_error(request: Request, message: str):
+    return templates.TemplateResponse(
+        "cabinet.html",
+        {
+            "request": request,
+            "user": None,
+            "avatar": None,
+            "interests_tags": [],
+            "matches": [],
+            "login_error": message,
+        },
+        status_code=400,
+    )
 
 
 # -----------------------------
@@ -343,26 +333,51 @@ def cabinet_register_get(
 def cabinet_register_post(
     request: Request,
     db: Session = Depends(get_db),
-    user_id: int | None = Form(default=None),
+
+    # если есть — значит редактируем существующую анкету
+    user_id: Optional[int] = Form(default=None),
+
+    # поля анкеты
     name: str = Form(""),
     city: str = Form(""),
     profession: str = Form(""),
     interests: str = Form(""),
     about: str = Form(""),
     linkedin_url: str = Form(""),
-    communications: list[str] = Form(default=[]),
+
+    # способы связи
+    communications: List[str] = Form(default=[]),
     whatsapp_contact: str = Form(""),
     telegram_contact: str = Form(""),
     email_contact: str = Form(""),
     video_platform: str = Form(""),
-    consent_privacy: str | None = Form(default=None),
-):
-    errors: list[str] = []
 
-    # ----- валидация -----
+    # логин-email и пароль (email_contact используем как логин)
+    password: str = Form(""),
+
+    # согласие с политикой
+    consent_privacy: Optional[str] = Form(default=None),
+):
+    errors: List[str] = []
+
+    # ---------- ВАЛИДАЦИЯ ----------
+
+    # имя
     if not name.strip():
         errors.append("Пожалуйста, укажите имя.")
 
+    # email (он же login + контакт)
+    email_clean = email_contact.strip()
+    if not email_clean:
+        errors.append("Укажите email — он нужен для входа в кабинет.")
+
+    # уникальность email при создании
+    if not user_id and email_clean:
+        exists = db.query(User).filter(User.email == email_clean).first()
+        if exists:
+            errors.append("Пользователь с таким email уже существует.")
+
+    # хотя бы один способ связи
     if not communications:
         errors.append("Выберите хотя бы один удобный способ общения.")
 
@@ -372,15 +387,20 @@ def cabinet_register_post(
     if "telegram" in communications and not telegram_contact.strip():
         errors.append("Для Telegram укажите @username или ссылку.")
 
-    if "email" in communications and not email_contact.strip():
+    if "email" in communications and not email_clean:
         errors.append("Для Email укажите адрес.")
 
     if "video" in communications and not video_platform.strip():
         errors.append("Укажите сервис для видеосвязи (Zoom / Meet / Teams / другое).")
 
+    # пароль обязателен только при создании нового пользователя
+    if not user_id and not password.strip():
+        errors.append("Придумайте пароль для входа в кабинет.")
+
     if not consent_privacy:
         errors.append("Нужно согласиться с правилами конфиденциальности.")
 
+    # данные формы, чтобы вернуть в шаблон при ошибке
     form_data = {
         "name": name,
         "city": city,
@@ -408,10 +428,12 @@ def cabinet_register_post(
             status_code=400,
         )
 
-    # ----- создаём или обновляем пользователя -----
+    # ---------- СОЗДАНИЕ / ОБНОВЛЕНИЕ ПОЛЬЗОВАТЕЛЯ ----------
+
     if user_id:
         user = db.query(User).filter(User.id == user_id).first()
         if not user:
+            # на всякий случай — если id передали, а пользователя нет
             user = User()
             db.add(user)
     else:
@@ -424,16 +446,22 @@ def cabinet_register_post(
     user.interests = interests.strip() or None
     user.about = about.strip() or None
     user.linkedin_url = linkedin_url.strip() or None
+
     user.whatsapp_contact = whatsapp_contact.strip() or None
     user.telegram_contact = telegram_contact.strip() or None
-    user.email = email_contact.strip() or None
+    user.email = email_clean or None
     user.video_platform = video_platform.strip() or None
     user.contact_channels = json.dumps(communications, ensure_ascii=False)
+
+    # если передали пароль (при создании или при редактировании) — обновляем hash
+    if password.strip():
+        user.password_hash = hash_password(password.strip())
 
     db.commit()
     db.refresh(user)
 
-    # ----- редирект в кабинет + сохраняем user_id в куку -----
+    # ---------- РЕДИРЕКТ В КАБИНЕТ + КУКА ----------
+
     redirect = RedirectResponse(
         url=f"/cabinet/?user_id={user.id}",
         status_code=303,

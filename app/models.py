@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     func,
+    Column
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -43,6 +44,7 @@ class User(Base):
     email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     video_platform: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     prefer_in_person: Mapped[bool] = mapped_column(Boolean, default=False)
+    password_hash = Column(String, nullable=True)
 
     # Статистика
     matches_count: Mapped[int] = mapped_column(Integer, default=0)

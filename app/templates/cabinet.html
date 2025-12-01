@@ -33,14 +33,19 @@
       </div>
       {% endif %}
 
-      <form method="post" action="/cabinet/login" class="flex flex-col sm:flex-row gap-3 text-sm">
-        <input type="email" name="email" placeholder="you@example.com" class="flex-1 rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
-                      focus:outline-none focus:border-amber-400" />
+      <form method="post" action="/cabinet/login" class="flex flex-col gap-3 text-sm pt-3">
+        <input type="email" name="email" placeholder="Email" required class="rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
+                focus:outline-none focus:border-amber-400" />
+
+        <input type="password" name="password" placeholder="Пароль" required class="rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
+                focus:outline-none focus:border-amber-400" />
+
         <button type="submit"
           class="px-4 py-2 rounded-xl bg-slate-100 text-slate-900 font-semibold hover:bg-white transition">
           Войти в кабинет
         </button>
       </form>
+
     </div>
   </div>
 

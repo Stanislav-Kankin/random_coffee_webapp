@@ -181,6 +181,18 @@
             <a href="/" class="text-sm text-slate-400 hover:text-slate-200 transition">
                 ← На главную
             </a>
+            <div>
+                <label class="text-sm text-slate-300">Email (для входа в кабинет)</label>
+                <input type="email" name="email" value="{{ form.email if form else '' }}" required class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
+                focus:outline-none focus:border-amber-400" />
+            </div>
+
+            <div>
+                <label class="text-sm text-slate-300">Пароль</label>
+                <input type="password" name="password" {% if not editing %}required{% endif %} class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
+                focus:outline-none focus:border-amber-400" />
+            </div>
+
             <button type="submit" class="px-5 py-2 rounded-xl bg-amber-400 text-slate-900 font-semibold shadow-md
                      hover:-translate-y-0.5 hover:shadow-lg transition">
                 Сохранить анкету
