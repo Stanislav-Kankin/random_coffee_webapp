@@ -44,7 +44,10 @@ class Settings:
 
     # База данных
     DATABASE_URL: str = field(
-        default_factory=lambda: os.getenv("DATABASE_URL", "sqlite:///./coffee_web.db")
+        default_factory=lambda: os.getenv(
+            "DATABASE_URL",
+            "postgresql://user:password@localhost:5432/randomcoffee" if os.getenv("ENV") == "prod" else "sqlite:///./coffee_web.db"
+        )
     )
 
     # Секрет — пригодится позже (сессии, токены)
