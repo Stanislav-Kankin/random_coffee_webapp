@@ -34,6 +34,7 @@ class User(Base):
     interests: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     about: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     linkedin_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    avatar_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
 
     # Каналы связи и контакты
     # contact_channels — JSON строка с флагами, типа:

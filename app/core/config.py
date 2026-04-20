@@ -49,6 +49,10 @@ def _project_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def _static_root() -> Path:
+    return _project_root() / "app" / "static"
+
+
 def _normalize_database_url(raw: str) -> str:
     value = (raw or "").strip()
     if not value:
@@ -70,6 +74,13 @@ def _normalize_database_url(raw: str) -> str:
 
 @dataclass
 class Settings:
+    PROJECT_ROOT: Path = field(default_factory=_project_root)
+    STATIC_ROOT: Path = field(default_factory=_static_root)
+    AVATAR_UPLOAD_DIR: Path = field(default_factory=lambda: _static_root() / "uploads" / "avatars")
+    AVATAR_UPLOAD_WEB_PREFIX: str = field(default="/static/uploads/avatars")
+    MAX_AVATAR_SIZE_BYTES: int = field(
+        default_factory=lambda: int(os.getenv("MAX_AVATAR_SIZE_BYTES", str(5 * 1024 * 1024)))
+    )
     # Режим работы: dev / prod
     ENV: str = field(default_factory=lambda: os.getenv("ENV", "dev"))
 

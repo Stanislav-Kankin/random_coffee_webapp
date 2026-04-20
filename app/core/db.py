@@ -40,6 +40,8 @@ def _ensure_schema_updates() -> None:
     with engine.begin() as connection:
         if "username" not in user_columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN username VARCHAR(64)"))
+        if "avatar_path" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN avatar_path VARCHAR(512)"))
 
 
 def init_db() -> None:

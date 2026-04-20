@@ -63,9 +63,16 @@
         <aside data-aos="fade-right">
             <div class="panel rounded-[2rem] p-6">
                 <div class="flex items-center gap-4">
+                    {% if avatar.image_url %}
+                    <img
+                        src="{{ avatar.image_url }}"
+                        alt="{{ user.name or t('cabinet.profile.no_name') }}"
+                        class="h-16 w-16 rounded-[1.4rem] border border-slate-700/70 object-cover shadow-lg">
+                    {% else %}
                     <div class="flex h-16 w-16 items-center justify-center rounded-[1.4rem] shadow-lg" style="background-color: {{ avatar.color }}">
                         <span class="text-xl font-bold text-slate-950">{{ avatar.initials }}</span>
                     </div>
+                    {% endif %}
 
                     <div class="min-w-0">
                         <h1 class="truncate text-2xl font-semibold text-slate-50">
@@ -177,9 +184,16 @@
                     data-match-state="{% if status == 'pending' and user_accept and not other_accept %}waiting-self-accepted{% endif %}">
                     <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                         <div class="flex items-start gap-4">
+                            {% if av.image_url %}
+                            <img
+                                src="{{ av.image_url }}"
+                                alt="{{ p.name or t('cabinet.chat.partner') }}"
+                                class="h-14 w-14 rounded-[1.25rem] border border-slate-700/70 object-cover shadow-lg">
+                            {% else %}
                             <div class="flex h-14 w-14 items-center justify-center rounded-[1.25rem] shadow-lg" style="background-color: {{ av.color }}">
                                 <span class="text-lg font-bold text-slate-950">{{ av.initials }}</span>
                             </div>
+                            {% endif %}
 
                             <div>
                                 <div class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold {{ status_class }}">

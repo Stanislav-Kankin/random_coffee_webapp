@@ -1,12 +1,15 @@
 import json
 import re
-from typing import Dict, List, Optional
+import secrets
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.i18n import get_language_from_request, translate
 from app.core.db import get_db
 from app.core.templating import templates
@@ -19,6 +22,12 @@ LEGACY_USER_COOKIE = "rc_user_id"
 USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 PASSWORD_SPECIAL_CHARS = "!@#$%^&*_.-?"
 ALLOWED_COMMUNICATIONS = {"whatsapp", "telegram", "email", "video", "in_person"}
+ALLOWED_AVATAR_CONTENT_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
+ALLOWED_AVATAR_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def _tr(request: Request, key: str, **kwargs) -> str:
@@ -69,7 +78,70 @@ def _password_is_valid(password: str) -> bool:
     return len(password) >= 8 and has_upper and has_digit and has_special
 
 
-def _build_avatar(user: User) -> Dict[str, str]:
+def _avatar_storage_dir() -> Path:
+    settings.AVATAR_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    return settings.AVATAR_UPLOAD_DIR
+
+
+def _avatar_file_path(avatar_path: Optional[str]) -> Optional[Path]:
+    if not avatar_path:
+        return None
+
+    filename = Path(avatar_path).name
+    if not filename:
+        return None
+
+    resolved = (_avatar_storage_dir() / filename).resolve()
+    upload_root = _avatar_storage_dir().resolve()
+
+    try:
+        resolved.relative_to(upload_root)
+    except ValueError:
+        return None
+
+    return resolved
+
+
+def _delete_avatar_file(avatar_path: Optional[str]) -> None:
+    target = _avatar_file_path(avatar_path)
+    if target and target.exists():
+        target.unlink(missing_ok=True)
+
+
+def _prepare_avatar_upload(
+    request: Request,
+    profile_photo: Optional[UploadFile],
+) -> Optional[Tuple[bytes, str]]:
+    if not profile_photo or not profile_photo.filename:
+        return None
+
+    content_type = (profile_photo.content_type or "").lower()
+    suffix = ALLOWED_AVATAR_CONTENT_TYPES.get(content_type)
+    if suffix is None:
+        raw_suffix = Path(profile_photo.filename).suffix.lower()
+        if raw_suffix in ALLOWED_AVATAR_EXTENSIONS:
+            suffix = ".jpg" if raw_suffix == ".jpeg" else raw_suffix
+
+    if suffix is None:
+        raise ValueError(_tr(request, "register.error.photo_type"))
+
+    payload = profile_photo.file.read(settings.MAX_AVATAR_SIZE_BYTES + 1)
+    if not payload:
+        raise ValueError(_tr(request, "register.error.photo_empty"))
+    if len(payload) > settings.MAX_AVATAR_SIZE_BYTES:
+        raise ValueError(_tr(request, "register.error.photo_size"))
+
+    return payload, suffix
+
+
+def _save_avatar_upload(user_id: int, payload: bytes, suffix: str) -> str:
+    filename = f"user-{user_id}-{secrets.token_hex(8)}{suffix}"
+    target = _avatar_storage_dir() / filename
+    target.write_bytes(payload)
+    return f"{settings.AVATAR_UPLOAD_WEB_PREFIX}/{filename}"
+
+
+def _build_avatar(user: User) -> Dict[str, Optional[str]]:
     name = (user.name or "").strip()
     if not name:
         initials = ":)"
@@ -92,6 +164,7 @@ def _build_avatar(user: User) -> Dict[str, str]:
     return {
         "initials": initials,
         "color": palette[idx],
+        "image_url": user.avatar_path,
     }
 
 
@@ -319,6 +392,7 @@ def cabinet_register_get(
                 "interests": current_user.interests or "",
                 "about": current_user.about or "",
                 "linkedin_url": current_user.linkedin_url or "",
+                "avatar_path": current_user.avatar_path or "",
                 "communications": communications,
                 "whatsapp_contact": current_user.whatsapp_contact or "",
                 "telegram_contact": current_user.telegram_contact or "",
@@ -338,6 +412,8 @@ def cabinet_register_post(
     city: str = Form(""),
     profession: str = Form(""),
     linkedin_url: str = Form(""),
+    profile_photo: Optional[UploadFile] = File(default=None),
+    remove_profile_photo: Optional[str] = Form(default=None),
     password: str = Form(""),
     confirm_password: str = Form(""),
     interests: str = Form(""),
@@ -357,9 +433,16 @@ def cabinet_register_post(
     email_clean = email.strip().lower()
     password_input = password or ""
     confirm_password_input = confirm_password or ""
+    remove_profile_photo_selected = bool(remove_profile_photo)
     unique_communications = [
         channel for channel in dict.fromkeys(communications) if channel in ALLOWED_COMMUNICATIONS
     ]
+    avatar_upload: Optional[Tuple[bytes, str]] = None
+
+    try:
+        avatar_upload = _prepare_avatar_upload(request, profile_photo)
+    except ValueError as exc:
+        errors.append(str(exc))
 
     if not name_clean:
         errors.append(_tr(request, "register.error.name_required"))
@@ -415,6 +498,7 @@ def cabinet_register_post(
         "city": city,
         "profession": profession,
         "linkedin_url": linkedin_url,
+        "avatar_path": current_user.avatar_path if current_user else "",
         "interests": interests,
         "about": about,
         "communications": unique_communications,
@@ -453,11 +537,33 @@ def cabinet_register_post(
     user.prefer_in_person = "in_person" in unique_communications
     user.contact_channels = json.dumps(unique_communications, ensure_ascii=False)
 
+    db.flush()
+
+    previous_avatar_path = user.avatar_path
+    saved_avatar_path: Optional[str] = None
+
+    if remove_profile_photo_selected:
+        user.avatar_path = None
+
+    if avatar_upload:
+        payload, suffix = avatar_upload
+        saved_avatar_path = _save_avatar_upload(user.id, payload, suffix)
+        user.avatar_path = saved_avatar_path
+
     if password_input:
         user.password_hash = hash_password(password_input)
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if saved_avatar_path:
+            _delete_avatar_file(saved_avatar_path)
+        raise
     db.refresh(user)
+
+    if (remove_profile_photo_selected or saved_avatar_path) and previous_avatar_path != user.avatar_path:
+        _delete_avatar_file(previous_avatar_path)
 
     request.session.clear()
     request.session["user_id"] = user.id
@@ -493,6 +599,7 @@ def cabinet_profile_edit(
                 "interests": user.interests or "",
                 "about": user.about or "",
                 "linkedin_url": user.linkedin_url or "",
+                "avatar_path": user.avatar_path or "",
                 "communications": communications,
                 "whatsapp_contact": user.whatsapp_contact or "",
                 "telegram_contact": user.telegram_contact or "",

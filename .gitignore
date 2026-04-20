@@ -206,3 +206,8 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 coffee_web.db
+coffee_web.sqlite3
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+app/static/uploads/avatars/*
+!app/static/uploads/avatars/.gitkeep
