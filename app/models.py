@@ -28,6 +28,7 @@ class User(Base):
 
     # Основная информация
     name: Mapped[str] = mapped_column(String(255))
+    username: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     city: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     profession: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     interests: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

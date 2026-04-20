@@ -1,60 +1,142 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ current_lang }}">
 
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href="/static/fav.png?v=3">
     <link rel="shortcut icon" href="/static/fav.png?v=3">
     <link rel="apple-touch-icon" href="/static/fav.png?v=3">
 
-    <title>{{ page_title or "Random Coffee" }}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ page_title or t("brand.name") }}</title>
 
-    <!-- TailwindCSS CDN (для начала можно так, потом собрать локально) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;700&display=swap"
+        rel="stylesheet">
+
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- AOS (Animate On Scroll) для приятных анимаций -->
     <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet">
     <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
 
-    <!-- Простейший кастомный стиль -->
     <style>
+        :root {
+            color-scheme: dark;
+            --bg-1: #020617;
+            --bg-2: #0f172a;
+            --panel-top: rgba(15, 23, 42, 0.92);
+            --panel-bottom: rgba(17, 24, 39, 0.84);
+            --line: rgba(148, 163, 184, 0.18);
+            --accent: #fbbf24;
+            --accent-soft: rgba(251, 191, 36, 0.15);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
-            background: radial-gradient(circle at top, #0f172a, #020617);
+            font-family: "Space Grotesk", sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(251, 191, 36, 0.15), transparent 30%),
+                radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 28%),
+                linear-gradient(180deg, var(--bg-2) 0%, var(--bg-1) 55%, #030712 100%);
+            min-height: 100vh;
+        }
+
+        .display-font {
+            font-family: "Fraunces", serif;
+        }
+
+        .panel {
+            background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
+            border: 1px solid var(--line);
+            box-shadow:
+                0 18px 45px rgba(2, 6, 23, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .soft-grid {
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+            background-size: 32px 32px;
+            mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
         }
     </style>
 </head>
 
-<body class="text-slate-100 min-h-screen flex flex-col">
-    <header class="border-b border-slate-700/40 backdrop-blur bg-slate-900/70">
-        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-2">
-                <span class="text-2xl">☕</span>
-                <span class="font-semibold tracking-wide">Random Coffee</span>
+<body class="text-slate-100 antialiased">
+    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div class="absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-amber-300/10 to-transparent"></div>
+        <div class="absolute inset-x-0 top-20 mx-auto h-[30rem] w-[30rem] rounded-full bg-sky-400/8 blur-3xl"></div>
+        <div class="soft-grid absolute inset-0 opacity-50"></div>
+    </div>
+
+    {% set current_path = request.url.path %}
+
+    <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-xl">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+            <a href="/" class="flex items-center gap-3">
+                <span class="relative inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-amber-200/20 bg-slate-900/90 shadow-lg">
+                    <span class="absolute inset-1 rounded-xl bg-gradient-to-br from-amber-300/30 via-rose-200/20 to-sky-300/20"></span>
+                    <span class="relative h-4 w-4 rounded-full bg-amber-200 shadow-[0_0_18px_rgba(251,191,36,0.35)]"></span>
+                </span>
+                <div>
+                    <p class="text-xs uppercase tracking-[0.28em] text-slate-500">{{ t("brand.tagline") }}</p>
+                    <p class="text-base font-semibold text-slate-50">{{ t("brand.name") }}</p>
+                </div>
             </a>
-            <nav class="flex gap-3 text-sm">
-                <a href="/" class="hover:text-amber-400 transition">Главная</a>
-                <a href="/cabinet" class="hover:text-amber-400 transition">Личный кабинет</a>
-                <a href="/admin" class="hover:text-amber-400 transition">Админ</a>
-            </nav>
+
+            <div class="flex flex-wrap items-center justify-end gap-3">
+                <nav class="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-800/80 bg-slate-900/60 p-1 text-sm">
+                    <a href="/"
+                        class="rounded-xl px-3 py-2 transition {% if current_path == '/' %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+                        {{ t("nav.home") }}
+                    </a>
+                    <a href="/cabinet/register"
+                        class="rounded-xl px-3 py-2 transition {% if current_path.startswith('/cabinet/register') or current_path == '/register' %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+                        {{ t("nav.register") }}
+                    </a>
+                    <a href="/cabinet"
+                        class="rounded-xl px-3 py-2 transition {% if current_path == '/cabinet' %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+                        {{ t("nav.cabinet") }}
+                    </a>
+                    <a href="/admin"
+                        class="rounded-xl px-3 py-2 transition {% if current_path.startswith('/admin') %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+                        {{ t("nav.admin") }}
+                    </a>
+                </nav>
+
+                <div class="flex items-center rounded-2xl border border-slate-800/80 bg-slate-900/60 p-1 text-xs font-semibold tracking-[0.18em] text-slate-300">
+                    {% for option in language_options %}
+                    <a href="{{ option.url }}"
+                        class="rounded-xl px-3 py-2 transition {% if option.active %}bg-amber-300 text-slate-950 shadow-sm{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
+                        {{ option.label }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
         </div>
     </header>
 
-    <main class="flex-1">
+    <main class="min-h-[calc(100vh-11rem)]">
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="border-t border-slate-800 mt-8">
-        <div class="max-w-5xl mx-auto px-4 py-4 text-xs text-slate-400 flex justify-between">
-            <span>Random Coffee Bot · {{ request.url.hostname or "" }}</span>
-            <span>Made with ☕ & FastAPI</span>
+    <footer class="border-t border-slate-800/80 bg-slate-950/60">
+        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
+            <p>{{ t("footer.left") }}</p>
+            <p class="text-slate-500">{{ t("footer.right") }}</p>
         </div>
     </footer>
 
     <script>
         AOS.init({
-            duration: 600,
-            once: true
+            duration: 650,
+            once: true,
+            offset: 12
         });
     </script>
 </body>

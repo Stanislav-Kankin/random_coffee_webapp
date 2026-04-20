@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from dataclasses import dataclass, field
 
 # чтобы .env реально подхватывался
@@ -37,6 +38,36 @@ def _parse_admin_credentials(raw: str) -> dict[str, str]:
     return admins
 
 
+def _get_env_bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _project_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def _normalize_database_url(raw: str) -> str:
+    value = (raw or "").strip()
+    if not value:
+        return value
+
+    if value.startswith("postgresql://"):
+        return value.replace("postgresql://", "postgresql+psycopg://", 1)
+
+    if value.startswith("postgres://"):
+        return value.replace("postgres://", "postgresql+psycopg://", 1)
+
+    if value.startswith("sqlite:///./") or value.startswith("sqlite:///../"):
+        rel_path = value[len("sqlite:///"):]
+        abs_path = (_project_root() / Path(rel_path)).resolve()
+        return f"sqlite:///{abs_path.as_posix()}"
+
+    return value
+
+
 @dataclass
 class Settings:
     # Режим работы: dev / prod
@@ -44,15 +75,30 @@ class Settings:
 
     # База данных
     DATABASE_URL: str = field(
-        default_factory=lambda: os.getenv(
-            "DATABASE_URL",
-            "postgresql://user:password@localhost:5432/randomcoffee" if os.getenv("ENV") == "prod" else "sqlite:///./coffee_web.db"
+        default_factory=lambda: _normalize_database_url(
+            os.getenv(
+                "DATABASE_URL",
+                "postgresql+psycopg://user:password@localhost:5432/randomcoffee" if os.getenv("ENV") == "prod" else "sqlite:///./data/coffee_web.sqlite3"
+            )
         )
     )
 
     # Секрет — пригодится позже (сессии, токены)
     SECRET_KEY: str = field(
         default_factory=lambda: os.getenv("SECRET_KEY", "super-secret-dev-key")
+    )
+
+    SESSION_COOKIE_NAME: str = field(
+        default_factory=lambda: os.getenv("SESSION_COOKIE_NAME", "rc_session")
+    )
+    SESSION_MAX_AGE: int = field(
+        default_factory=lambda: int(os.getenv("SESSION_MAX_AGE", str(60 * 60 * 24 * 30)))
+    )
+    SESSION_HTTPS_ONLY: bool = field(
+        default_factory=lambda: _get_env_bool(
+            "SESSION_HTTPS_ONLY",
+            os.getenv("ENV", "dev") == "prod",
+        )
     )
 
     # Сырые креды админов из .env (строка)

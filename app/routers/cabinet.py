@@ -1,23 +1,28 @@
 import json
-from typing import Optional, List, Dict
+import re
+from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Request, Depends, Query, Form
-from fastapi.responses import RedirectResponse, JSONResponse
-from fastapi.templating import Jinja2Templates
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import or_
+from sqlalchemy.orm import Session
 
+from app.core.i18n import get_language_from_request, translate
 from app.core.db import get_db
-from app.models import User, Match
-from app.utils.auth import verify_password, hash_password
+from app.core.templating import templates
+from app.models import Match, MatchMessage, User
+from app.utils.auth import hash_password, verify_password
 
-templates = Jinja2Templates(directory="app/templates")
 router = APIRouter()
 
+LEGACY_USER_COOKIE = "rc_user_id"
+USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
+PASSWORD_SPECIAL_CHARS = "!@#$%^&*_.-?"
+ALLOWED_COMMUNICATIONS = {"whatsapp", "telegram", "email", "video", "in_person"}
 
-# -----------------------------
-# Вспомогалки
-# -----------------------------
+
+def _tr(request: Request, key: str, **kwargs) -> str:
+    return translate(get_language_from_request(request), key, **kwargs)
 
 
 def _get_user(db: Session, user_id: Optional[int]) -> Optional[User]:
@@ -26,13 +31,48 @@ def _get_user(db: Session, user_id: Optional[int]) -> Optional[User]:
     return db.get(User, user_id)
 
 
+def _get_current_user(request: Request, db: Session) -> Optional[User]:
+    raw_user_id = request.session.get("user_id")
+    if raw_user_id is None:
+        return None
+
+    try:
+        user_id = int(raw_user_id)
+    except (TypeError, ValueError):
+        request.session.clear()
+        return None
+
+    user = _get_user(db, user_id)
+    if not user:
+        request.session.clear()
+    return user
+
+
+def _redirect_to_cabinet() -> RedirectResponse:
+    response = RedirectResponse(url="/cabinet", status_code=303)
+    response.delete_cookie(LEGACY_USER_COOKIE)
+    return response
+
+
+def _normalize_username(raw: str) -> str:
+    return raw.strip().lower()
+
+
+def _normalize_identifier(raw: str) -> str:
+    return raw.strip().lower()
+
+
+def _password_is_valid(password: str) -> bool:
+    has_upper = any(char.isupper() for char in password)
+    has_digit = any(char.isdigit() for char in password)
+    has_special = any(char in PASSWORD_SPECIAL_CHARS for char in password)
+    return len(password) >= 8 and has_upper and has_digit and has_special
+
+
 def _build_avatar(user: User) -> Dict[str, str]:
-    """
-    Простая генерация аватарки: инициалы + цвет по id.
-    """
     name = (user.name or "").strip()
     if not name:
-        initials = "🙂"
+        initials = ":)"
     else:
         parts = name.split()
         if len(parts) == 1:
@@ -41,12 +81,12 @@ def _build_avatar(user: User) -> Dict[str, str]:
             initials = (parts[0][0] + parts[1][0]).upper()
 
     palette = [
-        "#FDE68A",  # amber-200
-        "#A5B4FC",  # indigo-300
-        "#6EE7B7",  # emerald-300
-        "#FCA5A5",  # red-300
-        "#F9A8D4",  # pink-300
-        "#7DD3FC",  # sky-300
+        "#FDE68A",
+        "#A5B4FC",
+        "#6EE7B7",
+        "#FCA5A5",
+        "#F9A8D4",
+        "#7DD3FC",
     ]
     idx = (user.id or 0) % len(palette)
     return {
@@ -56,245 +96,117 @@ def _build_avatar(user: User) -> Dict[str, str]:
 
 
 def _build_interest_tags(user: User) -> List[Dict[str, str]]:
-    """
-    Разбираем строку интересов на теги и даём каждому мягкий цвет.
-    """
     raw = (user.interests or "").strip()
     if not raw:
         return []
 
-    # разделяем по запятым / точкам с запятой / переносам
     parts: List[str] = []
     for chunk in raw.replace(";", ",").split(","):
-        t = chunk.strip()
-        if t:
-            parts.append(t)
+        tag_name = chunk.strip()
+        if tag_name:
+            parts.append(tag_name)
 
     if not parts:
         return []
 
     palette = [
-        "#FDE68A",  # amber-200
-        "#BFDBFE",  # blue-200
-        "#BBF7D0",  # green-200
-        "#FBCFE8",  # pink-200
-        "#E9D5FF",  # purple-200
-        "#BAE6FD",  # sky-200
+        "#FDE68A",
+        "#BFDBFE",
+        "#BBF7D0",
+        "#FBCFE8",
+        "#E9D5FF",
+        "#BAE6FD",
     ]
 
-    tags: List[Dict[str, str]] = []
-    for i, name in enumerate(parts):
-        color = palette[i % len(palette)]
-        tags.append({"name": name, "color": color})
-    return tags
+    return [
+        {
+            "name": tag_name,
+            "color": palette[i % len(palette)],
+        }
+        for i, tag_name in enumerate(parts)
+    ]
 
 
 def _parse_channels(raw: str) -> set[str]:
-    """
-    Парсим поле User.contact_channels.
-
-    Сейчас мы сохраняем туда JSON-строку с list[str], например:
-      ["whatsapp", "telegram", "email"]
-
-    Но на всякий случай поддержим и формат-словарь:
-      {"whatsapp": true, "telegram": false, ...}
-    """
     if not raw:
         return set()
+
     try:
         data = json.loads(raw)
     except Exception:
         return set()
 
     if isinstance(data, list):
-        return {str(x) for x in data}
+        return {str(item) for item in data}
     if isinstance(data, dict):
-        return {k for k, v in data.items() if v}
+        return {key for key, value in data.items() if value}
     return set()
 
 
 def _build_messages_list(match: Match, user: User) -> List[Dict]:
-    """Собираем сообщения мэтча в удобный вид."""
-    msg_items: List[Dict] = []
-    for msg in (match.messages or []):
-        msg_items.append(
-            {
-                "id": msg.id,
-                "author_id": msg.author_id,
-                "is_self": (msg.author_id == user.id),
-                "text": msg.text,
-                "created_at": msg.created_at,
-            }
-        )
-    return msg_items
+    return [
+        {
+            "id": msg.id,
+            "author_id": msg.author_id,
+            "is_self": msg.author_id == user.id,
+            "text": msg.text,
+            "created_at": msg.created_at,
+        }
+        for msg in (match.messages or [])
+    ]
 
 
 def _build_match_items(db: Session, user: User) -> List[Dict]:
-    """
-    Формируем список мэтчей для кабинета.
-
-    На выходе — список dict'ов, которые удобно использовать в Jinja:
-      m.id
-      m.status
-      m.user_accepted
-      m.other_accepted
-      m.score
-      m.created_at
-      m.partner
-      m.partner_avatar
-      m.channels.whatsapp / telegram / email / video / in_person
-      m.messages: [{text, is_self, created_at}, ...]
-    """
-    q = (
+    query = (
         db.query(Match)
-        .filter(
-            or_(Match.user1_id == user.id, Match.user2_id == user.id)
-        )
+        .filter(or_(Match.user1_id == user.id, Match.user2_id == user.id))
         .order_by(Match.created_at.desc())
     )
 
     items: List[Dict] = []
-
-    # каналы текущего пользователя
     user_channels = _parse_channels(user.contact_channels or "[]")
 
-    for m in q.all():
-        # Определяем, кто собеседник и какие поля согласия наши
-        if m.user1_id == user.id:
-            partner = m.user2
-            user_accepted = m.user1_accepted
-            other_accepted = m.user2_accepted
+    for match in query.all():
+        if match.user1_id == user.id:
+            partner = match.user2
+            user_accepted = match.user1_accepted
+            other_accepted = match.user2_accepted
         else:
-            partner = m.user1
-            user_accepted = m.user2_accepted
-            other_accepted = m.user1_accepted
+            partner = match.user1
+            user_accepted = match.user2_accepted
+            other_accepted = match.user1_accepted
 
         if not partner:
-            # на всякий случай защитимся от битых данных
             continue
 
         partner_channels = _parse_channels(partner.contact_channels or "[]")
         common_channels = user_channels & partner_channels
 
-        channels = {
-            "whatsapp": "whatsapp" in common_channels,
-            "telegram": "telegram" in common_channels,
-            "email": "email" in common_channels,
-            "video": "video" in common_channels,
-            "in_person": "in_person" in common_channels,
-        }
-
-        msg_items = _build_messages_list(m, user)
-
         items.append(
             {
-                "id": m.id,
-                "status": m.status,
+                "id": match.id,
+                "status": match.status,
                 "user_accepted": user_accepted,
                 "other_accepted": other_accepted,
-                "score": m.match_score,
-                "created_at": m.created_at,
+                "score": match.match_score,
+                "created_at": match.created_at,
                 "partner": partner,
                 "partner_avatar": _build_avatar(partner),
-                "channels": channels,
-                "messages": msg_items,
+                "channels": {
+                    "whatsapp": "whatsapp" in common_channels,
+                    "telegram": "telegram" in common_channels,
+                    "email": "email" in common_channels,
+                    "video": "video" in common_channels,
+                    "in_person": "in_person" in common_channels,
+                },
+                "messages": _build_messages_list(match, user),
             }
         )
 
     return items
 
 
-# -----------------------------
-# Роуты кабинета — просмотр
-# -----------------------------
-
-
-@router.get("/")
-def cabinet_root(
-    request: Request,
-    user_id: int | None = Query(default=None),
-    db: Session = Depends(get_db),
-):
-    # 1) если user_id не передан в query — пробуем взять его из куки
-    if user_id is None:
-        cookie_val = request.cookies.get("rc_user_id")
-        if cookie_val:
-            try:
-                user_id = int(cookie_val)
-            except ValueError:
-                user_id = None
-
-    # 2) получаем пользователя
-    user = _get_user(db, user_id)
-
-    # Если пользователя нет — просто отрисовываем "пустой" кабинет
-    if not user:
-        return templates.TemplateResponse(
-            "cabinet.html",
-            {
-                "request": request,
-                "user": None,
-                # чтобы шаблон не падал, даже если где-то есть проверки
-                "avatar": None,
-                "interests_tags": [],
-                "matches": [],
-            },
-        )
-
-    # Если пользователь есть — собираем данные для отображения
-    avatar = _build_avatar(user)
-    interests_tags = _build_interest_tags(user)
-    matches = _build_match_items(db, user)
-
-    return templates.TemplateResponse(
-        "cabinet.html",
-        {
-            "request": request,
-            "user": user,
-            "avatar": avatar,
-            "interests_tags": interests_tags,
-            "matches": matches,
-        },
-    )
-
-
-@router.post("/login")
-def cabinet_login_post(
-    request: Request,
-    db: Session = Depends(get_db),
-    email: str = Form(""),
-    password: str = Form(""),
-):
-    email_clean = email.strip()
-
-    user = db.query(User).filter(User.email == email_clean).first()
-
-    if not user:
-        return _login_error(request, "Пользователь не найден.")
-
-    if not user.password_hash:
-        return _login_error(request, "У этого профиля ещё не установлен пароль.")
-
-    # проверяем пароль
-    if not verify_password(password, user.password_hash):
-        return _login_error(request, "Неверный пароль.")
-
-    # вход успешен → ставим cookie
-    redirect = RedirectResponse(
-        url=f"/cabinet/?user_id={user.id}",
-        status_code=303,
-    )
-    redirect.set_cookie(
-        key="rc_user_id",
-        value=str(user.id),
-        max_age=60 * 60 * 24 * 365,
-        httponly=False,
-        samesite="lax",
-    )
-    return redirect
-
-
-def _login_error(request: Request, message: str):
+def _login_error(request: Request, message: str, identifier: str = ""):
     return templates.TemplateResponse(
         "cabinet.html",
         {
@@ -304,27 +216,114 @@ def _login_error(request: Request, message: str):
             "interests_tags": [],
             "matches": [],
             "login_error": message,
+            "login_identifier": identifier,
         },
         status_code=400,
     )
 
 
-# -----------------------------
-# Роуты кабинета — регистрация
-# -----------------------------
+@router.get("/")
+def cabinet_root(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+
+    if not user:
+        return templates.TemplateResponse(
+            "cabinet.html",
+            {
+                "request": request,
+                "user": None,
+                "avatar": None,
+                "interests_tags": [],
+                "matches": [],
+            },
+        )
+
+    return templates.TemplateResponse(
+        "cabinet.html",
+        {
+            "request": request,
+            "user": user,
+            "avatar": _build_avatar(user),
+            "interests_tags": _build_interest_tags(user),
+            "matches": _build_match_items(db, user),
+        },
+    )
+
+
+@router.post("/login")
+def cabinet_login_post(
+    request: Request,
+    db: Session = Depends(get_db),
+    identifier: str = Form(""),
+    password: str = Form(""),
+):
+    identifier_clean = _normalize_identifier(identifier)
+    if not identifier_clean:
+        return _login_error(request, _tr(request, "login.error.identifier_required"))
+
+    user = (
+        db.query(User)
+        .filter(or_(User.email == identifier_clean, User.username == identifier_clean))
+        .first()
+    )
+    if not user:
+        return _login_error(request, _tr(request, "login.error.user_not_found"), identifier_clean)
+
+    if not user.password_hash:
+        return _login_error(request, _tr(request, "login.error.no_password_set"), identifier_clean)
+
+    if not verify_password(password, user.password_hash):
+        return _login_error(request, _tr(request, "login.error.invalid_password"), identifier_clean)
+
+    request.session.clear()
+    request.session["user_id"] = user.id
+    return _redirect_to_cabinet()
 
 
 @router.get("/register")
 def cabinet_register_get(
     request: Request,
+    db: Session = Depends(get_db),
 ):
-    # Просто рендер пустой формы
+    current_user = _get_current_user(request, db)
+    if not current_user:
+        return templates.TemplateResponse(
+            "register.html",
+            {
+                "request": request,
+                "errors": [],
+                "form": {},
+            },
+        )
+
+    try:
+        communications = json.loads(current_user.contact_channels or "[]")
+    except Exception:
+        communications = []
+
     return templates.TemplateResponse(
         "register.html",
         {
             "request": request,
             "errors": [],
-            "form": {},
+            "editing": True,
+            "form": {
+                "name": current_user.name or "",
+                "username": current_user.username or "",
+                "email": current_user.email or "",
+                "city": current_user.city or "",
+                "profession": current_user.profession or "",
+                "interests": current_user.interests or "",
+                "about": current_user.about or "",
+                "linkedin_url": current_user.linkedin_url or "",
+                "communications": communications,
+                "whatsapp_contact": current_user.whatsapp_contact or "",
+                "telegram_contact": current_user.telegram_contact or "",
+                "video_platform": current_user.video_platform or "",
+            },
         },
     )
 
@@ -333,85 +332,94 @@ def cabinet_register_get(
 def cabinet_register_post(
     request: Request,
     db: Session = Depends(get_db),
-
-    # если есть — значит редактируем существующую анкету
-    user_id: Optional[int] = Form(default=None),
-
-    # поля анкеты
     name: str = Form(""),
+    username: str = Form(""),
+    email: str = Form(""),
     city: str = Form(""),
     profession: str = Form(""),
+    linkedin_url: str = Form(""),
+    password: str = Form(""),
+    confirm_password: str = Form(""),
     interests: str = Form(""),
     about: str = Form(""),
-    linkedin_url: str = Form(""),
-
-    # способы связи
     communications: List[str] = Form(default=[]),
     whatsapp_contact: str = Form(""),
     telegram_contact: str = Form(""),
-    email_contact: str = Form(""),
     video_platform: str = Form(""),
-
-    # логин-email и пароль (email_contact используем как логин)
-    password: str = Form(""),
-
-    # согласие с политикой
     consent_privacy: Optional[str] = Form(default=None),
 ):
+    current_user = _get_current_user(request, db)
+    editing = current_user is not None
     errors: List[str] = []
 
-    # ---------- ВАЛИДАЦИЯ ----------
+    name_clean = name.strip()
+    username_clean = _normalize_username(username)
+    email_clean = email.strip().lower()
+    password_input = password or ""
+    confirm_password_input = confirm_password or ""
+    unique_communications = [
+        channel for channel in dict.fromkeys(communications) if channel in ALLOWED_COMMUNICATIONS
+    ]
 
-    # имя
-    if not name.strip():
-        errors.append("Пожалуйста, укажите имя.")
+    if not name_clean:
+        errors.append(_tr(request, "register.error.name_required"))
 
-    # email (он же login + контакт)
-    email_clean = email_contact.strip()
+    if not username_clean:
+        errors.append(_tr(request, "register.error.username_required"))
+    elif not USERNAME_PATTERN.fullmatch(username_clean):
+        errors.append(_tr(request, "register.error.username_format"))
+
     if not email_clean:
-        errors.append("Укажите email — он нужен для входа в кабинет.")
+        errors.append(_tr(request, "register.error.email_required"))
 
-    # уникальность email при создании
-    if not user_id and email_clean:
-        exists = db.query(User).filter(User.email == email_clean).first()
-        if exists:
-            errors.append("Пользователь с таким email уже существует.")
+    if username_clean:
+        existing_username = db.query(User).filter(User.username == username_clean).first()
+        if existing_username and (not current_user or existing_username.id != current_user.id):
+            errors.append(_tr(request, "register.error.username_taken"))
 
-    # хотя бы один способ связи
-    if not communications:
-        errors.append("Выберите хотя бы один удобный способ общения.")
+    if email_clean:
+        existing_email = db.query(User).filter(User.email == email_clean).first()
+        if existing_email and (not current_user or existing_email.id != current_user.id):
+            errors.append(_tr(request, "register.error.email_taken"))
 
-    if "whatsapp" in communications and not whatsapp_contact.strip():
-        errors.append("Для WhatsApp укажите контакт (номер или ссылку).")
+    if not unique_communications:
+        errors.append(_tr(request, "register.error.communication_required"))
 
-    if "telegram" in communications and not telegram_contact.strip():
-        errors.append("Для Telegram укажите @username или ссылку.")
+    if "whatsapp" in unique_communications and not whatsapp_contact.strip():
+        errors.append(_tr(request, "register.error.whatsapp_required"))
 
-    if "email" in communications and not email_clean:
-        errors.append("Для Email укажите адрес.")
+    if "telegram" in unique_communications and not telegram_contact.strip():
+        errors.append(_tr(request, "register.error.telegram_required"))
 
-    if "video" in communications and not video_platform.strip():
-        errors.append("Укажите сервис для видеосвязи (Zoom / Meet / Teams / другое).")
+    if "video" in unique_communications and not video_platform.strip():
+        errors.append(_tr(request, "register.error.video_required"))
 
-    # пароль обязателен только при создании нового пользователя
-    if not user_id and not password.strip():
-        errors.append("Придумайте пароль для входа в кабинет.")
+    if not editing and not password_input:
+        errors.append(_tr(request, "register.error.password_required"))
 
-    if not consent_privacy:
-        errors.append("Нужно согласиться с правилами конфиденциальности.")
+    if password_input or confirm_password_input:
+        if not confirm_password_input:
+            errors.append(_tr(request, "register.error.confirm_required"))
+        elif password_input != confirm_password_input:
+            errors.append(_tr(request, "register.error.password_mismatch"))
+        elif not _password_is_valid(password_input):
+            errors.append(_tr(request, "register.error.password_rules"))
 
-    # данные формы, чтобы вернуть в шаблон при ошибке
+    if not editing and not consent_privacy:
+        errors.append(_tr(request, "register.error.privacy_required"))
+
     form_data = {
-        "name": name,
+        "name": name_clean,
+        "username": username_clean,
+        "email": email_clean,
         "city": city,
         "profession": profession,
+        "linkedin_url": linkedin_url,
         "interests": interests,
         "about": about,
-        "linkedin_url": linkedin_url,
-        "communications": communications,
+        "communications": unique_communications,
         "whatsapp_contact": whatsapp_contact,
         "telegram_contact": telegram_contact,
-        "email_contact": email_contact,
         "video_platform": video_platform,
     }
 
@@ -422,153 +430,100 @@ def cabinet_register_post(
                 "request": request,
                 "errors": errors,
                 "form": form_data,
-                "editing": bool(user_id),
-                "user_id": user_id,
+                "editing": editing,
             },
             status_code=400,
         )
 
-    # ---------- СОЗДАНИЕ / ОБНОВЛЕНИЕ ПОЛЬЗОВАТЕЛЯ ----------
-
-    if user_id:
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user:
-            # на всякий случай — если id передали, а пользователя нет
-            user = User()
-            db.add(user)
-    else:
-        user = User()
+    user = current_user or User()
+    if current_user is None:
         db.add(user)
 
-    user.name = name.strip()
+    user.name = name_clean
+    user.username = username_clean
+    user.email = email_clean or None
     user.city = city.strip() or None
     user.profession = profession.strip() or None
+    user.linkedin_url = linkedin_url.strip() or None
     user.interests = interests.strip() or None
     user.about = about.strip() or None
-    user.linkedin_url = linkedin_url.strip() or None
-
     user.whatsapp_contact = whatsapp_contact.strip() or None
     user.telegram_contact = telegram_contact.strip() or None
-    user.email = email_clean or None
     user.video_platform = video_platform.strip() or None
-    user.contact_channels = json.dumps(communications, ensure_ascii=False)
+    user.prefer_in_person = "in_person" in unique_communications
+    user.contact_channels = json.dumps(unique_communications, ensure_ascii=False)
 
-    # если передали пароль (при создании или при редактировании) — обновляем hash
-    if password.strip():
-        user.password_hash = hash_password(password.strip())
+    if password_input:
+        user.password_hash = hash_password(password_input)
 
     db.commit()
     db.refresh(user)
 
-    # ---------- РЕДИРЕКТ В КАБИНЕТ + КУКА ----------
-
-    redirect = RedirectResponse(
-        url=f"/cabinet/?user_id={user.id}",
-        status_code=303,
-    )
-    redirect.set_cookie(
-        key="rc_user_id",
-        value=str(user.id),
-        max_age=60 * 60 * 24 * 365,  # 1 год
-        httponly=False,
-        samesite="lax",
-    )
-    return redirect
+    request.session.clear()
+    request.session["user_id"] = user.id
+    return _redirect_to_cabinet()
 
 
 @router.get("/profile/edit")
 def cabinet_profile_edit(
     request: Request,
     db: Session = Depends(get_db),
-    user_id: int | None = Query(default=None),
 ):
-    """
-    Страница редактирования анкеты.
-    Берём user_id из query или из куки rc_user_id.
-    """
-    # сначала пытаемся достать user_id из query
-    if user_id is None:
-        cookie_val = request.cookies.get("rc_user_id")
-        if cookie_val:
-            try:
-                user_id = int(cookie_val)
-            except ValueError:
-                user_id = None
-
-    if user_id is None:
-        # если мы вообще не знаем пользователя — отправляем на регистрацию
-        return RedirectResponse(url="/cabinet/register", status_code=303)
-
-    user = db.query(User).filter(User.id == user_id).first()
+    user = _get_current_user(request, db)
     if not user:
         return RedirectResponse(url="/cabinet/register", status_code=303)
 
-    # восстанавливаем каналы связи
     try:
         communications = json.loads(user.contact_channels or "[]")
     except Exception:
         communications = []
-
-    form_data = {
-        "name": user.name or "",
-        "city": user.city or "",
-        "profession": user.profession or "",
-        "interests": user.interests or "",
-        "about": user.about or "",
-        "linkedin_url": user.linkedin_url or "",
-        "communications": communications,
-        "whatsapp_contact": user.whatsapp_contact or "",
-        "telegram_contact": user.telegram_contact or "",
-        "email_contact": user.email or "",
-        "video_platform": user.video_platform or "",
-    }
 
     return templates.TemplateResponse(
         "register.html",
         {
             "request": request,
             "errors": [],
-            "form": form_data,
             "editing": True,
-            "user_id": user.id,
+            "form": {
+                "name": user.name or "",
+                "username": user.username or "",
+                "email": user.email or "",
+                "city": user.city or "",
+                "profession": user.profession or "",
+                "interests": user.interests or "",
+                "about": user.about or "",
+                "linkedin_url": user.linkedin_url or "",
+                "communications": communications,
+                "whatsapp_contact": user.whatsapp_contact or "",
+                "telegram_contact": user.telegram_contact or "",
+                "video_platform": user.video_platform or "",
+            },
         },
     )
-
-
-# -----------------------------
-# Роуты кабинета — принять / отклонить мэтч
-# -----------------------------
 
 
 @router.post("/match/{match_id}/accept")
 def cabinet_match_accept(
     request: Request,
     match_id: int,
-    user_id: int = Query(...),
     db: Session = Depends(get_db),
 ):
-    """
-    Пользователь принимает предложение встретиться.
-    Если оба приняли — статус мэтча становится accepted,
-    и обоим увеличивается счётчик успешных мэтчей.
-    """
-    user = _get_user(db, user_id)
+    user = _get_current_user(request, db)
     if not user:
         return RedirectResponse(url="/cabinet", status_code=303)
 
     match = db.get(Match, match_id)
     if not match:
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    # пользователь не является участником мэтча — выходим
     if match.user1_id != user.id and match.user2_id != user.id:
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    # если мэтч уже отклонён — не даём ничего менять
     if match.status == "rejected":
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    # отмечаем согласие текущего пользователя
+    was_accepted = match.status == "accepted"
+
     if match.user1_id == user.id:
         match.user1_accepted = True
         partner = match.user2
@@ -576,58 +531,39 @@ def cabinet_match_accept(
         match.user2_accepted = True
         partner = match.user1
 
-    # если оба согласились
     if match.user1_accepted and match.user2_accepted:
         match.status = "accepted"
-
-        # увеличиваем счётчики успешных мэтчей
-        if user.matches_count is None:
-            user.matches_count = 0
-        user.matches_count += 1
-
-        if partner:
-            if partner.matches_count is None:
-                partner.matches_count = 0
-            partner.matches_count += 1
+        if not was_accepted:
+            user.matches_count = (user.matches_count or 0) + 1
+            if partner:
+                partner.matches_count = (partner.matches_count or 0) + 1
     else:
-        # иначе мэтч остаётся в ожидании
         match.status = "pending"
 
     db.commit()
-
-    return RedirectResponse(
-        url=f"/cabinet/?user_id={user.id}",
-        status_code=303,
-    )
+    return _redirect_to_cabinet()
 
 
 @router.post("/match/{match_id}/reject")
 def cabinet_match_reject(
     request: Request,
     match_id: int,
-    user_id: int = Query(...),
     db: Session = Depends(get_db),
 ):
-    """
-    Пользователь отклоняет предложение. Статус мэтча становится rejected.
-    """
-    user = _get_user(db, user_id)
+    user = _get_current_user(request, db)
     if not user:
         return RedirectResponse(url="/cabinet", status_code=303)
 
     match = db.get(Match, match_id)
     if not match:
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    # пользователь не является участником мэтча — выходим
     if match.user1_id != user.id and match.user2_id != user.id:
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    # если уже accepted — на всякий случай не даём "откатить" через UI
     if match.status == "accepted":
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    # ставим статус rejected и помечаем, что текущий не согласен
     match.status = "rejected"
     if match.user1_id == user.id:
         match.user1_accepted = False
@@ -635,100 +571,68 @@ def cabinet_match_reject(
         match.user2_accepted = False
 
     db.commit()
-
-    return RedirectResponse(
-        url=f"/cabinet/?user_id={user.id}",
-        status_code=303,
-    )
+    return _redirect_to_cabinet()
 
 
 @router.get("/logout")
-def cabinet_logout():
-    """
-    Выход из кабинета: очищаем куку и возвращаемся на /cabinet.
-    """
-    response = RedirectResponse(url="/cabinet", status_code=303)
-    response.delete_cookie("rc_user_id")
-    return response
-
-
-# -----------------------------
-# Роуты кабинета — сообщения в мэтче (микро-чат)
-# -----------------------------
+def cabinet_logout(request: Request):
+    request.session.clear()
+    return _redirect_to_cabinet()
 
 
 @router.post("/match/{match_id}/message")
 def cabinet_match_message(
     request: Request,
     match_id: int,
-    user_id: int = Query(...),
     message_text: str = Form(""),
     db: Session = Depends(get_db),
 ):
-    """
-    Простейший чат внутри мэтча:
-    - пользователь пишет сообщение;
-    - оно сохраняется в match_messages;
-    - после чего делаем redirect обратно в кабинет.
-    """
-    user = _get_user(db, user_id)
+    user = _get_current_user(request, db)
     if not user:
         return RedirectResponse(url="/cabinet", status_code=303)
 
     match = db.get(Match, match_id)
     if not match:
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    # пользователь не участвует в мэтче
     if match.user1_id != user.id and match.user2_id != user.id:
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    # чат только для принятых мэтчей
     if match.status != "accepted":
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
     text = (message_text or "").strip()
     if not text:
-        return RedirectResponse(url=f"/cabinet/?user_id={user.id}", status_code=303)
+        return _redirect_to_cabinet()
 
-    from app.models import MatchMessage  # локальный импорт, чтобы избежать циклов
-
-    msg = MatchMessage(
-        match_id=match.id,
-        author_id=user.id,
-        text=text,
+    db.add(
+        MatchMessage(
+            match_id=match.id,
+            author_id=user.id,
+            text=text,
+        )
     )
-    db.add(msg)
     db.commit()
-
-    return RedirectResponse(
-        url=f"/cabinet/?user_id={user.id}",
-        status_code=303,
-    )
+    return _redirect_to_cabinet()
 
 
 @router.get("/match/{match_id}/messages")
 def cabinet_match_messages_json(
+    request: Request,
     match_id: int,
-    user_id: int = Query(...),
     db: Session = Depends(get_db),
 ):
-    """
-    JSON-эндпоинт для фронта:
-    отдаём все сообщения мэтча для данного пользователя.
-    Используется для периодического обновления чата.
-    """
-    user = _get_user(db, user_id)
+    user = _get_current_user(request, db)
     if not user:
-        return JSONResponse(status_code=404, content={"error": "user not found"})
+        return JSONResponse(status_code=401, content={"error": "auth required"})
 
     match = db.get(Match, match_id)
     if not match or (match.user1_id != user.id and match.user2_id != user.id):
         return JSONResponse(status_code=404, content={"error": "match not found"})
 
-    msgs: List[Dict] = []
+    messages: List[Dict] = []
     for msg in (match.messages or []):
-        msgs.append(
+        messages.append(
             {
                 "id": msg.id,
                 "author_id": msg.author_id,
@@ -738,4 +642,4 @@ def cabinet_match_messages_json(
             }
         )
 
-    return {"messages": msgs}
+    return {"messages": messages}

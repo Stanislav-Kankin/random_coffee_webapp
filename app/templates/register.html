@@ -1,203 +1,293 @@
 {% extends "base.html" %}
+
 {% block content %}
-<section class="max-w-4xl mx-auto px-4 py-10 space-y-6">
+{% set editing = editing|default(False) %}
+{% set form = form|default({}) %}
+{% set comms = form.communications|default([]) %}
 
-    <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-6" data-aos="fade-down">
-        <h1 class="text-2xl font-semibold mb-2">
-            {% if editing %}
-            Редактирование анкеты
-            {% else %}
-            Регистрация / анкета
-            {% endif %}
-        </h1>
+<style>
+    .comm-choice input:checked + .comm-card {
+        border-color: rgba(251, 191, 36, 0.65);
+        background: linear-gradient(180deg, rgba(251, 191, 36, 0.12), rgba(15, 23, 42, 0.86));
+        box-shadow: 0 16px 36px rgba(251, 191, 36, 0.12);
+        transform: translateY(-2px);
+    }
 
-        <p class="text-sm text-slate-300">
-            Здесь вы указываете, как с вами можно связаться для встречи или созвона.
-            Контакты <span class="text-amber-300 font-semibold">не видны другим участникам</span>,
-            пока вы явно не согласитесь на встречу.
-        </p>
-    </div>
+    .comm-choice input:checked + .comm-card .comm-dot {
+        background: #fbbf24;
+        box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.14);
+    }
 
-    {% if errors and errors|length > 0 %}
-    <div class="bg-red-900/30 border border-red-500/60 rounded-2xl p-4 text-sm text-red-100" data-aos="fade-up">
-        <ul class="list-disc list-inside space-y-1">
-            {% for e in errors %}
-            <li>{{ e }}</li>
-            {% endfor %}
-        </ul>
-    </div>
-    {% endif %}
+    .comm-choice input:focus-visible + .comm-card {
+        outline: 2px solid rgba(251, 191, 36, 0.8);
+        outline-offset: 3px;
+    }
+    
+</style>
 
-    {% set form = form if form is defined else {} %}
+<section class="mx-auto max-w-5xl px-4 py-10 md:py-14">
+    <div class="space-y-6">
+        <div class="panel rounded-[2rem] p-6 md:p-8" data-aos="fade-down">
+            <div class="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+                <div>
+                    <p class="text-xs uppercase tracking-[0.24em] text-slate-500">{{ t("nav.register") }}</p>
+                    <h1 class="mt-3 text-3xl font-semibold text-slate-50 md:text-4xl">
+                        {{ t("register.title.edit") if editing else t("register.title.new") }}
+                    </h1>
+                    <p class="mt-4 max-w-3xl text-base leading-8 text-slate-300">
+                        {{ t("register.subtitle") }}
+                    </p>
+                </div>
 
-    <form method="post" action="/cabinet/register" class="space-y-8" data-aos="fade-up" autocomplete="off">
+                <a href="/"
+                    class="inline-flex items-center rounded-2xl border border-slate-700 bg-slate-950/50 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-900">
+                    {{ t("register.back_home") }}
+                </a>
+            </div>
+        </div>
 
-        {% if editing and user_id %}
-        <input type="hidden" name="user_id" value="{{ user_id }}">
+        {% if errors and errors|length > 0 %}
+        <div class="rounded-3xl border border-red-400/45 bg-red-950/40 p-5 text-sm text-red-100" data-aos="fade-up">
+            <ul class="space-y-2">
+                {% for e in errors %}
+                <li>{{ e }}</li>
+                {% endfor %}
+            </ul>
+        </div>
         {% endif %}
-        <!-- Базовая информация -->
-        <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-4">
-            <h2 class="text-lg font-semibold">О вас</h2>
 
-            <div class="grid md:grid-cols-2 gap-4 text-sm">
-                <div>
-                    <label class="block mb-1 text-slate-300">Имя <span class="text-red-400">*</span></label>
-                    <input name="name" value="{{ form.name or '' }}" placeholder="Как к вам обращаться"
-                        autocomplete="off" spellcheck="false"
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+        <form method="post" action="/cabinet/register" class="space-y-6" data-aos="fade-up" autocomplete="off">
+            <div class="panel rounded-[2rem] p-6 md:p-8">
+                <div class="flex flex-col gap-3 border-b border-slate-800/80 pb-5">
+                    <h2 class="text-xl font-semibold text-slate-50">{{ t("register.section.account") }}</h2>
+                    <p class="max-w-3xl text-sm leading-7 text-slate-300">{{ t("register.account_hint") }}</p>
                 </div>
-                <div>
-                    <label class="block mb-1 text-slate-300">Город</label>
-                    <input name="city" value="{{ form.city or '' }}" placeholder="Например: Dublin" autocomplete="off"
-                        spellcheck="false"
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+
+                <div class="mt-6 grid gap-4 md:grid-cols-2">
+                    <div>
+                        <label for="name" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.name") }} *</label>
+                        <input id="name" name="name" value="{{ form.name or '' }}" required autocomplete="name"
+                            placeholder="{{ t('register.field_name_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="username" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.username") }} *</label>
+                        <input id="username" name="username" value="{{ form.username or '' }}" required minlength="3" maxlength="32"
+                            pattern="^[a-z0-9][a-z0-9._-]{2,31}$" autocomplete="username"
+                            placeholder="{{ t('register.field_username_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                        <p class="mt-2 text-xs leading-6 text-slate-500">{{ t("register.username_hint") }}</p>
+                    </div>
+
+                    <div>
+                        <label for="email" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.email") }} *</label>
+                        <input id="email" type="email" name="email" value="{{ form.email or '' }}" required autocomplete="email"
+                            placeholder="{{ t('register.field_email_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="city" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.city") }}</label>
+                        <input id="city" name="city" value="{{ form.city or '' }}" autocomplete="address-level2"
+                            placeholder="{{ t('register.field_city_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="password" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.password") }}{% if not editing %} *{% endif %}</label>
+                        <input id="password" type="password" name="password" {% if not editing %}required{% endif %} minlength="8"
+                            autocomplete="new-password" placeholder="{{ t('register.field_password_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="confirm_password" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.confirm_password") }}{% if not editing %} *{% endif %}</label>
+                        <input id="confirm_password" type="password" name="confirm_password" {% if not editing %}required{% endif %}
+                            autocomplete="new-password" placeholder="{{ t('register.field_confirm_password_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="profession" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.profession") }}</label>
+                        <input id="profession" name="profession" value="{{ form.profession or '' }}" autocomplete="organization-title"
+                            placeholder="{{ t('register.field_profession_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
+
+                    <div>
+                        <label for="linkedin_url" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.linkedin") }}</label>
+                        <input id="linkedin_url" name="linkedin_url" value="{{ form.linkedin_url or '' }}" inputmode="url"
+                            placeholder="{{ t('register.field_linkedin_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <p class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm leading-7 text-slate-300">
+                            {{ t("register.password_rules") }}
+                            {% if editing %}
+                            <span class="block text-slate-500">{{ t("register.password_edit_hint") }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="interests" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.interests") }}</label>
+                        <textarea id="interests" name="interests" rows="3"
+                            placeholder="{{ t('register.field_interests_placeholder') }}"
+                            class="w-full rounded-[1.4rem] border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none">{{ form.interests or '' }}</textarea>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="about" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.about") }}</label>
+                        <textarea id="about" name="about" rows="4"
+                            placeholder="{{ t('register.field_about_placeholder') }}"
+                            class="w-full rounded-[1.4rem] border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none">{{ form.about or '' }}</textarea>
+                    </div>
                 </div>
-                <div>
-                    <label class="block mb-1 text-slate-300">Профессия / род деятельности</label>
-                    <input name="profession" value="{{ form.profession or '' }}" placeholder="Чем вы занимаетесь"
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+            </div>
+
+            <div class="panel rounded-[2rem] p-6 md:p-8">
+                <div class="flex flex-col gap-3 border-b border-slate-800/80 pb-5">
+                    <h2 class="text-xl font-semibold text-slate-50">{{ t("register.section.communication") }}</h2>
+                    <p class="max-w-3xl text-sm leading-7 text-slate-300">{{ t("register.communication_intro") }}</p>
                 </div>
-                <div>
-                    <label class="block mb-1 text-slate-300">LinkedIn (по желанию)</label>
-                    <input name="linkedin_url" value="{{ form.linkedin_url or '' }}"
-                        placeholder="https://linkedin.com/in/..."
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+
+                <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <label class="comm-choice block cursor-pointer">
+                        <input type="checkbox" name="communications" value="whatsapp" {% if 'whatsapp' in comms %}checked{% endif %} class="sr-only">
+                        <div class="comm-card h-full rounded-[1.6rem] border border-slate-700 bg-slate-950/45 p-5 transition duration-200">
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.24em] text-slate-500">WA</p>
+                                    <h3 class="mt-3 text-lg font-semibold text-slate-50">{{ t("register.comm.whatsapp.title") }}</h3>
+                                    <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("register.comm.whatsapp.body") }}</p>
+                                </div>
+                                <span class="comm-dot mt-1 inline-flex h-3.5 w-3.5 rounded-full bg-slate-600 transition"></span>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="comm-choice block cursor-pointer">
+                        <input type="checkbox" name="communications" value="telegram" {% if 'telegram' in comms %}checked{% endif %} class="sr-only">
+                        <div class="comm-card h-full rounded-[1.6rem] border border-slate-700 bg-slate-950/45 p-5 transition duration-200">
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.24em] text-slate-500">TG</p>
+                                    <h3 class="mt-3 text-lg font-semibold text-slate-50">{{ t("register.comm.telegram.title") }}</h3>
+                                    <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("register.comm.telegram.body") }}</p>
+                                </div>
+                                <span class="comm-dot mt-1 inline-flex h-3.5 w-3.5 rounded-full bg-slate-600 transition"></span>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="comm-choice block cursor-pointer">
+                        <input type="checkbox" name="communications" value="email" {% if 'email' in comms %}checked{% endif %} class="sr-only">
+                        <div class="comm-card h-full rounded-[1.6rem] border border-slate-700 bg-slate-950/45 p-5 transition duration-200">
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.24em] text-slate-500">EM</p>
+                                    <h3 class="mt-3 text-lg font-semibold text-slate-50">{{ t("register.comm.email.title") }}</h3>
+                                    <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("register.comm.email.body") }}</p>
+                                </div>
+                                <span class="comm-dot mt-1 inline-flex h-3.5 w-3.5 rounded-full bg-slate-600 transition"></span>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="comm-choice block cursor-pointer">
+                        <input type="checkbox" name="communications" value="in_person" {% if 'in_person' in comms %}checked{% endif %} class="sr-only">
+                        <div class="comm-card h-full rounded-[1.6rem] border border-slate-700 bg-slate-950/45 p-5 transition duration-200">
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.24em] text-slate-500">IRL</p>
+                                    <h3 class="mt-3 text-lg font-semibold text-slate-50">{{ t("register.comm.in_person.title") }}</h3>
+                                    <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("register.comm.in_person.body") }}</p>
+                                </div>
+                                <span class="comm-dot mt-1 inline-flex h-3.5 w-3.5 rounded-full bg-slate-600 transition"></span>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label class="comm-choice block cursor-pointer md:col-span-2 xl:col-span-1">
+                        <input type="checkbox" name="communications" value="video" {% if 'video' in comms %}checked{% endif %} class="sr-only">
+                        <div class="comm-card h-full rounded-[1.6rem] border border-slate-700 bg-slate-950/45 p-5 transition duration-200">
+                            <div class="flex items-start justify-between gap-4">
+                                <div>
+                                    <p class="text-xs uppercase tracking-[0.24em] text-slate-500">VC</p>
+                                    <h3 class="mt-3 text-lg font-semibold text-slate-50">{{ t("register.comm.video.title") }}</h3>
+                                    <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("register.comm.video.body") }}</p>
+                                </div>
+                                <span class="comm-dot mt-1 inline-flex h-3.5 w-3.5 rounded-full bg-slate-600 transition"></span>
+                            </div>
+                        </div>
+                    </label>
                 </div>
             </div>
 
-            <div class="grid md:grid-cols-2 gap-4 text-sm">
-                <div>
-                    <label class="block mb-1 text-slate-300">Интересы / темы для разговора</label>
-                    <textarea name="interests" rows="2" placeholder="О чём вам интересно поговорить, какие у вас хобби"
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400">{{ form.interests or '' }}</textarea>
+            <div class="panel rounded-[2rem] p-6 md:p-8">
+                <div class="flex flex-col gap-3 border-b border-slate-800/80 pb-5">
+                    <h2 class="text-xl font-semibold text-slate-50">{{ t("register.section.contact_details") }}</h2>
+                    <p class="max-w-3xl text-sm leading-7 text-slate-300">{{ t("register.account_email_note") }}</p>
                 </div>
-                <div>
-                    <label class="block mb-1 text-slate-300">Пара слов о себе</label>
-                    <textarea name="about" rows="2" placeholder="Кратко о себе в свободной форме" autocomplete="off"
-                        spellcheck="false"
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400">{{ form.about or '' }}</textarea>
-                </div>
-            </div>
-        </div>
 
-        <!-- Способы связи -->
-        <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-4">
-            <h2 class="text-lg font-semibold">Предпочитаемые способы общения</h2>
-            <p class="text-sm text-slate-300 mb-2">
-                Выберите, как вам комфортнее общаться. Мы покажем контакты только тем,
-                с кем будет взаимный интерес к встрече.
-            </p>
+                <div class="mt-6 grid gap-4 md:grid-cols-2">
+                    <div>
+                        <label for="whatsapp_contact" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.whatsapp") }}</label>
+                        <input id="whatsapp_contact" name="whatsapp_contact" value="{{ form.whatsapp_contact or '' }}"
+                            placeholder="{{ t('register.field_whatsapp_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
 
-            {% set comms = form.communications if form.communications is defined else [] %}
+                    <div>
+                        <label for="telegram_contact" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.telegram") }}</label>
+                        <input id="telegram_contact" name="telegram_contact" value="{{ form.telegram_contact or '' }}"
+                            placeholder="{{ t('register.field_telegram_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
 
-            <div class="grid md:grid-cols-2 gap-4 text-sm">
-                <label class="flex items-start gap-2">
-                    <input type="checkbox" name="communications" value="whatsapp" {% if 'whatsapp' in comms %}checked{%
-                        endif %} class="mt-1">
-                    <span>
-                        <span class="font-medium text-slate-100">WhatsApp</span><br>
-                        <span class="text-slate-400 text-xs">номер телефона или ссылка</span>
-                    </span>
-                </label>
-
-                <label class="flex items-start gap-2">
-                    <input type="checkbox" name="communications" value="telegram" {% if 'telegram' in comms %}checked{%
-                        endif %} class="mt-1">
-                    <span>
-                        <span class="font-medium text-slate-100">Telegram</span><br>
-                        <span class="text-slate-400 text-xs">@username или ссылка</span>
-                    </span>
-                </label>
-
-                <label class="flex items-start gap-2">
-                    <input type="checkbox" name="communications" value="email" {% if 'email' in comms %}checked{% endif
-                        %} class="mt-1">
-                    <span>
-                        <span class="font-medium text-slate-100">Email</span><br>
-                        <span class="text-slate-400 text-xs">подходит для переписки</span>
-                    </span>
-                </label>
-
-                <label class="flex items-start gap-2">
-                    <input type="checkbox" name="communications" value="in_person" {% if 'in_person' in comms
-                        %}checked{% endif %} class="mt-1">
-                    <span>
-                        <span class="font-medium text-slate-100">Личные встречи</span><br>
-                        <span class="text-slate-400 text-xs">готовы встречаться оффлайн (например, в Дублине)</span>
-                    </span>
-                </label>
-
-                <label class="flex items-start gap-2 md:col-span-2">
-                    <input type="checkbox" name="communications" value="video" {% if 'video' in comms %}checked{% endif
-                        %} class="mt-1">
-                    <span>
-                        <span class="font-medium text-slate-100">Видеосвязь</span><br>
-                        <span class="text-slate-400 text-xs">Zoom, Google Meet, Teams или другой сервис</span>
-                    </span>
-                </label>
-            </div>
-
-            <div class="grid md:grid-cols-2 gap-4 text-sm mt-4">
-                <div>
-                    <label class="block mb-1 text-slate-300">Контакт для WhatsApp</label>
-                    <input name="whatsapp_contact" value="{{ form.whatsapp_contact or '' }}" placeholder="+353..."
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
-                </div>
-                <div>
-                    <label class="block mb-1 text-slate-300">Контакт для Telegram</label>
-                    <input name="telegram_contact" value="{{ form.telegram_contact or '' }}"
-                        placeholder="@username или ссылка"
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
-                </div>
-                <div>
-                    <label class="block mb-1 text-slate-300">Email</label>
-                    <input name="email_contact" value="{{ form.email_contact or '' }}" placeholder="you@example.com"
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
-                </div>
-                <div>
-                    <label class="block mb-1 text-slate-300">Сервис для видеосвязи</label>
-                    <input name="video_platform" value="{{ form.video_platform or '' }}"
-                        placeholder="Zoom / Google Meet / Teams / другое"
-                        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100 focus:outline-none focus:border-amber-400" />
+                    <div class="md:col-span-2">
+                        <label for="video_platform" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.video_platform") }}</label>
+                        <input id="video_platform" name="video_platform" value="{{ form.video_platform or '' }}"
+                            placeholder="{{ t('register.field_video_placeholder') }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Конфиденциальность -->
-        <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-3 text-sm">
-            <h2 class="text-lg font-semibold">Конфиденциальность</h2>
-            <p class="text-slate-300">
-                Ваши контакты используются только для организации встреч и созвонов в рамках Random Coffee.
-                Мы не передаём их третьим лицам и не показываем другим участникам, пока вы явно не согласитесь на
-                встречу.
-            </p>
-            <label class="flex items-start gap-2 text-slate-200">
-                <input type="checkbox" name="consent_privacy" value="1" class="mt-1">
-                <span>Я согласен(на) с правилами конфиденциальности и обработкой моих контактных данных.</span>
-            </label>
-        </div>
+            <div class="panel rounded-[2rem] p-6 md:p-8">
+                <div class="flex flex-col gap-3 border-b border-slate-800/80 pb-5">
+                    <h2 class="text-xl font-semibold text-slate-50">{{ t("register.section.privacy") }}</h2>
+                    <p class="max-w-3xl text-sm leading-7 text-slate-300">{{ t("register.privacy.body") }}</p>
+                </div>
 
-        <div class="flex justify-end items-center gap-4">
-            <a href="/" class="text-sm text-slate-400 hover:text-slate-200 transition">
-                ← На главную
-            </a>
-            <div>
-                <label class="text-sm text-slate-300">Email (для входа в кабинет)</label>
-                <input type="email" name="email" value="{{ form.email if form else '' }}" required class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
-                focus:outline-none focus:border-amber-400" />
+                <div class="mt-6 space-y-5">
+                    {% if not editing %}
+                    <label class="flex items-start gap-3 rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-4 text-sm leading-7 text-slate-200">
+                        <input type="checkbox" name="consent_privacy" value="1" class="mt-1 h-4 w-4 rounded border-slate-600 bg-slate-950 text-amber-300 focus:ring-amber-300">
+                        <span>{{ t("register.privacy.checkbox") }}</span>
+                    </label>
+                    {% else %}
+                    <p class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-4 text-sm leading-7 text-slate-400">
+                        {{ t("register.privacy.edit_note") }}
+                    </p>
+                    {% endif %}
+
+                    <div class="flex flex-col gap-4 pt-2 md:flex-row md:items-center md:justify-between">
+                        <a href="/"
+                            class="inline-flex items-center text-sm font-semibold text-slate-400 transition hover:text-slate-200">
+                            {{ t("register.back_home") }}
+                        </a>
+
+                        <button type="submit"
+                            class="inline-flex items-center justify-center rounded-2xl bg-amber-300 px-6 py-3 text-base font-semibold text-slate-950 shadow-[0_14px_35px_rgba(251,191,36,0.22)] transition hover:-translate-y-0.5 hover:bg-amber-200">
+                            {{ t("register.submit") }}
+                        </button>
+                    </div>
+                </div>
             </div>
-
-            <div>
-                <label class="text-sm text-slate-300">Пароль</label>
-                <input type="password" name="password" {% if not editing %}required{% endif %} class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
-                focus:outline-none focus:border-amber-400" />
-            </div>
-
-            <button type="submit" class="px-5 py-2 rounded-xl bg-amber-400 text-slate-900 font-semibold shadow-md
-                     hover:-translate-y-0.5 hover:shadow-lg transition">
-                Сохранить анкету
-            </button>
-        </div>
-    </form>
+        </form>
+    </div>
 </section>
 {% endblock %}

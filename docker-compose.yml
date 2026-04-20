@@ -22,7 +22,7 @@ services:
       - .env
     environment:
       ENV: prod
-      DATABASE_URL: postgresql://user:password@db:5432/randomcoffee
+      DATABASE_URL: postgresql+psycopg://user:password@db:5432/randomcoffee
     ports:
       - "8000:8000"
     depends_on:

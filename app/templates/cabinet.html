@@ -1,478 +1,444 @@
 {% extends "base.html" %}
+
 {% block content %}
-<section class="max-w-5xl mx-auto px-4 py-10 space-y-8">
-
-  {# --- если нет пользователя (нет user_id) --- #}
-  {% if not user %}
-  <div class="bg-slate-900/60 border border-slate-700 rounded-2xl p-6 space-y-5" data-aos="fade-up">
-    <h2 class="text-xl font-semibold mb-3">Личный кабинет</h2>
-    <p class="text-slate-300">
-      Пока мы не знаем, кто вы 🙂<br />
-      Заполните анкету или войдите в уже созданный кабинет.
-    </p>
-
-    <div class="flex gap-3 pt-2">
-      <a href="/cabinet/register" class="px-5 py-2 rounded-xl bg-amber-400 text-slate-900 text-sm font-semibold shadow-md
-                  hover:-translate-y-0.5 hover:shadow-lg transition">
-        Заполнить анкету
-      </a>
-      <a href="/" class="px-5 py-2 rounded-xl border border-slate-500 text-slate-100 text-sm
-                  hover:bg-slate-800/60 transition">
-        На главную
-      </a>
-    </div>
-
-    <div class="border-t border-slate-700/70 pt-4 mt-3">
-      <p class="text-sm text-slate-300 mb-2">
-        Уже заполняли анкету? Введите email, чтобы вернуться в кабинет:
-      </p>
-
-      {% if login_error %}
-      <div class="mb-3 text-xs text-red-300">
-        {{ login_error }}
-      </div>
-      {% endif %}
-
-      <form method="post" action="/cabinet/login" class="flex flex-col gap-3 text-sm pt-3">
-        <input type="email" name="email" placeholder="Email" required class="rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
-                focus:outline-none focus:border-amber-400" />
-
-        <input type="password" name="password" placeholder="Пароль" required class="rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-2 text-slate-100
-                focus:outline-none focus:border-amber-400" />
-
-        <button type="submit"
-          class="px-4 py-2 rounded-xl bg-slate-100 text-slate-900 font-semibold hover:bg-white transition">
-          Войти в кабинет
-        </button>
-      </form>
-
-    </div>
-  </div>
-
-  {% else %}
-
-
-  <div class="grid md:grid-cols-3 gap-6">
-
-    {# ===== ЛЕВАЯ КОЛОНКА — ПРОФИЛЬ ===== #}
-    <div class="md:col-span-1" data-aos="fade-right">
-      <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 space-y-4">
-
-        {# Аватар + имя #}
-        <div class="flex items-center gap-4">
-          <div class="w-14 h-14 rounded-full flex items-center justify-center shadow"
-            style="background-color: {{ avatar.color }}">
-            <span class="text-slate-900 font-bold text-xl">{{ avatar.initials }}</span>
-          </div>
-
-          <div>
-            <h2 class="text-lg font-semibold text-slate-100">
-              {{ user.name or "Без имени" }}
-            </h2>
-            <p class="text-xs text-slate-400">
-              {% if user.city %}🏙 {{ user.city }}{% endif %}
-              {% if user.profession %} · 💼 {{ user.profession }}{% endif %}
-            </p>
-          </div>
-        </div>
-
-        {# Интересы — пастельные теги #}
-        <div class="text-xs text-slate-400 pt-2">
-          <span class="font-semibold">Интересы:</span><br>
-          <div class="flex flex-wrap gap-2 mt-1">
-            {% for tag in interests_tags %}
-            <span class="px-3 py-1 text-slate-900 text-[11px] rounded-full border shadow-sm"
-              style="background-color: {{ tag.color }};">
-              {{ tag.name }}
+<section class="mx-auto max-w-6xl px-4 py-10 md:py-14">
+    {% if not user %}
+    <div class="grid gap-6 lg:grid-cols-[1.04fr_0.96fr]">
+        <div class="panel rounded-[2rem] p-6 md:p-8" data-aos="fade-right">
+            <span class="inline-flex rounded-full border border-amber-200/20 bg-amber-300/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-amber-200">
+                {{ t("cabinet.guest.title") }}
             </span>
-            {% endfor %}
-
-            {% if interests_tags|length == 0 %}
-            <span class="text-slate-500 text-[11px]">не указаны</span>
-            {% endif %}
-          </div>
-        </div>
-
-        {# О себе #}
-        {% if user.about %}
-        <div class="text-xs text-slate-400 pt-2">
-          <span class="font-semibold">О себе:</span><br>
-          <p class="mt-1 text-slate-300">
-            {{ user.about }}
-          </p>
-        </div>
-        {% endif %}
-
-        <p class="text-xs text-slate-500 pt-1">
-          Успешных мэтчей: {{ user.matches_count or 0 }}
-        </p>
-
-        <div class="border-t border-slate-700/60 pt-3 mt-3 text-xs text-slate-500">
-          Твой ID:
-          <code class="bg-slate-800 px-1 rounded text-[11px] align-middle">
-              {{ user.id }}
-            </code>
-        </div>
-
-        <div class="pt-4 space-y-2">
-          <a href="/cabinet/profile/edit" class="block text-center px-4 py-2 rounded-xl bg-amber-400 text-slate-900 text-xs font-semibold shadow
-          hover:-translate-y-0.5 hover:shadow-md transition">
-            Редактировать анкету
-          </a>
-          <a href="/cabinet/logout" class="block text-center px-4 py-2 rounded-xl border border-slate-600 text-slate-100 text-xs
-            hover:bg-slate-800/70 transition">
-            Сменить участника / выйти
-          </a>
-
-        </div>
-
-      </div>
-    </div>
-
-    {# ===== ПРАВАЯ КОЛОНКА — МЭТЧИ ===== #}
-    <div class="md:col-span-2" data-aos="fade-left">
-      <h2 class="text-lg font-semibold mb-3 text-slate-100">Твои активные предложения</h2>
-
-      {% if not matches or matches|length == 0 %}
-      <div class="bg-slate-900/60 border border-dashed border-slate-700 rounded-2xl p-5 text-sm text-slate-300">
-        Пока нет предложений ☕️<br />
-        Жди следующего раунда мэтчинга от администратора.
-      </div>
-      {% else %}
-
-      <div class="space-y-5">
-        {% for m in matches %}
-        {% set p = m.partner %}
-        {% set av = m.partner_avatar %}
-        {% set status = m.status %}
-        {% set user_accept = m.user_accepted %}
-        {% set other_accept = m.other_accepted %}
-
-        {# Цвет и текст статуса #}
-        {% if status == "accepted" %}
-        {% set status_class = "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" %}
-        {% set status_text = "Оба согласились" %}
-        {% elif status == "rejected" %}
-        {% set status_class = "bg-red-500/20 text-red-300 border-red-500/40" %}
-        {% set status_text = "Мэтч отклонён" %}
-        {% else %}
-        {% set status_class = "bg-amber-500/20 text-amber-300 border-amber-500/40" %}
-        {% set status_text = "В ожидании" %}
-        {% endif %}
-
-        <div
-          class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 hover:border-amber-300/50 transition-shadow shadow-sm hover:shadow-lg"
-          data-aos="fade-up"
-          data-match-state="{% if status == 'pending' and user_accept and not other_accept %}waiting-self-accepted{% endif %}">
-
-          {# Статус #}
-          <div
-            class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-semibold mb-3 {{ status_class }}">
-            {% if status == "accepted" %}
-            <span>✅</span>
-            {% elif status == "rejected" %}
-            <span>✖</span>
-            {% else %}
-            <span>⏳</span>
-            {% endif %}
-            <span>{{ status_text }}</span>
-          </div>
-
-          {# Аватар собеседника + имя #}
-          <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-full flex items-center justify-center shadow"
-              style="background-color: {{ av.color }}">
-              <span class="text-slate-900 font-bold text-lg">{{ av.initials }}</span>
-            </div>
-
-            <div>
-              <h3 class="text-lg font-semibold text-slate-100">
-                {{ p.name or "Собеседник" }}
-              </h3>
-              <p class="text-xs text-slate-400">
-                {% if p.city %}🏙 {{ p.city }}{% endif %}
-                {% if p.profession %} · 💼 {{ p.profession }}{% endif %}
-              </p>
-            </div>
-          </div>
-
-          <p class="text-xs text-slate-500 mt-3">
-            Совпадение интересов:
-            <span class="text-amber-300 font-semibold">{{ m.score }}</span>
-          </p>
-
-          {# ==== ЕСЛИ ОБА ПРИНЯЛИ — КОНТАКТЫ + ЧАТ ==== #}
-          {% if status == "accepted" %}
-          <div class="mt-4 bg-slate-800/60 border border-emerald-500/50 rounded-xl p-4 space-y-3 text-sm">
-            <div class="flex items-center gap-2 text-emerald-300 text-xs font-semibold mb-1">
-              <span>✔</span>
-              <span>Контакты доступны — можно договариваться о встрече.</span>
-            </div>
-
-            <div class="grid md:grid-cols-2 gap-y-1 text-sm">
-              {# Email показываем сразу #}
-              {% if m.channels.email and p.email %}
-              <p>✉ <span class="text-slate-300">Email:</span> <b>{{ p.email }}</b></p>
-              {% endif %}
-
-              {# WhatsApp — по кнопке "Показать" #}
-              {% if m.channels.whatsapp and p.whatsapp_contact %}
-              <p>
-                📱 <span class="text-slate-300">WhatsApp:</span>
-                <button type="button"
-                  class="ml-2 text-[11px] px-2 py-1 rounded-full border border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/10 transition"
-                  data-reveal-btn data-target-id="wa-{{ m.id }}">
-                  Показать
-                </button>
-                <span id="wa-{{ m.id }}" class="ml-2 font-semibold hidden">
-                  {{ p.whatsapp_contact }}
-                </span>
-              </p>
-              {% endif %}
-
-              {# Telegram — по кнопке "Показать" #}
-              {% if m.channels.telegram and p.telegram_contact %}
-              <p>
-                💬 <span class="text-slate-300">Telegram:</span>
-                <button type="button"
-                  class="ml-2 text-[11px] px-2 py-1 rounded-full border border-sky-400/60 text-sky-300 hover:bg-sky-500/10 transition"
-                  data-reveal-btn data-target-id="tg-{{ m.id }}">
-                  Показать
-                </button>
-                <span id="tg-{{ m.id }}" class="ml-2 font-semibold hidden">
-                  {{ p.telegram_contact }}
-                </span>
-              </p>
-              {% endif %}
-
-              {# Видео — по кнопке "Показать" #}
-              {% if m.channels.video and p.video_platform %}
-              <p>
-                🎥 <span class="text-slate-300">Видеосвязь:</span>
-                <button type="button"
-                  class="ml-2 text-[11px] px-2 py-1 rounded-full border border-purple-400/60 text-purple-300 hover:bg-purple-500/10 transition"
-                  data-reveal-btn data-target-id="vd-{{ m.id }}">
-                  Показать
-                </button>
-                <span id="vd-{{ m.id }}" class="ml-2 font-semibold hidden">
-                  {{ p.video_platform }}
-                </span>
-              </p>
-              {% endif %}
-
-              {% if m.channels.in_person %}
-              <p>☕ <span class="text-slate-300">Личная встреча:</span> готов(а) встречаться оффлайн.</p>
-              {% endif %}
-            </div>
-
-            <p class="text-[11px] text-slate-500 pt-1">
-              Договоритесь о формате и времени так, как удобно вам обоим.
+            <h1 class="mt-5 max-w-2xl text-3xl font-semibold text-slate-50 md:text-4xl">
+                {{ t("cabinet.guest.title") }}
+            </h1>
+            <p class="mt-4 max-w-2xl text-base leading-8 text-slate-300">
+                {{ t("cabinet.guest.description") }}
             </p>
-          </div>
 
-          {# --- МИНИ-ЧАТ --- #}
-          <div class="mt-4 bg-slate-900/80 border border-slate-700 rounded-xl p-4 space-y-3 text-xs">
-            <div class="flex items-center justify-between">
-              <span class="text-slate-300 font-semibold">Мини-чат</span>
-              <span class="text-slate-500 text-[11px]">для согласования деталей</span>
+            <div class="mt-8 flex flex-wrap gap-3">
+                <a href="/cabinet/register"
+                    class="inline-flex items-center rounded-2xl bg-amber-300 px-6 py-3 text-base font-semibold text-slate-950 shadow-[0_14px_35px_rgba(251,191,36,0.22)] transition hover:-translate-y-0.5 hover:bg-amber-200">
+                    {{ t("cabinet.guest.register") }}
+                </a>
+                <a href="/"
+                    class="inline-flex items-center rounded-2xl border border-slate-700 bg-slate-900/65 px-6 py-3 text-base font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-900">
+                    {{ t("cabinet.guest.home") }}
+                </a>
             </div>
+        </div>
 
-            <div class="space-y-2 max-h-40 overflow-y-auto pr-1" id="chat-{{ m.id }}" data-chat-match-id="{{ m.id }}"
-              data-chat-user-id="{{ user.id }}">
-              {% if m.messages and m.messages|length > 0 %}
-              {% for msg in m.messages %}
-              <div class="flex {% if msg.is_self %}justify-end{% else %}justify-start{% endif %}">
-                <div class="max-w-[80%] px-3 py-2 rounded-2xl text-[11px]
-                                        {% if msg.is_self %}
-                                          bg-emerald-500 text-slate-900 rounded-br-none
-                                        {% else %}
-                                          bg-slate-800 text-slate-100 rounded-bl-none
-                                        {% endif %}">
-                  <p class="whitespace-pre-wrap break-words">{{ msg.text }}</p>
-                  <p class="mt-1 text-[10px] opacity-70 text-right">
-                    {% if msg.is_self %}Ты{% else %}Собеседник{% endif %}
-                  </p>
+        <div class="panel rounded-[2rem] p-6 md:p-8" data-aos="fade-left">
+            <h2 class="text-xl font-semibold text-slate-50">{{ t("cabinet.auth.submit") }}</h2>
+            <p class="mt-3 text-sm leading-7 text-slate-300">{{ t("cabinet.auth.prompt") }}</p>
+
+            {% if login_error %}
+            <div class="mt-5 rounded-2xl border border-red-400/45 bg-red-950/40 px-4 py-3 text-sm text-red-100">
+                {{ login_error }}
+            </div>
+            {% endif %}
+
+            <form method="post" action="/cabinet/login" class="mt-6 space-y-4">
+                <div>
+                    <input type="text" name="identifier" value="{{ login_identifier or '' }}" required autocomplete="username"
+                        placeholder="{{ t('cabinet.auth.identifier_placeholder') }}"
+                        class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
                 </div>
-              </div>
-              {% endfor %}
-              {% else %}
-              <p class="text-slate-500 text-[11px]">
-                Пока нет сообщений. Можешь написать первое 🙂
-              </p>
-              {% endif %}
-            </div>
 
-            <form method="post" action="/cabinet/match/{{ m.id }}/message?user_id={{ user.id }}"
-              class="mt-2 flex gap-2">
-              <input name="message_text" placeholder="Напиши короткое сообщение..." autocomplete="off" autocorrect="off"
-                autocapitalize="off" spellcheck="false"
-                class="flex-1 rounded-xl bg-slate-900/80 border border-slate-700 px-3 py-1.5 text-[12px] text-slate-100 focus:outline-none focus:border-amber-400" />
+                <div>
+                    <input type="password" name="password" required autocomplete="current-password"
+                        placeholder="{{ t('cabinet.auth.password_placeholder') }}"
+                        class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                </div>
 
-              <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-900 text-[12px] font-semibold shadow-md
-                                     hover:-translate-y-0.5 hover:shadow transition">
-                Отправить
-              </button>
+                <button type="submit"
+                    class="inline-flex w-full items-center justify-center rounded-2xl bg-slate-100 px-6 py-3 text-base font-semibold text-slate-950 transition hover:bg-white">
+                    {{ t("cabinet.auth.submit") }}
+                </button>
             </form>
-          </div>
-
-          {# ==== ЕСЛИ МЭТЧ ЕЩЁ НЕ ЗАВЕРШЁН — КНОПКИ / СОСТОЯНИЯ ==== #}
-          {% else %}
-
-          <div class="mt-4 space-y-3 text-xs text-slate-300">
-
-            {# Специальный кейс: мэтч отклонён #}
-            {% if status == "rejected" %}
-            <p class="text-red-300">
-              Этот мэтч не состоялся: кто-то из вас отказался от встречи.
-            </p>
-            <p class="text-slate-500">
-              В следующих раундах мы подберём новых людей для общения.
-            </p>
-
-            {# Обычные pending-состояния #}
-            {% else %}
-            {% if user_accept and not other_accept %}
-            <p class="text-amber-200">
-              ✔ Ты уже подтвердил(а). Ждём решения собеседника…
-            </p>
-            <p class="text-slate-500">
-              Статус обновится автоматически, как только он ответит.
-            </p>
-            {% elif other_accept and not user_accept %}
-            <p>
-              Собеседник уже готов встретиться ☕<br>
-              <span class="text-amber-200">Принять или отклонить предложение?</span>
-            </p>
-            {% else %}
-            <p>
-              Реши, хочешь ли встретиться с этим человеком.
-            </p>
-            {% endif %}
-
-            <div class="flex gap-3 pt-1">
-              {% if not user_accept %}
-              <form method="post" action="/cabinet/match/{{ m.id }}/accept?user_id={{ user.id }}">
-                <button type="submit" class="px-3 py-1 rounded-xl bg-emerald-500 text-slate-900 text-sm font-semibold shadow-sm
-                                           hover:shadow transition">
-                  Принять
-                </button>
-              </form>
-
-              <form method="post" action="/cabinet/match/{{ m.id }}/reject?user_id={{ user.id }}">
-                <button type="submit" class="px-3 py-1 rounded-xl bg-slate-800 border border-slate-600 text-slate-100 text-sm
-                                           hover:bg-slate-900 transition">
-                  Отклонить
-                </button>
-              </form>
-              {% endif %}
-            </div>
-            {% endif %}
-
-          </div>
-
-          {% endif %}
-
-          <p class="text-[11px] text-slate-500 mt-4">
-            Создан: {{ m.created_at }}
-          </p>
-
         </div>
-        {% endfor %}
-      </div>
-
-      {% endif %}
     </div>
 
-  </div> {# /grid #}
+    {% else %}
+    <div class="grid gap-6 xl:grid-cols-[340px_1fr]">
+        <aside data-aos="fade-right">
+            <div class="panel rounded-[2rem] p-6">
+                <div class="flex items-center gap-4">
+                    <div class="flex h-16 w-16 items-center justify-center rounded-[1.4rem] shadow-lg" style="background-color: {{ avatar.color }}">
+                        <span class="text-xl font-bold text-slate-950">{{ avatar.initials }}</span>
+                    </div>
 
-  {% endif %}
+                    <div class="min-w-0">
+                        <h1 class="truncate text-2xl font-semibold text-slate-50">
+                            {{ user.name or t("cabinet.profile.no_name") }}
+                        </h1>
+                        {% if user.username %}
+                        <p class="mt-1 text-sm text-slate-400">@{{ user.username }}</p>
+                        {% endif %}
+                        <p class="mt-2 text-sm text-slate-500">
+                            {% if user.city %}{{ user.city }}{% endif %}
+                            {% if user.city and user.profession %} &middot; {% endif %}
+                            {% if user.profession %}{{ user.profession }}{% endif %}
+                        </p>
+                    </div>
+                </div>
 
+                <div class="mt-6 space-y-5">
+                    {% if user.username %}
+                    <div>
+                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.username") }}</p>
+                        <p class="mt-2 text-sm font-medium text-slate-100">@{{ user.username }}</p>
+                    </div>
+                    {% endif %}
+
+                    <div>
+                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.interests") }}</p>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            {% for tag in interests_tags %}
+                            <span class="rounded-full border border-slate-700/80 bg-slate-950/60 px-3 py-1 text-xs font-medium text-slate-200">
+                                {{ tag.name }}
+                            </span>
+                            {% endfor %}
+                            {% if interests_tags|length == 0 %}
+                            <span class="text-sm text-slate-500">{{ t("cabinet.profile.no_interests") }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if user.about %}
+                    <div>
+                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.about") }}</p>
+                        <p class="mt-2 text-sm leading-7 text-slate-300">{{ user.about }}</p>
+                    </div>
+                    {% endif %}
+
+                    {% if user.linkedin_url %}
+                    <div>
+                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.linkedin") }}</p>
+                        <a href="{{ user.linkedin_url }}" target="_blank" rel="noreferrer"
+                            class="mt-2 block break-all text-sm text-amber-200 transition hover:text-amber-100">
+                            {{ user.linkedin_url }}
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-4">
+                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.matches") }}</p>
+                        <p class="mt-2 text-3xl font-semibold text-slate-50">{{ user.matches_count or 0 }}</p>
+                    </div>
+                </div>
+
+                <div class="mt-6 space-y-3">
+                    <a href="/cabinet/profile/edit"
+                        class="inline-flex w-full items-center justify-center rounded-2xl bg-amber-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-200">
+                        {{ t("cabinet.profile.edit") }}
+                    </a>
+                    <a href="/cabinet/logout"
+                        class="inline-flex w-full items-center justify-center rounded-2xl border border-slate-700 bg-slate-950/45 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-900">
+                        {{ t("cabinet.profile.logout") }}
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <div data-aos="fade-left">
+            <div class="mb-5 flex items-end justify-between gap-4">
+                <div>
+                    <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("nav.cabinet") }}</p>
+                    <h2 class="mt-2 text-2xl font-semibold text-slate-50">{{ t("cabinet.matches.title") }}</h2>
+                </div>
+            </div>
+
+            {% if not matches or matches|length == 0 %}
+            <div class="panel rounded-[2rem] p-6 text-base leading-8 text-slate-300">
+                {{ t("cabinet.matches.empty") }}
+            </div>
+            {% else %}
+
+            <div class="space-y-5">
+                {% for m in matches %}
+                {% set p = m.partner %}
+                {% set av = m.partner_avatar %}
+                {% set status = m.status %}
+                {% set user_accept = m.user_accepted %}
+                {% set other_accept = m.other_accepted %}
+
+                {% if status == "accepted" %}
+                {% set status_class = "border-emerald-400/40 bg-emerald-400/10 text-emerald-200" %}
+                {% set status_text = t("cabinet.match.status.accepted") %}
+                {% elif status == "rejected" %}
+                {% set status_class = "border-red-400/40 bg-red-400/10 text-red-200" %}
+                {% set status_text = t("cabinet.match.status.rejected") %}
+                {% else %}
+                {% set status_class = "border-amber-300/40 bg-amber-300/10 text-amber-200" %}
+                {% set status_text = t("cabinet.match.status.pending") %}
+                {% endif %}
+
+                <article class="panel rounded-[2rem] p-6" data-aos="fade-up"
+                    data-match-state="{% if status == 'pending' and user_accept and not other_accept %}waiting-self-accepted{% endif %}">
+                    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                        <div class="flex items-start gap-4">
+                            <div class="flex h-14 w-14 items-center justify-center rounded-[1.25rem] shadow-lg" style="background-color: {{ av.color }}">
+                                <span class="text-lg font-bold text-slate-950">{{ av.initials }}</span>
+                            </div>
+
+                            <div>
+                                <div class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold {{ status_class }}">
+                                    {{ status_text }}
+                                </div>
+
+                                <h3 class="mt-4 text-xl font-semibold text-slate-50">
+                                    {{ p.name or t("cabinet.chat.partner") }}
+                                </h3>
+
+                                {% if p.username %}
+                                <p class="mt-1 text-sm text-slate-400">@{{ p.username }}</p>
+                                {% endif %}
+
+                                <p class="mt-2 text-sm text-slate-500">
+                                    {% if p.city %}{{ p.city }}{% endif %}
+                                    {% if p.city and p.profession %} &middot; {% endif %}
+                                    {% if p.profession %}{{ p.profession }}{% endif %}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm">
+                            <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.match.score") }}</p>
+                            <p class="mt-2 text-xl font-semibold text-slate-50">{{ m.score }}</p>
+                        </div>
+                    </div>
+
+                    {% if status == "accepted" %}
+                    <div class="mt-6 rounded-[1.6rem] border border-emerald-400/35 bg-emerald-400/8 p-5">
+                        <p class="text-sm font-semibold text-emerald-200">{{ t("cabinet.match.contacts_ready") }}</p>
+
+                        <div class="mt-4 grid gap-3 md:grid-cols-2">
+                            {% if m.channels.email and p.email %}
+                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
+                                <span class="text-slate-400">{{ t("cabinet.match.email") }}:</span>
+                                <span class="ml-2 font-semibold">{{ p.email }}</span>
+                            </div>
+                            {% endif %}
+
+                            {% if m.channels.whatsapp and p.whatsapp_contact %}
+                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
+                                <span class="text-slate-400">{{ t("cabinet.match.whatsapp") }}:</span>
+                                <button type="button"
+                                    class="ml-2 rounded-full border border-emerald-400/60 px-3 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
+                                    data-reveal-btn data-target-id="wa-{{ m.id }}">
+                                    {{ t("cabinet.match.reveal") }}
+                                </button>
+                                <span id="wa-{{ m.id }}" class="ml-2 hidden font-semibold">{{ p.whatsapp_contact }}</span>
+                            </div>
+                            {% endif %}
+
+                            {% if m.channels.telegram and p.telegram_contact %}
+                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
+                                <span class="text-slate-400">{{ t("cabinet.match.telegram") }}:</span>
+                                <button type="button"
+                                    class="ml-2 rounded-full border border-sky-400/60 px-3 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-400/10"
+                                    data-reveal-btn data-target-id="tg-{{ m.id }}">
+                                    {{ t("cabinet.match.reveal") }}
+                                </button>
+                                <span id="tg-{{ m.id }}" class="ml-2 hidden font-semibold">{{ p.telegram_contact }}</span>
+                            </div>
+                            {% endif %}
+
+                            {% if m.channels.video and p.video_platform %}
+                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
+                                <span class="text-slate-400">{{ t("cabinet.match.video") }}:</span>
+                                <button type="button"
+                                    class="ml-2 rounded-full border border-amber-300/60 px-3 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-300/10"
+                                    data-reveal-btn data-target-id="vd-{{ m.id }}">
+                                    {{ t("cabinet.match.reveal") }}
+                                </button>
+                                <span id="vd-{{ m.id }}" class="ml-2 hidden font-semibold">{{ p.video_platform }}</span>
+                            </div>
+                            {% endif %}
+
+                            {% if m.channels.in_person %}
+                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
+                                {{ t("cabinet.match.in_person") }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <p class="mt-4 text-sm text-slate-400">{{ t("cabinet.match.contacts_hint") }}</p>
+                    </div>
+
+                    <div class="mt-5 rounded-[1.6rem] border border-slate-800/80 bg-slate-950/45 p-5">
+                        <div class="flex items-center justify-between gap-4">
+                            <div>
+                                <h4 class="text-base font-semibold text-slate-50">{{ t("cabinet.chat.title") }}</h4>
+                                <p class="mt-1 text-xs text-slate-500">{{ t("cabinet.chat.caption") }}</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 max-h-44 space-y-2 overflow-y-auto pr-1" id="chat-{{ m.id }}" data-chat-match-id="{{ m.id }}">
+                            {% if m.messages and m.messages|length > 0 %}
+                            {% for msg in m.messages %}
+                            <div class="flex {% if msg.is_self %}justify-end{% else %}justify-start{% endif %}">
+                                <div class="max-w-[85%] rounded-3xl px-3 py-2 text-sm {% if msg.is_self %}rounded-br-lg bg-emerald-400 text-slate-950{% else %}rounded-bl-lg bg-slate-800 text-slate-100{% endif %}">
+                                    <p class="whitespace-pre-wrap break-words">{{ msg.text }}</p>
+                                    <p class="mt-2 text-[11px] opacity-70">
+                                        {% if msg.is_self %}{{ t("cabinet.chat.you") }}{% else %}{{ t("cabinet.chat.partner") }}{% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% else %}
+                            <p class="text-sm text-slate-500">{{ t("cabinet.chat.empty") }}</p>
+                            {% endif %}
+                        </div>
+
+                        <form method="post" action="/cabinet/match/{{ m.id }}/message" class="mt-4 flex flex-col gap-3 sm:flex-row">
+                            <input name="message_text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                placeholder="{{ t('cabinet.chat.placeholder') }}"
+                                class="flex-1 rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+
+                            <button type="submit"
+                                class="inline-flex items-center justify-center rounded-2xl bg-amber-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-200">
+                                {{ t("cabinet.chat.send") }}
+                            </button>
+                        </form>
+                    </div>
+
+                    {% else %}
+                    <div class="mt-6 space-y-3 text-sm leading-7 text-slate-300">
+                        {% if status == "rejected" %}
+                        <p class="text-red-200">{{ t("cabinet.match.rejected.copy") }}</p>
+                        <p class="text-slate-500">{{ t("cabinet.match.rejected.next") }}</p>
+
+                        {% else %}
+                        {% if user_accept and not other_accept %}
+                        <p class="text-amber-200">{{ t("cabinet.match.pending.waiting") }}</p>
+                        <p class="text-slate-500">{{ t("cabinet.match.pending.waiting_hint") }}</p>
+                        {% elif other_accept and not user_accept %}
+                        <p>{{ t("cabinet.match.pending.partner_ready") }}</p>
+                        <p class="text-amber-200">{{ t("cabinet.match.pending.decide") }}</p>
+                        {% else %}
+                        <p>{{ t("cabinet.match.pending.prompt") }}</p>
+                        {% endif %}
+
+                        {% if not user_accept %}
+                        <div class="flex flex-wrap gap-3 pt-1">
+                            <form method="post" action="/cabinet/match/{{ m.id }}/accept">
+                                <button type="submit"
+                                    class="inline-flex items-center rounded-2xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+                                    {{ t("cabinet.match.accept") }}
+                                </button>
+                            </form>
+
+                            <form method="post" action="/cabinet/match/{{ m.id }}/reject">
+                                <button type="submit"
+                                    class="inline-flex items-center rounded-2xl border border-slate-700 bg-slate-950/45 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-900">
+                                    {{ t("cabinet.match.reject") }}
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <p class="mt-5 text-xs uppercase tracking-[0.18em] text-slate-500">
+                        {{ t("cabinet.match.created") }}:
+                        {{ m.created_at.strftime("%Y-%m-%d %H:%M") if m.created_at else "-" }}
+                    </p>
+                </article>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
 </section>
 
-{# --- JS: автообновление статусов + "Показать контакты" + realtime-чат --- #}
 <script>
-  document.addEventListener('DOMContentLoaded', function () {
-    // Автообновление, пока есть мэтчи "я уже принял, ждём второго"
-    const waitingCards = document.querySelectorAll('[data-match-state="waiting-self-accepted"]');
-    if (waitingCards.length > 0) {
-      setInterval(function () {
-        window.location.reload();
-      }, 5000);
-    }
+    document.addEventListener("DOMContentLoaded", function () {
+        const chatCopy = {
+            empty: {{ t("cabinet.chat.empty")|tojson }},
+            you: {{ t("cabinet.chat.you")|tojson }},
+            partner: {{ t("cabinet.chat.partner")|tojson }},
+        };
 
-    // Логика кнопок "Показать" для контактов
-    document.querySelectorAll('[data-reveal-btn]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const targetId = btn.getAttribute('data-target-id');
-        if (!targetId) return;
-        const target = document.getElementById(targetId);
-        if (!target) return;
-        target.classList.remove('hidden');
-        btn.remove();
-      });
-    });
+        const waitingCards = document.querySelectorAll('[data-match-state="waiting-self-accepted"]');
+        if (waitingCards.length > 0) {
+            setInterval(function () {
+                window.location.reload();
+            }, 5000);
+        }
 
-    // ===== Реалтайм-обновление чата (лайтовый polling) =====
-    function renderMessages(container, messages) {
-      container.innerHTML = '';
-      if (!messages || messages.length === 0) {
-        const p = document.createElement('p');
-        p.className = 'text-slate-500 text-[11px]';
-        p.textContent = 'Пока нет сообщений. Можешь написать первое 🙂';
-        container.appendChild(p);
-        return;
-      }
+        document.querySelectorAll("[data-reveal-btn]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const targetId = button.getAttribute("data-target-id");
+                if (!targetId) return;
 
-      messages.forEach(function (msg) {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'flex ' + (msg.is_self ? 'justify-end' : 'justify-start');
+                const target = document.getElementById(targetId);
+                if (!target) return;
 
-        const bubble = document.createElement('div');
-        bubble.className = 'max-w-[80%] px-3 py-2 rounded-2xl text-[11px] ' +
-          (msg.is_self
-            ? 'bg-emerald-500 text-slate-900 rounded-br-none'
-            : 'bg-slate-800 text-slate-100 rounded-bl-none');
-
-        const pText = document.createElement('p');
-        pText.className = 'whitespace-pre-wrap break-words';
-        pText.textContent = msg.text;
-
-        const pMeta = document.createElement('p');
-        pMeta.className = 'mt-1 text-[10px] opacity-70 text-right';
-        pMeta.textContent = msg.is_self ? 'Ты' : 'Собеседник';
-
-        bubble.appendChild(pText);
-        bubble.appendChild(pMeta);
-        wrapper.appendChild(bubble);
-        container.appendChild(wrapper);
-      });
-
-      container.scrollTop = container.scrollHeight;
-    }
-
-    const chatBlocks = document.querySelectorAll('[data-chat-match-id]');
-    if (chatBlocks.length > 0) {
-      setInterval(function () {
-        chatBlocks.forEach(function (block) {
-          const matchId = block.getAttribute('data-chat-match-id');
-          const userId = block.getAttribute('data-chat-user-id');
-          if (!matchId || !userId) return;
-
-          fetch(`/cabinet/match/${matchId}/messages?user_id=${encodeURIComponent(userId)}`)
-            .then(function (resp) {
-              if (!resp.ok) return null;
-              return resp.json();
-            })
-            .then(function (data) {
-              if (!data || !data.messages) return;
-              renderMessages(block, data.messages);
-            })
-            .catch(function () {
-              // тихо игнорируем сетевые ошибки
+                target.classList.remove("hidden");
+                button.remove();
             });
         });
-      }, 3000);
-    }
-  });
+
+        function renderMessages(container, messages) {
+            container.innerHTML = "";
+
+            if (!messages || messages.length === 0) {
+                const emptyNode = document.createElement("p");
+                emptyNode.className = "text-sm text-slate-500";
+                emptyNode.textContent = chatCopy.empty;
+                container.appendChild(emptyNode);
+                return;
+            }
+
+            messages.forEach(function (msg) {
+                const wrapper = document.createElement("div");
+                wrapper.className = "flex " + (msg.is_self ? "justify-end" : "justify-start");
+
+                const bubble = document.createElement("div");
+                bubble.className = "max-w-[85%] rounded-3xl px-3 py-2 text-sm " + (
+                    msg.is_self
+                        ? "rounded-br-lg bg-emerald-400 text-slate-950"
+                        : "rounded-bl-lg bg-slate-800 text-slate-100"
+                );
+
+                const textNode = document.createElement("p");
+                textNode.className = "whitespace-pre-wrap break-words";
+                textNode.textContent = msg.text;
+
+                const metaNode = document.createElement("p");
+                metaNode.className = "mt-2 text-[11px] opacity-70";
+                metaNode.textContent = msg.is_self ? chatCopy.you : chatCopy.partner;
+
+                bubble.appendChild(textNode);
+                bubble.appendChild(metaNode);
+                wrapper.appendChild(bubble);
+                container.appendChild(wrapper);
+            });
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        document.querySelectorAll("[data-chat-match-id]").forEach(function (block) {
+            const matchId = block.getAttribute("data-chat-match-id");
+            if (!matchId) return;
+
+            setInterval(function () {
+                fetch("/cabinet/match/" + matchId + "/messages")
+                    .then(function (response) {
+                        if (!response.ok) return null;
+                        return response.json();
+                    })
+                    .then(function (data) {
+                        if (!data || !data.messages) return;
+                        renderMessages(block, data.messages);
+                    })
+                    .catch(function () {
+                    });
+            }, 3000);
+        });
+    });
 </script>
 {% endblock %}

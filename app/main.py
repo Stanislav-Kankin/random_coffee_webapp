@@ -1,14 +1,23 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from starlette.middleware.sessions import SessionMiddleware
 
+from app.core.config import settings
+from app.core.db import init_db
 from app.routers.public import router as public_router
 from app.routers.cabinet import router as cabinet_router
 from app.routers.admin import router as admin_router
-from app.core.db import init_db
 
 
 app = FastAPI()
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.SECRET_KEY,
+    session_cookie=settings.SESSION_COOKIE_NAME,
+    max_age=settings.SESSION_MAX_AGE,
+    same_site="lax",
+    https_only=settings.SESSION_HTTPS_ONLY,
+)
 
 
 @app.on_event("startup")
@@ -22,9 +31,6 @@ def on_startup() -> None:
 
 # Статика
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
-
-# Templates
-templates = Jinja2Templates(directory="app/templates")
 
 # Подключаем роутеры
 app.include_router(public_router)
