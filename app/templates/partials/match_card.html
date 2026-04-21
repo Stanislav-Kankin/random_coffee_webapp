@@ -70,12 +70,12 @@
                 {% if status != "accepted" and (m.partner_goal_tags or m.partner_interest_tags) %}
                 <div class="mt-4 flex flex-wrap gap-2">
                     {% for goal in m.partner_goal_tags[:2] %}
-                    <span class="rounded-full border border-slate-700/80 bg-slate-950/50 px-3 py-1 text-xs font-medium text-slate-200">
+                    <span class="rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-xs font-medium text-amber-200">
                         {{ t("register.goal." ~ goal) }}
                     </span>
                     {% endfor %}
                     {% for tag in m.partner_interest_tags[:3] %}
-                    <span class="rounded-full border border-slate-700/80 bg-slate-950/50 px-3 py-1 text-xs font-medium text-slate-200">
+                    <span class="rounded-full border border-sky-300/30 bg-sky-300/10 px-3 py-1 text-xs font-medium text-sky-700">
                         {{ tag.name }}
                     </span>
                     {% endfor %}

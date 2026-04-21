@@ -220,7 +220,7 @@
                         <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.goals") }}</p>
                         <div class="mt-3 flex flex-wrap gap-2">
                             {% for goal in goal_tags %}
-                            <span class="rounded-full border border-slate-700/80 bg-slate-950/60 px-3 py-1 text-xs font-medium text-slate-200">
+                            <span class="rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-xs font-medium text-amber-200">
                                 {{ t("register.goal." ~ goal) }}
                             </span>
                             {% endfor %}
@@ -234,7 +234,7 @@
                         <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.interests") }}</p>
                         <div class="mt-3 flex flex-wrap gap-2">
                             {% for tag in interests_tags %}
-                            <span class="rounded-full border border-slate-700/80 bg-slate-950/60 px-3 py-1 text-xs font-medium text-slate-200">
+                            <span class="rounded-full border border-sky-300/30 bg-sky-300/10 px-3 py-1 text-xs font-medium text-sky-700">
                                 {{ tag.name }}
                             </span>
                             {% endfor %}
