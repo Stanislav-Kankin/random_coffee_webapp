@@ -41,10 +41,10 @@ def _build_message_email(match: Match, message: MatchMessage) -> tuple[str, str]
     if len(preview) > 220:
         preview = preview[:217].rstrip() + "..."
 
-    subject = f"New message from {sender_name} on Random Coffee"
+    subject = f"New message from {sender_name} on MixIn"
     link = f"{settings.PUBLIC_BASE_URL}/cabinet"
     body = (
-        f"{sender_name} sent you a new message on Random Coffee.\n\n"
+        f"{sender_name} sent you a new message on MixIn.\n\n"
         f"Message:\n{preview}\n\n"
         f"Open your chat here:\n{link}\n"
     )

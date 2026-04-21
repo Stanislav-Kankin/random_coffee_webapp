@@ -13,7 +13,7 @@ def index(request: Request):
         "index.html",
         {
             "request": request,
-            "page_title": "Random Coffee",
+            "page_title": "MixIn",
         },
     )
 

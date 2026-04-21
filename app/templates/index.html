@@ -5,6 +5,15 @@
     <div class="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
         <div class="space-y-8" data-aos="fade-right">
             <div class="space-y-5">
+                <div class="inline-flex items-center gap-3 rounded-[1.6rem] border border-slate-800/80 bg-slate-950/45 px-4 py-3 shadow-[0_18px_45px_rgba(94,126,170,0.10)]">
+                    <span class="brand-shell inline-flex rounded-[1rem] border border-slate-700/70 p-2">
+                        <img src="/static/brand/mixin-mark.svg?v=1" alt="{{ t('brand.name') }}" class="h-8 w-8">
+                    </span>
+                    <div>
+                        <p class="text-xl font-semibold tracking-[-0.03em] text-slate-100">{{ t("brand.name") }}</p>
+                        <p class="text-[0.68rem] uppercase tracking-[0.22em] text-slate-500">{{ t("brand.tagline") }}</p>
+                    </div>
+                </div>
                 <span class="inline-flex items-center rounded-full border border-amber-200/20 bg-amber-300/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-amber-200">
                     {{ t("home.eyebrow") }}
                 </span>
@@ -51,14 +60,15 @@
             <div class="absolute -inset-4 rounded-[2rem] bg-amber-300/10 blur-2xl"></div>
             <div class="panel relative overflow-hidden rounded-[2rem] p-6 md:p-8">
                 <div class="absolute right-6 top-6 h-20 w-20 rounded-full border border-amber-200/15 bg-amber-300/8 blur-2xl"></div>
+                <div class="absolute bottom-6 left-6 h-24 w-24 rounded-full bg-[rgba(107,138,232,0.14)] blur-2xl"></div>
 
                 <div class="mb-6 flex items-start justify-between gap-4">
                     <div>
                         <p class="text-xs uppercase tracking-[0.24em] text-slate-500">{{ t("home.card.title") }}</p>
                         <p class="mt-2 max-w-md text-sm leading-7 text-slate-300">{{ t("home.card.description") }}</p>
                     </div>
-                    <span class="rounded-2xl border border-slate-700/80 bg-slate-950/70 px-3 py-2 text-xs font-semibold uppercase tracking-[0.24em] text-slate-200">
-                        RC
+                    <span class="brand-shell inline-flex rounded-2xl border border-slate-700/80 p-2 shadow-lg">
+                        <img src="/static/brand/mixin-mark.svg?v=1" alt="{{ t('brand.name') }}" class="h-10 w-10">
                     </span>
                 </div>
 
@@ -75,7 +85,7 @@
 
                     <div class="rounded-3xl border border-slate-800/80 bg-slate-950/45 p-5">
                         <div class="flex items-start gap-4">
-                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-300 text-sm font-bold text-slate-950">2</span>
+                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(107,138,232,0.9)] text-sm font-bold text-slate-950">2</span>
                             <div>
                                 <h2 class="text-lg font-semibold text-slate-50">{{ t("home.card.step2.title") }}</h2>
                                 <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("home.card.step2.body") }}</p>
@@ -85,7 +95,7 @@
 
                     <div class="rounded-3xl border border-slate-800/80 bg-slate-950/45 p-5">
                         <div class="flex items-start gap-4">
-                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-300 text-sm font-bold text-slate-950">3</span>
+                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(155,107,212,0.92)] text-sm font-bold text-slate-950">3</span>
                             <div>
                                 <h2 class="text-lg font-semibold text-slate-50">{{ t("home.card.step3.title") }}</h2>
                                 <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("home.card.step3.body") }}</p>

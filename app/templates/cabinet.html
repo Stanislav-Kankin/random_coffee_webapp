@@ -61,11 +61,11 @@
     {% else %}
     {% if show_profile_nudge and profile_completion and profile_completion.missing_labels %}
     {% if profile_completion.tone == "green" %}
-        {% set nudge_border = "border-emerald-400/40 bg-emerald-400/10 text-emerald-100" %}
+        {% set nudge_border = "border-sky-300/40 bg-sky-300/10 text-sky-700" %}
     {% elif profile_completion.tone == "amber" %}
         {% set nudge_border = "border-amber-300/40 bg-amber-300/10 text-amber-100" %}
     {% else %}
-        {% set nudge_border = "border-red-400/40 bg-red-400/10 text-red-100" %}
+        {% set nudge_border = "border-amber-300/40 bg-amber-300/10 text-amber-100" %}
     {% endif %}
     <div class="fixed right-4 top-24 z-40 w-[min(460px,calc(100vw-2rem))]" data-profile-nudge>
         <div class="rounded-[1.6rem] border px-5 py-4 shadow-[0_24px_70px_rgba(2,6,23,0.45)] backdrop-blur-xl {{ nudge_border }}">
@@ -120,14 +120,14 @@
                 <div class="mt-6 space-y-5">
                     {% if profile_completion %}
                     {% if profile_completion.tone == "green" %}
-                        {% set progress_bar = "from-emerald-400 via-emerald-300 to-emerald-200" %}
-                        {% set progress_badge = "border-emerald-400/30 bg-emerald-400/12 text-emerald-100" %}
+                        {% set progress_bar = "from-sky-400 via-sky-300 to-sky-200" %}
+                        {% set progress_badge = "border-sky-300/30 bg-sky-300/12 text-sky-700" %}
                     {% elif profile_completion.tone == "amber" %}
                         {% set progress_bar = "from-amber-400 via-amber-300 to-amber-200" %}
                         {% set progress_badge = "border-amber-300/30 bg-amber-300/12 text-amber-100" %}
                     {% else %}
-                        {% set progress_bar = "from-red-500 via-red-400 to-amber-300" %}
-                        {% set progress_badge = "border-red-400/30 bg-red-400/12 text-red-100" %}
+                        {% set progress_bar = "from-amber-500 via-amber-400 to-orange-300" %}
+                        {% set progress_badge = "border-amber-300/30 bg-amber-300/12 text-amber-100" %}
                     {% endif %}
                     <div class="rounded-[1.6rem] border border-slate-800/80 bg-slate-950/45 px-4 py-4">
                         <div class="flex items-center justify-between gap-3">
@@ -149,16 +149,54 @@
                         <div class="mt-4 grid gap-2 sm:grid-cols-2">
                             {% for item in profile_completion["items"] %}
                             {% if item.done %}
-                                {% set item_shell = "border-emerald-400/20 bg-emerald-400/10 text-emerald-100" %}
-                                {% set item_dot = "bg-emerald-300 text-slate-950" %}
-                                {% set item_mark = "✓" %}
+                                {% set item_shell = "border-sky-300/20 bg-sky-300/10 text-sky-700" %}
+                                {% set item_dot = "bg-sky-300/20 text-sky-700" %}
                             {% else %}
                                 {% set item_shell = "border-amber-300/20 bg-amber-300/8 text-slate-200" %}
-                                {% set item_dot = "bg-amber-300/25 text-amber-100" %}
-                                {% set item_mark = "•" %}
+                                {% set item_dot = "bg-amber-300/20 text-amber-100" %}
                             {% endif %}
                             <div class="flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-sm {{ item_shell }}">
-                                <span class="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold {{ item_dot }}">{{ item_mark }}</span>
+                                <span class="inline-flex h-7 w-7 items-center justify-center rounded-full {{ item_dot }}">
+                                    {% if item.key == "photo" %}
+                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4 7h4l1.4-2h5.2L16 7h4v11H4z"/>
+                                        <circle cx="12" cy="13" r="3.2"/>
+                                    </svg>
+                                    {% elif item.key == "name" %}
+                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="8" r="3.2"/>
+                                        <path d="M6.5 18.5c1.7-2.5 3.7-3.8 5.5-3.8s3.8 1.3 5.5 3.8"/>
+                                    </svg>
+                                    {% elif item.key == "goals" %}
+                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="7"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    {% elif item.key == "interests" %}
+                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 4l1.9 4.1L18 10l-4.1 1.9L12 16l-1.9-4.1L6 10l4.1-1.9z"/>
+                                    </svg>
+                                    {% elif item.key == "linkedin" %}
+                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="currentColor">
+                                        <path d="M6.94 8.5H4.2V19h2.74zM5.57 4a1.6 1.6 0 100 3.2 1.6 1.6 0 000-3.2zM19.8 19v-5.66c0-3.03-1.62-4.44-3.78-4.44-1.74 0-2.52.96-2.95 1.63V8.5H10.3c.03 1.35 0 10.5 0 10.5h2.76v-5.87c0-.31.02-.63.11-.85.25-.63.82-1.29 1.77-1.29 1.25 0 1.75.95 1.75 2.34V19z"/>
+                                    </svg>
+                                    {% elif item.key == "city" %}
+                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 20s5-4.6 5-9a5 5 0 10-10 0c0 4.4 5 9 5 9z"/>
+                                        <circle cx="12" cy="11" r="1.8"/>
+                                    </svg>
+                                    {% elif item.key == "profession" %}
+                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M4 8h16v10H4z"/>
+                                        <path d="M9 8V6h6v2"/>
+                                    </svg>
+                                    {% else %}
+                                    <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M7 5h8l3 3v11H7z"/>
+                                        <path d="M15 5v3h3"/>
+                                    </svg>
+                                    {% endif %}
+                                </span>
                                 <span>{{ item.label }}</span>
                             </div>
                             {% endfor %}

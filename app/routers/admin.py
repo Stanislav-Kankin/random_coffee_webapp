@@ -254,7 +254,7 @@ def admin_index(
         "admin.html",
         {
             "request": request,
-            "page_title": "Random Coffee Admin",
+            "page_title": "MixIn Admin",
             "users_count": users_count,
             "matches_count": matches_count,
             "message": None,
@@ -295,7 +295,7 @@ def admin_run_round(
         "admin.html",
         {
             "request": request,
-            "page_title": "Random Coffee Admin",
+            "page_title": "MixIn Admin",
             "users_count": users_count,
             "matches_count": matches_count,
             "message": message,

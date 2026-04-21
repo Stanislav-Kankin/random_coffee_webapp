@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/png" href="/static/fav.png?v=3">
-    <link rel="shortcut icon" href="/static/fav.png?v=3">
-    <link rel="apple-touch-icon" href="/static/fav.png?v=3">
+    <link rel="icon" type="image/svg+xml" href="/static/brand/mixin-mark.svg?v=1">
+    <link rel="shortcut icon" href="/static/brand/mixin-mark.svg?v=1">
+    <link rel="apple-touch-icon" href="/static/brand/mixin-mark.svg?v=1">
 
     <title>{{ page_title or t("brand.name") }}</title>
 
@@ -22,14 +22,19 @@
 
     <style>
         :root {
-            color-scheme: dark;
-            --bg-1: #020617;
-            --bg-2: #0f172a;
-            --panel-top: rgba(15, 23, 42, 0.84);
-            --panel-bottom: rgba(17, 24, 39, 0.76);
-            --line: rgba(148, 163, 184, 0.18);
-            --accent: #fbbf24;
-            --accent-soft: rgba(251, 191, 36, 0.15);
+            color-scheme: light;
+            --bg-1: #f7fbff;
+            --bg-2: #ffffff;
+            --panel-top: rgba(255, 255, 255, 0.94);
+            --panel-bottom: rgba(248, 251, 255, 0.96);
+            --line: rgba(130, 158, 194, 0.22);
+            --ink: #141413;
+            --accent-warm: #e8724a;
+            --accent-warm-soft: rgba(232, 114, 74, 0.16);
+            --accent-cool: #6b8ae8;
+            --accent-cool-soft: rgba(107, 138, 232, 0.12);
+            --accent-blend: #9b6bd4;
+            --accent-blend-soft: rgba(155, 107, 212, 0.16);
         }
 
         html {
@@ -39,20 +44,21 @@
         body {
             font-family: "Space Grotesk", sans-serif;
             background:
-                radial-gradient(circle at top left, rgba(251, 191, 36, 0.15), transparent 30%),
-                radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 28%),
-                linear-gradient(180deg, var(--bg-2) 0%, var(--bg-1) 55%, #030712 100%);
+                radial-gradient(circle at top left, rgba(232, 114, 74, 0.16), transparent 28%),
+                radial-gradient(circle at top right, rgba(107, 138, 232, 0.16), transparent 26%),
+                radial-gradient(circle at 50% 0%, rgba(155, 107, 212, 0.08), transparent 24%),
+                linear-gradient(180deg, var(--bg-2) 0%, #f6fbff 52%, #eef6ff 100%);
             min-height: 100vh;
         }
 
         .ambient-photo {
             background-image:
-                linear-gradient(180deg, rgba(2, 6, 23, 0.72), rgba(2, 6, 23, 0.84)),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(247, 251, 255, 0.48)),
                 url("/static/images/coworking-coffee-bg-v1.png");
             background-size: cover;
             background-position: center;
-            filter: saturate(0.92) contrast(1.04);
-            opacity: 0.48;
+            filter: saturate(0.9) contrast(1) brightness(1.04);
+            opacity: 0.36;
         }
 
         .display-font {
@@ -63,25 +69,140 @@
             background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
             border: 1px solid var(--line);
             box-shadow:
-                0 18px 45px rgba(2, 6, 23, 0.35),
-                inset 0 1px 0 rgba(255, 255, 255, 0.04);
+                0 18px 45px rgba(94, 126, 170, 0.12),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+
+        .brand-shell {
+            background:
+                linear-gradient(135deg, rgba(232, 114, 74, 0.12), rgba(107, 138, 232, 0.16)),
+                rgba(255, 255, 255, 0.92);
+            box-shadow: 0 16px 34px rgba(89, 116, 160, 0.12);
+        }
+
+        .bg-sky-300 {
+            background-color: var(--accent-cool) !important;
+        }
+
+        .text-sky-700 {
+            color: #4167d1 !important;
+        }
+
+        .bg-amber-300 {
+            background-color: var(--accent-warm) !important;
+        }
+
+        .bg-amber-300\/10 {
+            background-color: rgba(232, 114, 74, 0.1) !important;
+        }
+
+        .bg-amber-300\/12 {
+            background-color: rgba(232, 114, 74, 0.12) !important;
+        }
+
+        .border-amber-300,
+        .border-amber-300\/30,
+        .border-amber-300\/35,
+        .border-amber-300\/40,
+        .border-amber-300\/55 {
+            border-color: rgba(232, 114, 74, 0.45) !important;
+        }
+
+        .text-amber-100,
+        .text-amber-200 {
+            color: #c75d37 !important;
+        }
+
+        .hover\:bg-amber-200:hover {
+            background-color: #ef8d6c !important;
+        }
+
+        .focus\:border-amber-300:focus,
+        .focus\:ring-amber-300:focus {
+            border-color: var(--accent-warm) !important;
+            --tw-ring-color: rgba(232, 114, 74, 0.45) !important;
+        }
+
+        .bg-slate-950\/62,
+        .bg-slate-950\/55,
+        .bg-slate-950\/45,
+        .bg-slate-950\/70,
+        .bg-slate-950\/25,
+        .bg-slate-950\/40,
+        .bg-slate-900\/52,
+        .bg-slate-900\/65,
+        .bg-slate-900\/70,
+        .bg-slate-900,
+        .bg-slate-900\/90 {
+            background-color: rgba(255, 255, 255, 0.88) !important;
+        }
+
+        .border-slate-800\/80,
+        .border-slate-700,
+        .border-slate-700\/70,
+        .border-slate-700\/80,
+        .border-slate-600 {
+            border-color: rgba(133, 156, 190, 0.24) !important;
+        }
+
+        .text-slate-50,
+        .text-slate-100 {
+            color: #142033 !important;
+        }
+
+        .text-slate-200 {
+            color: #27384d !important;
+        }
+
+        .text-slate-300 {
+            color: #4a5d76 !important;
+        }
+
+        .text-slate-400 {
+            color: #63768e !important;
+        }
+
+        .text-slate-500 {
+            color: #7d8ea4 !important;
+        }
+
+        .text-slate-950 {
+            color: #142033 !important;
+        }
+
+        .hover\:bg-slate-800:hover,
+        .hover\:bg-slate-900:hover {
+            background-color: rgba(107, 138, 232, 0.12) !important;
+        }
+
+        .hover\:text-white:hover {
+            color: #1f3148 !important;
+        }
+
+        .hover\:border-slate-500:hover {
+            border-color: rgba(107, 138, 232, 0.34) !important;
+        }
+
+        .placeholder\:text-slate-500::placeholder {
+            color: #91a1b6 !important;
         }
 
         .soft-grid {
             background-image:
-                linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+                linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
             background-size: 32px 32px;
             mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
         }
     </style>
 </head>
 
-<body class="text-slate-100 antialiased">
+<body class="text-slate-900 antialiased">
     <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div class="ambient-photo absolute inset-0"></div>
-        <div class="absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-amber-300/10 to-transparent"></div>
-        <div class="absolute inset-x-0 top-20 mx-auto h-[30rem] w-[30rem] rounded-full bg-sky-400/8 blur-3xl"></div>
+        <div class="absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-[rgba(232,114,74,0.09)] to-transparent"></div>
+        <div class="absolute left-[8%] top-20 h-[24rem] w-[24rem] rounded-full bg-[rgba(107,138,232,0.08)] blur-3xl"></div>
+        <div class="absolute right-[8%] top-28 h-[24rem] w-[24rem] rounded-full bg-[rgba(155,107,212,0.06)] blur-3xl"></div>
         <div class="soft-grid absolute inset-0 opacity-35"></div>
     </div>
 
@@ -89,14 +210,13 @@
 
     <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/62 backdrop-blur-xl">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-            <a href="/" class="flex items-center gap-3">
-                <span class="relative inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-amber-200/20 bg-slate-900/90 shadow-lg">
-                    <span class="absolute inset-1 rounded-xl bg-gradient-to-br from-amber-300/30 via-rose-200/20 to-sky-300/20"></span>
-                    <span class="relative h-4 w-4 rounded-full bg-amber-200 shadow-[0_0_18px_rgba(251,191,36,0.35)]"></span>
+            <a href="/" class="flex items-center gap-4">
+                <span class="brand-shell inline-flex rounded-[1.5rem] border border-slate-700/70 p-2.5 shadow-lg">
+                    <img src="/static/brand/mixin-mark.svg?v=1" alt="{{ t('brand.name') }}" class="h-10 w-10">
                 </span>
-                <div>
-                    <p class="text-xs uppercase tracking-[0.28em] text-slate-500">{{ t("brand.tagline") }}</p>
-                    <p class="text-base font-semibold text-slate-50">{{ t("brand.name") }}</p>
+                <div class="min-w-0">
+                    <p class="text-2xl font-semibold tracking-[-0.03em] text-slate-100">{{ t("brand.name") }}</p>
+                    <p class="mt-0.5 text-[0.68rem] uppercase tracking-[0.24em] text-slate-500">{{ t("brand.tagline") }}</p>
                 </div>
             </a>
 

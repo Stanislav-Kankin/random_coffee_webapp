@@ -1,0 +1,21 @@
+<svg width="680" height="340" viewBox="0 0 680 340" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <clipPath id="cup">
+      <path d="M240 120 L260 260 Q260 280 280 280 L400 280 Q420 280 420 260 L440 120 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M240 120 L260 260 Q260 280 280 280 L400 280 Q420 280 420 260 L440 120" stroke="#141413" stroke-width="2.5"/>
+  <ellipse cx="340" cy="120" rx="100" ry="12" stroke="#141413" stroke-width="2.5"/>
+  <path d="M440 155 Q480 155 480 195 Q480 235 440 235" stroke="#141413" stroke-width="2.5"/>
+  <g clip-path="url(#cup)">
+    <path d="M230 130 L230 290 L340 290 L340 150 Q320 180 280 160 Q260 150 240 170 Z" fill="#E8724A" fill-opacity=".88"/>
+    <path d="M340 150 L340 290 L450 290 L450 130 Q430 170 400 155 Q370 140 340 150 Z" fill="#6B8AE8" fill-opacity=".88"/>
+    <ellipse cx="340" cy="210" rx="35" ry="60" fill="#9B6BD4" fill-opacity=".72"/>
+    <ellipse cx="340" cy="180" rx="20" ry="30" fill="#9B6BD4" fill-opacity=".5"/>
+  </g>
+  <path d="M310 95 Q305 75 312 55" stroke="#73726C" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M340 90 Q335 65 342 42" stroke="#73726C" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M370 95 Q365 75 372 55" stroke="#73726C" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="340" y="30" text-anchor="middle" fill="#141413" font-family="Space Grotesk, Arial, sans-serif" font-size="48" font-weight="700">MixIn</text>
+  <text x="340" y="318" text-anchor="middle" fill="#3D3D3A" font-family="Space Grotesk, Arial, sans-serif" font-size="14" font-weight="500">RANDOM COFFEE FOR PROFESSIONALS</text>
+</svg>
