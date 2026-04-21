@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 from app.core.config import settings
 
 LINKEDIN_OIDC_CONFIGURATION_URL = "https://www.linkedin.com/oauth/.well-known/openid-configuration"
+LINKEDIN_PROFILE_DETAILS_URL = "https://api.linkedin.com/rest/identityMe"
 
 
 def _fetch_json(url: str, *, method: str = "GET", data: bytes | None = None, headers: Dict[str, str] | None = None) -> Dict[str, Any]:
@@ -63,6 +64,16 @@ def fetch_userinfo(access_token: str) -> Dict[str, Any]:
     return _fetch_json(
         config["userinfo_endpoint"],
         headers={"Authorization": f"Bearer {access_token}"},
+    )
+
+
+def fetch_profile_details(access_token: str) -> Dict[str, Any]:
+    return _fetch_json(
+        LINKEDIN_PROFILE_DETAILS_URL,
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "LinkedIn-Version": settings.LINKEDIN_PROFILE_API_VERSION,
+        },
     )
 
 

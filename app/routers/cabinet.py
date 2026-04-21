@@ -19,6 +19,7 @@ from app.utils.linkedin_oauth import (
     build_authorization_url,
     build_state_token,
     exchange_code_for_token,
+    fetch_profile_details,
     fetch_userinfo,
 )
 from app.utils.auth import hash_password, verify_password
@@ -170,6 +171,7 @@ def _build_linkedin_prefill(userinfo: Dict[str, str]) -> Dict[str, str]:
         "family_name": family_name,
         "email": (userinfo.get("email") or "").strip().lower(),
         "picture": (userinfo.get("picture") or "").strip(),
+        "profile_url": (userinfo.get("profile_url") or "").strip(),
     }
 
 
@@ -188,7 +190,25 @@ def _build_demo_linkedin_prefill(name: str = "", email: str = "") -> Dict[str, s
         "family_name": family_name,
         "email": demo_email,
         "picture": "",
+        "profile_url": f"https://www.linkedin.com/in/{_username_seed(demo_name) or 'demo-user'}",
     }
+
+
+def _merge_linkedin_profile_details(prefill: Dict[str, str], profile_details: Dict[str, Any]) -> Dict[str, str]:
+    basic_info = profile_details.get("basicInfo") if isinstance(profile_details, dict) else None
+    if not isinstance(basic_info, dict):
+        return prefill
+
+    merged = dict(prefill)
+    profile_url = (basic_info.get("profileUrl") or "").strip()
+    primary_email = (basic_info.get("primaryEmailAddress") or "").strip().lower()
+
+    if profile_url:
+        merged["profile_url"] = profile_url
+    if primary_email and not merged.get("email"):
+        merged["email"] = primary_email
+
+    return merged
 
 
 def _username_seed(raw: str) -> str:
@@ -605,10 +625,24 @@ def cabinet_linkedin_callback(
         return RedirectResponse(url="/cabinet/register?linkedin=error", status_code=303)
 
     linkedin_prefill = _build_linkedin_prefill(userinfo)
+    if "r_profile_basicinfo" in settings.LINKEDIN_SCOPE.split():
+        try:
+            linkedin_prefill = _merge_linkedin_profile_details(
+                linkedin_prefill,
+                fetch_profile_details(access_token),
+            )
+        except Exception:
+            pass
+
     linkedin_sub = linkedin_prefill.get("sub") or ""
     if linkedin_sub:
         existing_user = db.query(User).filter(User.linkedin_sub == linkedin_sub).first()
         if existing_user:
+            existing_user.name = linkedin_prefill.get("name") or existing_user.name
+            existing_user.email = linkedin_prefill.get("email") or existing_user.email
+            existing_user.linkedin_avatar_url = linkedin_prefill.get("picture") or existing_user.linkedin_avatar_url
+            existing_user.linkedin_url = linkedin_prefill.get("profile_url") or existing_user.linkedin_url
+            db.commit()
             request.session.clear()
             request.session["user_id"] = existing_user.id
             return _redirect_to_cabinet()
@@ -656,6 +690,7 @@ def cabinet_register_get(
             base_form["name"] = linkedin_prefill.get("name", "")
             base_form["email"] = linkedin_prefill.get("email", "")
             base_form["avatar_path"] = linkedin_prefill.get("picture", "")
+            base_form["linkedin_url"] = linkedin_prefill.get("profile_url", "")
         return templates.TemplateResponse(
             "register.html",
             {
@@ -734,6 +769,7 @@ def cabinet_register_post(
     name_clean = name.strip()
     username_clean = _normalize_username(username)
     email_clean = email.strip().lower()
+    linkedin_url_clean = linkedin_url.strip()
     password_input = password or ""
     confirm_password_input = confirm_password or ""
     remove_profile_photo_selected = bool(remove_profile_photo)
@@ -808,7 +844,7 @@ def cabinet_register_post(
         "email": email_clean,
         "city": city,
         "profession": profession,
-        "linkedin_url": linkedin_url,
+        "linkedin_url": linkedin_url_clean,
         "avatar_path": (
             (current_user.avatar_path or current_user.linkedin_avatar_url)
             if current_user
@@ -848,7 +884,7 @@ def cabinet_register_post(
     user.email = email_clean or None
     user.city = city.strip() or None
     user.profession = profession.strip() or None
-    user.linkedin_url = linkedin_url.strip() or None
+    user.linkedin_url = linkedin_url_clean or None
     user.goals = json.dumps(selected_goals, ensure_ascii=False)
     user.interests = combined_interests or None
     user.about = about.strip() or None

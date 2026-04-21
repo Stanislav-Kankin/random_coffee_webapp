@@ -136,6 +136,9 @@ class Settings:
     LINKEDIN_SCOPE: str = field(
         default_factory=lambda: os.getenv("LINKEDIN_SCOPE", "openid profile email").strip()
     )
+    LINKEDIN_PROFILE_API_VERSION: str = field(
+        default_factory=lambda: os.getenv("LINKEDIN_PROFILE_API_VERSION", "202510.03").strip()
+    )
     TEST_ONBOARDING_TOKEN: str = field(
         default_factory=lambda: os.getenv("TEST_ONBOARDING_TOKEN", "").strip()
     )
