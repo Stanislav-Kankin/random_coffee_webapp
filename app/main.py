@@ -7,6 +7,7 @@ from app.core.db import init_db
 from app.routers.public import router as public_router
 from app.routers.cabinet import router as cabinet_router
 from app.routers.admin import router as admin_router
+from app.utils.notifications import start_notification_worker
 
 
 app = FastAPI()
@@ -27,6 +28,7 @@ def on_startup() -> None:
     Для dev-режима с SQLite этого достаточно.
     """
     init_db()
+    start_notification_worker()
 
 
 # Статика

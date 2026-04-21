@@ -42,6 +42,21 @@ def _ensure_schema_updates() -> None:
             connection.execute(text("ALTER TABLE users ADD COLUMN username VARCHAR(64)"))
         if "avatar_path" not in user_columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN avatar_path VARCHAR(512)"))
+        if "goals" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN goals TEXT"))
+        if "linkedin_sub" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN linkedin_sub VARCHAR(255)"))
+        if "linkedin_avatar_url" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN linkedin_avatar_url VARCHAR(1024)"))
+        if "auth_provider" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN auth_provider VARCHAR(32)"))
+
+        message_columns = {column["name"] for column in inspector.get_columns("match_messages")} if "match_messages" in inspector.get_table_names() else set()
+        if "match_messages" in inspector.get_table_names():
+            if "read_at" not in message_columns:
+                connection.execute(text("ALTER TABLE match_messages ADD COLUMN read_at TIMESTAMP NULL"))
+            if "email_notified_at" not in message_columns:
+                connection.execute(text("ALTER TABLE match_messages ADD COLUMN email_notified_at TIMESTAMP NULL"))
 
 
 def init_db() -> None:

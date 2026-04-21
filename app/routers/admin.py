@@ -105,7 +105,8 @@ def _build_latest_pair_matches(matches: List[Match]) -> Dict[Tuple[int, int], Ma
 
 def _is_profile_ready(user: User) -> bool:
     channels = _parse_channels(user.contact_channels)
-    return bool(user.name and user.email and user.password_hash and channels)
+    has_auth = bool(user.password_hash or user.linkedin_sub)
+    return bool(user.name and user.email and has_auth and channels)
 
 
 def _calc_match_score(user1: User, user2: User) -> int:
@@ -122,12 +123,14 @@ def _calc_match_score(user1: User, user2: User) -> int:
     interests2 = set(_split_interests(user2.interests))
     score += min(len(interests1 & interests2), 4) * 12
 
+    goals1 = set(_split_interests(user1.goals))
+    goals2 = set(_split_interests(user2.goals))
+    score += min(len(goals1 & goals2), 3) * 9
+
     common_channels = _parse_channels(user1.contact_channels) & _parse_channels(user2.contact_channels)
     score += min(len(common_channels), 3) * 5
 
-    if same_city and "in_person" in common_channels:
-        score += 12
-    elif "video" in common_channels:
+    if "video" in common_channels:
         score += 6
 
     if user1.linkedin_url and user2.linkedin_url:

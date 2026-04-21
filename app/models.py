@@ -31,9 +31,13 @@ class User(Base):
     username: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     city: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     profession: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    goals: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     interests: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     about: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     linkedin_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    linkedin_sub: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, unique=True)
+    linkedin_avatar_url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
+    auth_provider: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     avatar_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
 
     # Каналы связи и контакты
@@ -140,6 +144,8 @@ class MatchMessage(Base):
     )
 
     text: Mapped[str] = mapped_column(Text, nullable=False)
+    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    email_notified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

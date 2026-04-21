@@ -72,6 +72,16 @@ def _normalize_database_url(raw: str) -> str:
     return value
 
 
+def _get_env_int(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    try:
+        return int(raw.strip())
+    except ValueError:
+        return default
+
+
 @dataclass
 class Settings:
     PROJECT_ROOT: Path = field(default_factory=_project_root)
@@ -79,7 +89,7 @@ class Settings:
     AVATAR_UPLOAD_DIR: Path = field(default_factory=lambda: _static_root() / "uploads" / "avatars")
     AVATAR_UPLOAD_WEB_PREFIX: str = field(default="/static/uploads/avatars")
     MAX_AVATAR_SIZE_BYTES: int = field(
-        default_factory=lambda: int(os.getenv("MAX_AVATAR_SIZE_BYTES", str(5 * 1024 * 1024)))
+        default_factory=lambda: _get_env_int("MAX_AVATAR_SIZE_BYTES", 5 * 1024 * 1024)
     )
     # Режим работы: dev / prod
     ENV: str = field(default_factory=lambda: os.getenv("ENV", "dev"))
@@ -111,6 +121,48 @@ class Settings:
             os.getenv("ENV", "dev") == "prod",
         )
     )
+    PUBLIC_BASE_URL: str = field(
+        default_factory=lambda: os.getenv("PUBLIC_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+    )
+    LINKEDIN_CLIENT_ID: str = field(
+        default_factory=lambda: os.getenv("LINKEDIN_CLIENT_ID", "").strip()
+    )
+    LINKEDIN_CLIENT_SECRET: str = field(
+        default_factory=lambda: os.getenv("LINKEDIN_CLIENT_SECRET", "").strip()
+    )
+    LINKEDIN_REDIRECT_URI: str = field(
+        default_factory=lambda: os.getenv("LINKEDIN_REDIRECT_URI", "").strip()
+    )
+    LINKEDIN_SCOPE: str = field(
+        default_factory=lambda: os.getenv("LINKEDIN_SCOPE", "openid profile email").strip()
+    )
+    SMTP_HOST: str = field(
+        default_factory=lambda: os.getenv("SMTP_HOST", "").strip()
+    )
+    SMTP_PORT: int = field(
+        default_factory=lambda: _get_env_int("SMTP_PORT", 587)
+    )
+    SMTP_USERNAME: str = field(
+        default_factory=lambda: os.getenv("SMTP_USERNAME", "").strip()
+    )
+    SMTP_PASSWORD: str = field(
+        default_factory=lambda: os.getenv("SMTP_PASSWORD", "").strip()
+    )
+    SMTP_FROM_EMAIL: str = field(
+        default_factory=lambda: os.getenv("SMTP_FROM_EMAIL", "").strip()
+    )
+    SMTP_FROM_NAME: str = field(
+        default_factory=lambda: os.getenv("SMTP_FROM_NAME", "Random Coffee").strip()
+    )
+    SMTP_USE_TLS: bool = field(
+        default_factory=lambda: _get_env_bool("SMTP_USE_TLS", True)
+    )
+    MESSAGE_EMAIL_DELAY_SECONDS: int = field(
+        default_factory=lambda: _get_env_int("MESSAGE_EMAIL_DELAY_SECONDS", 60)
+    )
+    MESSAGE_EMAIL_POLL_SECONDS: int = field(
+        default_factory=lambda: _get_env_int("MESSAGE_EMAIL_POLL_SECONDS", 15)
+    )
 
     # Сырые креды админов из .env (строка)
     ADMIN_CREDENTIALS_RAW: str = field(
@@ -120,6 +172,21 @@ class Settings:
     @property
     def admin_credentials(self) -> dict[str, str]:
         return _parse_admin_credentials(self.ADMIN_CREDENTIALS_RAW)
+
+    @property
+    def linkedin_enabled(self) -> bool:
+        return bool(
+            self.LINKEDIN_CLIENT_ID
+            and self.LINKEDIN_CLIENT_SECRET
+            and self.LINKEDIN_REDIRECT_URI
+        )
+
+    @property
+    def smtp_enabled(self) -> bool:
+        return bool(
+            self.SMTP_HOST
+            and self.SMTP_FROM_EMAIL
+        )
 
 
 settings = Settings()

@@ -1,6 +1,7 @@
 import json
 import re
 import secrets
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -14,20 +15,57 @@ from app.core.i18n import get_language_from_request, translate
 from app.core.db import get_db
 from app.core.templating import templates
 from app.models import Match, MatchMessage, User
+from app.utils.linkedin_oauth import (
+    build_authorization_url,
+    build_state_token,
+    exchange_code_for_token,
+    fetch_userinfo,
+)
 from app.utils.auth import hash_password, verify_password
 
 router = APIRouter()
 
 LEGACY_USER_COOKIE = "rc_user_id"
+LINKEDIN_STATE_SESSION_KEY = "linkedin_oauth_state"
+LINKEDIN_PREFILL_SESSION_KEY = "linkedin_prefill"
 USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 PASSWORD_SPECIAL_CHARS = "!@#$%^&*_.-?"
-ALLOWED_COMMUNICATIONS = {"whatsapp", "telegram", "email", "video", "in_person"}
+ALLOWED_COMMUNICATIONS = {"video"}
 ALLOWED_AVATAR_CONTENT_TYPES = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
     "image/webp": ".webp",
 }
 ALLOWED_AVATAR_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+DEFAULT_VIDEO_PLATFORM = "Zoom / Google Meet"
+ONBOARDING_GOAL_OPTIONS = (
+    "meaningful_conversations",
+    "professional_network",
+    "business_partners",
+    "clients_and_sales",
+    "career_growth",
+    "knowledge_exchange",
+)
+INTEREST_OPTIONS = (
+    "AI",
+    "Startups",
+    "Sales",
+    "Marketing",
+    "Product",
+    "Design",
+    "Engineering",
+    "HR",
+    "Recruiting",
+    "Finance",
+    "Investing",
+    "SaaS",
+    "E-commerce",
+    "Leadership",
+    "Public speaking",
+    "Books",
+    "Travel",
+    "Sport",
+)
 
 
 def _tr(request: Request, key: str, **kwargs) -> str:
@@ -76,6 +114,118 @@ def _password_is_valid(password: str) -> bool:
     has_digit = any(char.isdigit() for char in password)
     has_special = any(char in PASSWORD_SPECIAL_CHARS for char in password)
     return len(password) >= 8 and has_upper and has_digit and has_special
+
+
+def _normalize_dt(value: Optional[datetime]) -> Optional[datetime]:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _parse_json_list(raw: Optional[str]) -> List[str]:
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return []
+    if not isinstance(data, list):
+        return []
+    return [str(item) for item in data if str(item).strip()]
+
+
+def _unique_selected(values: List[str], allowed: tuple[str, ...]) -> List[str]:
+    allowed_set = set(allowed)
+    return [value for value in dict.fromkeys(values) if value in allowed_set]
+
+
+def _split_custom_tags(raw: str) -> List[str]:
+    parts: List[str] = []
+    for chunk in (raw or "").replace(";", ",").replace("\n", ",").split(","):
+        cleaned = chunk.strip()
+        if cleaned:
+            parts.append(cleaned)
+    return parts
+
+
+def _compose_interests(selected: List[str], custom_raw: str) -> str:
+    parts = list(selected)
+    for item in _split_custom_tags(custom_raw):
+        if item.lower() not in {part.lower() for part in parts}:
+            parts.append(item)
+    return ", ".join(parts)
+
+
+def _build_linkedin_prefill(userinfo: Dict[str, str]) -> Dict[str, str]:
+    given_name = (userinfo.get("given_name") or "").strip()
+    family_name = (userinfo.get("family_name") or "").strip()
+    full_name = (userinfo.get("name") or f"{given_name} {family_name}").strip()
+
+    return {
+        "sub": (userinfo.get("sub") or "").strip(),
+        "name": full_name,
+        "given_name": given_name,
+        "family_name": family_name,
+        "email": (userinfo.get("email") or "").strip().lower(),
+        "picture": (userinfo.get("picture") or "").strip(),
+    }
+
+
+def _username_seed(raw: str) -> str:
+    value = raw.strip().lower().replace(" ", ".")
+    value = re.sub(r"[^a-z0-9._-]+", "", value)
+    value = re.sub(r"[._-]{2,}", ".", value).strip("._-")
+    if value and not value[0].isalnum():
+        value = f"user{value}"
+    if len(value) < 3:
+        value = f"user{value}" if value else "user"
+    return value[:24]
+
+
+def _generate_unique_username(db: Session, seed: str, current_user: Optional[User] = None) -> str:
+    base = _username_seed(seed) or f"user{secrets.token_hex(2)}"
+    candidate = base
+    suffix = 1
+
+    while True:
+        existing = db.query(User).filter(User.username == candidate).first()
+        if not existing or (current_user and existing.id == current_user.id):
+            return candidate
+        suffix += 1
+        trimmed = base[: max(3, 32 - len(str(suffix)) - 1)].rstrip("._-")
+        candidate = f"{trimmed}-{suffix}"
+
+
+def _build_form_context(
+    *,
+    current_user: Optional[User],
+    form: Dict,
+    editing: bool,
+    linkedin_prefill: Optional[Dict[str, str]] = None,
+    linkedin_notice_key: Optional[str] = None,
+) -> Dict:
+    selected_goals = set(form.get("goals") or [])
+    selected_interest_tags = set(form.get("interest_tags") or [])
+    show_linkedin_gate = not editing and not linkedin_prefill
+    return {
+        "editing": editing,
+        "form": form,
+        "goal_options": [
+            {"value": key, "selected": key in selected_goals}
+            for key in ONBOARDING_GOAL_OPTIONS
+        ],
+        "interest_options": [
+            {"value": key, "selected": key in selected_interest_tags}
+            for key in INTEREST_OPTIONS
+        ],
+        "linkedin_enabled": settings.linkedin_enabled,
+        "linkedin_prefill": linkedin_prefill or {},
+        "linkedin_notice_key": linkedin_notice_key,
+        "has_password_auth": bool(current_user and current_user.password_hash),
+        "show_linkedin_gate": show_linkedin_gate,
+    }
 
 
 def _avatar_storage_dir() -> Path:
@@ -164,7 +314,7 @@ def _build_avatar(user: User) -> Dict[str, Optional[str]]:
     return {
         "initials": initials,
         "color": palette[idx],
-        "image_url": user.avatar_path,
+        "image_url": user.avatar_path or user.linkedin_avatar_url,
     }
 
 
@@ -200,6 +350,10 @@ def _build_interest_tags(user: User) -> List[Dict[str, str]]:
     ]
 
 
+def _build_goal_tags(user: User) -> List[str]:
+    return _parse_json_list(user.goals)
+
+
 def _parse_channels(raw: str) -> set[str]:
     if not raw:
         return set()
@@ -224,9 +378,23 @@ def _build_messages_list(match: Match, user: User) -> List[Dict]:
             "is_self": msg.author_id == user.id,
             "text": msg.text,
             "created_at": msg.created_at,
+            "read_at": msg.read_at,
         }
         for msg in (match.messages or [])
     ]
+
+
+def _mark_messages_as_read(db: Session, match: Match, viewer: User) -> bool:
+    changed = False
+    now = datetime.now(timezone.utc)
+
+    for msg in (match.messages or []):
+        if msg.author_id == viewer.id or msg.read_at is not None:
+            continue
+        msg.read_at = now
+        changed = True
+
+    return changed
 
 
 def _build_match_items(db: Session, user: User) -> List[Dict]:
@@ -309,10 +477,18 @@ def cabinet_root(
                 "request": request,
                 "user": None,
                 "avatar": None,
+                "goal_tags": [],
                 "interests_tags": [],
                 "matches": [],
             },
         )
+
+    matches = _build_match_items(db, user)
+    changed = False
+    for match in db.query(Match).filter(or_(Match.user1_id == user.id, Match.user2_id == user.id)).all():
+        changed = _mark_messages_as_read(db, match, user) or changed
+    if changed:
+        db.commit()
 
     return templates.TemplateResponse(
         "cabinet.html",
@@ -320,8 +496,9 @@ def cabinet_root(
             "request": request,
             "user": user,
             "avatar": _build_avatar(user),
+            "goal_tags": _build_goal_tags(user),
             "interests_tags": _build_interest_tags(user),
-            "matches": _build_match_items(db, user),
+            "matches": matches,
         },
     )
 
@@ -356,48 +533,122 @@ def cabinet_login_post(
     return _redirect_to_cabinet()
 
 
+@router.get("/auth/linkedin/start")
+def cabinet_linkedin_start(request: Request):
+    if not settings.linkedin_enabled:
+        return RedirectResponse(url="/cabinet/register?linkedin=unavailable", status_code=303)
+
+    state = build_state_token()
+    request.session[LINKEDIN_STATE_SESSION_KEY] = state
+    return RedirectResponse(url=build_authorization_url(state), status_code=303)
+
+
+@router.get("/auth/linkedin/callback")
+def cabinet_linkedin_callback(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    if not settings.linkedin_enabled:
+        return RedirectResponse(url="/cabinet/register?linkedin=unavailable", status_code=303)
+
+    state = (request.query_params.get("state") or "").strip()
+    code = (request.query_params.get("code") or "").strip()
+    expected_state = request.session.get(LINKEDIN_STATE_SESSION_KEY)
+
+    if not state or not code or not expected_state or not secrets.compare_digest(state, expected_state):
+        request.session.pop(LINKEDIN_STATE_SESSION_KEY, None)
+        return RedirectResponse(url="/cabinet/register?linkedin=error", status_code=303)
+
+    request.session.pop(LINKEDIN_STATE_SESSION_KEY, None)
+
+    try:
+        token_payload = exchange_code_for_token(code)
+        access_token = token_payload.get("access_token") or ""
+        if not access_token:
+            raise ValueError("missing access token")
+        userinfo = fetch_userinfo(access_token)
+    except Exception:
+        return RedirectResponse(url="/cabinet/register?linkedin=error", status_code=303)
+
+    linkedin_prefill = _build_linkedin_prefill(userinfo)
+    linkedin_sub = linkedin_prefill.get("sub") or ""
+    if linkedin_sub:
+        existing_user = db.query(User).filter(User.linkedin_sub == linkedin_sub).first()
+        if existing_user:
+            request.session.clear()
+            request.session["user_id"] = existing_user.id
+            return _redirect_to_cabinet()
+
+    request.session[LINKEDIN_PREFILL_SESSION_KEY] = linkedin_prefill
+    return RedirectResponse(url="/cabinet/register?linkedin=connected", status_code=303)
+
+
 @router.get("/register")
 def cabinet_register_get(
     request: Request,
     db: Session = Depends(get_db),
 ):
     current_user = _get_current_user(request, db)
+    linkedin_prefill = request.session.get(LINKEDIN_PREFILL_SESSION_KEY)
+    linkedin_notice_key = request.query_params.get("linkedin")
+
     if not current_user:
+        base_form = {
+            "communications": ["video"],
+            "video_platform": DEFAULT_VIDEO_PLATFORM,
+            "goals": [],
+            "interest_tags": [],
+            "interests_custom": "",
+        }
+        if isinstance(linkedin_prefill, dict):
+            base_form["name"] = linkedin_prefill.get("name", "")
+            base_form["email"] = linkedin_prefill.get("email", "")
+            base_form["avatar_path"] = linkedin_prefill.get("picture", "")
         return templates.TemplateResponse(
             "register.html",
             {
                 "request": request,
                 "errors": [],
-                "form": {},
+                **_build_form_context(
+                    current_user=None,
+                    form=base_form,
+                    editing=False,
+                    linkedin_prefill=linkedin_prefill if isinstance(linkedin_prefill, dict) else None,
+                    linkedin_notice_key=linkedin_notice_key,
+                ),
             },
         )
 
-    try:
-        communications = json.loads(current_user.contact_channels or "[]")
-    except Exception:
-        communications = []
+    interest_values = _split_custom_tags(current_user.interests or "")
+    selected_interest_tags = [item for item in interest_values if item in INTEREST_OPTIONS]
+    custom_interest_tags = [item for item in interest_values if item not in INTEREST_OPTIONS]
 
     return templates.TemplateResponse(
         "register.html",
         {
             "request": request,
             "errors": [],
-            "editing": True,
-            "form": {
-                "name": current_user.name or "",
-                "username": current_user.username or "",
-                "email": current_user.email or "",
-                "city": current_user.city or "",
-                "profession": current_user.profession or "",
-                "interests": current_user.interests or "",
-                "about": current_user.about or "",
-                "linkedin_url": current_user.linkedin_url or "",
-                "avatar_path": current_user.avatar_path or "",
-                "communications": communications,
-                "whatsapp_contact": current_user.whatsapp_contact or "",
-                "telegram_contact": current_user.telegram_contact or "",
-                "video_platform": current_user.video_platform or "",
-            },
+            **_build_form_context(
+                current_user=current_user,
+                form={
+                    "name": current_user.name or "",
+                    "username": current_user.username or "",
+                    "email": current_user.email or "",
+                    "city": current_user.city or "",
+                    "profession": current_user.profession or "",
+                    "goals": _parse_json_list(current_user.goals),
+                    "interest_tags": selected_interest_tags,
+                    "interests_custom": ", ".join(custom_interest_tags),
+                    "interests": current_user.interests or "",
+                    "about": current_user.about or "",
+                    "linkedin_url": current_user.linkedin_url or "",
+                    "avatar_path": current_user.avatar_path or current_user.linkedin_avatar_url or "",
+                    "communications": ["video"],
+                    "video_platform": current_user.video_platform or DEFAULT_VIDEO_PLATFORM,
+                },
+                editing=True,
+                linkedin_notice_key=linkedin_notice_key,
+            ),
         },
     )
 
@@ -416,17 +667,17 @@ def cabinet_register_post(
     remove_profile_photo: Optional[str] = Form(default=None),
     password: str = Form(""),
     confirm_password: str = Form(""),
-    interests: str = Form(""),
+    goals: List[str] = Form(default=[]),
+    interest_tags: List[str] = Form(default=[]),
+    interests_custom: str = Form(""),
     about: str = Form(""),
-    communications: List[str] = Form(default=[]),
-    whatsapp_contact: str = Form(""),
-    telegram_contact: str = Form(""),
-    video_platform: str = Form(""),
+    video_platform: str = Form(DEFAULT_VIDEO_PLATFORM),
     consent_privacy: Optional[str] = Form(default=None),
 ):
     current_user = _get_current_user(request, db)
     editing = current_user is not None
     errors: List[str] = []
+    linkedin_prefill = request.session.get(LINKEDIN_PREFILL_SESSION_KEY)
 
     name_clean = name.strip()
     username_clean = _normalize_username(username)
@@ -434,15 +685,29 @@ def cabinet_register_post(
     password_input = password or ""
     confirm_password_input = confirm_password or ""
     remove_profile_photo_selected = bool(remove_profile_photo)
-    unique_communications = [
-        channel for channel in dict.fromkeys(communications) if channel in ALLOWED_COMMUNICATIONS
-    ]
+    selected_goals = _unique_selected(goals, ONBOARDING_GOAL_OPTIONS)
+    selected_interest_tags = _unique_selected(interest_tags, INTEREST_OPTIONS)
+    combined_interests = _compose_interests(selected_interest_tags, interests_custom)
+    unique_communications = ["video"]
     avatar_upload: Optional[Tuple[bytes, str]] = None
 
     try:
         avatar_upload = _prepare_avatar_upload(request, profile_photo)
     except ValueError as exc:
         errors.append(str(exc))
+
+    if isinstance(linkedin_prefill, dict) and not editing:
+        if not name_clean:
+            name_clean = (linkedin_prefill.get("name") or "").strip()
+        if not email_clean:
+            email_clean = (linkedin_prefill.get("email") or "").strip().lower()
+        if not username_clean:
+            seed = (
+                (linkedin_prefill.get("email") or "").split("@", 1)[0]
+                or linkedin_prefill.get("name")
+                or "member"
+            )
+            username_clean = _generate_unique_username(db, seed)
 
     if not name_clean:
         errors.append(_tr(request, "register.error.name_required"))
@@ -465,17 +730,11 @@ def cabinet_register_post(
         if existing_email and (not current_user or existing_email.id != current_user.id):
             errors.append(_tr(request, "register.error.email_taken"))
 
-    if not unique_communications:
-        errors.append(_tr(request, "register.error.communication_required"))
+    if not selected_goals:
+        errors.append(_tr(request, "register.error.goals_required"))
 
-    if "whatsapp" in unique_communications and not whatsapp_contact.strip():
-        errors.append(_tr(request, "register.error.whatsapp_required"))
-
-    if "telegram" in unique_communications and not telegram_contact.strip():
-        errors.append(_tr(request, "register.error.telegram_required"))
-
-    if "video" in unique_communications and not video_platform.strip():
-        errors.append(_tr(request, "register.error.video_required"))
+    if not combined_interests:
+        errors.append(_tr(request, "register.error.interests_required"))
 
     if not editing and not password_input:
         errors.append(_tr(request, "register.error.password_required"))
@@ -498,13 +757,18 @@ def cabinet_register_post(
         "city": city,
         "profession": profession,
         "linkedin_url": linkedin_url,
-        "avatar_path": current_user.avatar_path if current_user else "",
-        "interests": interests,
+        "avatar_path": (
+            (current_user.avatar_path or current_user.linkedin_avatar_url)
+            if current_user
+            else ((linkedin_prefill.get("picture") if isinstance(linkedin_prefill, dict) else "") or "")
+        ),
+        "goals": selected_goals,
+        "interest_tags": selected_interest_tags,
+        "interests_custom": interests_custom,
+        "interests": combined_interests,
         "about": about,
         "communications": unique_communications,
-        "whatsapp_contact": whatsapp_contact,
-        "telegram_contact": telegram_contact,
-        "video_platform": video_platform,
+        "video_platform": video_platform or DEFAULT_VIDEO_PLATFORM,
     }
 
     if errors:
@@ -513,8 +777,12 @@ def cabinet_register_post(
             {
                 "request": request,
                 "errors": errors,
-                "form": form_data,
-                "editing": editing,
+                **_build_form_context(
+                    current_user=current_user,
+                    form=form_data,
+                    editing=editing,
+                    linkedin_prefill=linkedin_prefill if isinstance(linkedin_prefill, dict) else None,
+                ),
             },
             status_code=400,
         )
@@ -529,13 +797,20 @@ def cabinet_register_post(
     user.city = city.strip() or None
     user.profession = profession.strip() or None
     user.linkedin_url = linkedin_url.strip() or None
-    user.interests = interests.strip() or None
+    user.goals = json.dumps(selected_goals, ensure_ascii=False)
+    user.interests = combined_interests or None
     user.about = about.strip() or None
-    user.whatsapp_contact = whatsapp_contact.strip() or None
-    user.telegram_contact = telegram_contact.strip() or None
-    user.video_platform = video_platform.strip() or None
-    user.prefer_in_person = "in_person" in unique_communications
+    user.whatsapp_contact = None
+    user.telegram_contact = None
+    user.video_platform = (video_platform or DEFAULT_VIDEO_PLATFORM).strip() or DEFAULT_VIDEO_PLATFORM
+    user.prefer_in_person = False
     user.contact_channels = json.dumps(unique_communications, ensure_ascii=False)
+
+    if isinstance(linkedin_prefill, dict):
+        user.linkedin_sub = linkedin_prefill.get("sub") or user.linkedin_sub
+        user.linkedin_avatar_url = linkedin_prefill.get("picture") or user.linkedin_avatar_url
+        if user.linkedin_sub:
+            user.auth_provider = "linkedin"
 
     db.flush()
 
@@ -579,32 +854,35 @@ def cabinet_profile_edit(
     if not user:
         return RedirectResponse(url="/cabinet/register", status_code=303)
 
-    try:
-        communications = json.loads(user.contact_channels or "[]")
-    except Exception:
-        communications = []
+    interest_values = _split_custom_tags(user.interests or "")
+    selected_interest_tags = [item for item in interest_values if item in INTEREST_OPTIONS]
+    custom_interest_tags = [item for item in interest_values if item not in INTEREST_OPTIONS]
 
     return templates.TemplateResponse(
         "register.html",
         {
             "request": request,
             "errors": [],
-            "editing": True,
-            "form": {
-                "name": user.name or "",
-                "username": user.username or "",
-                "email": user.email or "",
-                "city": user.city or "",
-                "profession": user.profession or "",
-                "interests": user.interests or "",
-                "about": user.about or "",
-                "linkedin_url": user.linkedin_url or "",
-                "avatar_path": user.avatar_path or "",
-                "communications": communications,
-                "whatsapp_contact": user.whatsapp_contact or "",
-                "telegram_contact": user.telegram_contact or "",
-                "video_platform": user.video_platform or "",
-            },
+            **_build_form_context(
+                current_user=user,
+                form={
+                    "name": user.name or "",
+                    "username": user.username or "",
+                    "email": user.email or "",
+                    "city": user.city or "",
+                    "profession": user.profession or "",
+                    "goals": _parse_json_list(user.goals),
+                    "interest_tags": selected_interest_tags,
+                    "interests_custom": ", ".join(custom_interest_tags),
+                    "interests": user.interests or "",
+                    "about": user.about or "",
+                    "linkedin_url": user.linkedin_url or "",
+                    "avatar_path": user.avatar_path or user.linkedin_avatar_url or "",
+                    "communications": ["video"],
+                    "video_platform": user.video_platform or DEFAULT_VIDEO_PLATFORM,
+                },
+                editing=True,
+            ),
         },
     )
 
@@ -737,6 +1015,9 @@ def cabinet_match_messages_json(
     if not match or (match.user1_id != user.id and match.user2_id != user.id):
         return JSONResponse(status_code=404, content={"error": "match not found"})
 
+    if _mark_messages_as_read(db, match, user):
+        db.commit()
+
     messages: List[Dict] = []
     for msg in (match.messages or []):
         messages.append(
@@ -746,6 +1027,7 @@ def cabinet_match_messages_json(
                 "is_self": msg.author_id == user.id,
                 "text": msg.text,
                 "created_at": msg.created_at.isoformat() if msg.created_at else None,
+                "read_at": msg.read_at.isoformat() if msg.read_at else None,
             }
         )
 
