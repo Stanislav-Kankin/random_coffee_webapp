@@ -197,7 +197,13 @@
                         <input type="hidden" name="name" value="{{ form.name or linkedin_prefill.name or '' }}">
                         <input type="hidden" name="email" value="{{ form.email or linkedin_prefill.email or '' }}">
                         <input type="hidden" name="username" value="{{ form.username or '' }}">
-                        <input type="hidden" name="linkedin_url" value="{{ form.linkedin_url or '' }}">
+                        <div class="rounded-[1.5rem] border border-slate-800/80 bg-slate-950/45 p-5">
+                            <label for="linkedin_url" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.linkedin") }}</label>
+                            <input id="linkedin_url" name="linkedin_url" value="{{ form.linkedin_url or '' }}" inputmode="url"
+                                placeholder="{{ t('register.field_linkedin_placeholder') }}"
+                                class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                            <p class="mt-2 text-xs leading-6 text-slate-500">{{ t("register.linkedin.link_hint") }}</p>
+                        </div>
                         {% endif %}
 
                         <div class="password-focus-shell mt-5 rounded-[1.8rem] border border-amber-300/30 p-5 md:p-6">
