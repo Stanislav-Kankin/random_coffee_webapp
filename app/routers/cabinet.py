@@ -263,6 +263,15 @@ def _build_form_context(
         "linkedin_notice_key": linkedin_notice_key,
         "has_password_auth": bool(current_user and current_user.password_hash),
         "show_linkedin_gate": show_linkedin_gate,
+        "linkedin_connected": bool(
+            (current_user and current_user.auth_provider == "linkedin")
+            or (linkedin_prefill and linkedin_prefill.get("sub"))
+        ),
+        "linkedin_profile_missing": bool(
+            current_user
+            and current_user.auth_provider == "linkedin"
+            and not (current_user.linkedin_url or "").strip()
+        ),
     }
 
 

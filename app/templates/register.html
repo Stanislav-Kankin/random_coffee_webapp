@@ -5,10 +5,10 @@
 {% set form = form|default({}) %}
 {% set total_steps = 3 %}
 {% set initial_step = 1 %}
-{% if not show_linkedin_gate and form.goals and form.goals|length > 0 %}
+{% if not editing and not show_linkedin_gate and form.goals and form.goals|length > 0 %}
     {% set initial_step = 2 %}
 {% endif %}
-{% if not show_linkedin_gate and ((form.interest_tags and form.interest_tags|length > 0) or form.interests_custom) %}
+{% if not editing and not show_linkedin_gate and ((form.interest_tags and form.interest_tags|length > 0) or form.interests_custom) %}
     {% set initial_step = 3 %}
 {% endif %}
 
@@ -191,6 +191,11 @@
                                 <input id="linkedin_url" name="linkedin_url" value="{{ form.linkedin_url or '' }}" inputmode="url"
                                     placeholder="{{ t('register.field_linkedin_placeholder') }}"
                                     class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                                {% if linkedin_profile_missing %}
+                                <p class="mt-2 text-xs leading-6 text-amber-200">
+                                    {{ t("register.linkedin.sync_missing") }}
+                                </p>
+                                {% endif %}
                             </div>
                         </div>
                         {% else %}
