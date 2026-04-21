@@ -52,11 +52,35 @@
                     {% endif %}
                 </div>
 
+                {% if p.linkedin_url %}
+                <div class="mt-3">
+                    <a href="{{ p.linkedin_url }}" target="_blank" rel="noreferrer"
+                        class="inline-flex items-center gap-2 rounded-2xl border border-sky-300/40 bg-sky-400/14 px-3.5 py-2 text-sm font-semibold text-sky-100 transition hover:border-sky-200/70 hover:bg-sky-400/20 hover:text-white">
+                        <span>{{ t("cabinet.match.linkedin_open") }}</span>
+                    </a>
+                </div>
+                {% endif %}
+
                 <p class="mt-2 text-sm text-slate-500">
                     {% if p.city %}{{ p.city }}{% endif %}
                     {% if p.city and p.profession %} &middot; {% endif %}
                     {% if p.profession %}{{ p.profession }}{% endif %}
                 </p>
+
+                {% if status != "accepted" and (m.partner_goal_tags or m.partner_interest_tags) %}
+                <div class="mt-4 flex flex-wrap gap-2">
+                    {% for goal in m.partner_goal_tags[:2] %}
+                    <span class="rounded-full border border-slate-700/80 bg-slate-950/50 px-3 py-1 text-xs font-medium text-slate-200">
+                        {{ t("register.goal." ~ goal) }}
+                    </span>
+                    {% endfor %}
+                    {% for tag in m.partner_interest_tags[:3] %}
+                    <span class="rounded-full border border-slate-700/80 bg-slate-950/50 px-3 py-1 text-xs font-medium text-slate-200">
+                        {{ tag.name }}
+                    </span>
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
         </div>
 
@@ -196,26 +220,11 @@
 
         {% else %}
         <div class="mt-6 space-y-3 text-sm leading-7 text-slate-300">
-            {% if p.linkedin_url %}
-            <div class="rounded-2xl border border-sky-400/25 bg-sky-400/10 p-4">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <p class="text-xs uppercase tracking-[0.22em] text-sky-200">{{ t("cabinet.match.linkedin") }}</p>
-                        <p class="mt-1 text-sm text-slate-300">{{ t("cabinet.match.linkedin_hint") }}</p>
-                    </div>
-                    <a href="{{ p.linkedin_url }}" target="_blank" rel="noreferrer"
-                        class="inline-flex items-center justify-center rounded-2xl border border-sky-300/40 bg-sky-400/15 px-4 py-2.5 text-sm font-semibold text-sky-100 transition hover:border-sky-200/70 hover:bg-sky-400/20 hover:text-white">
-                        {{ t("cabinet.match.linkedin_open") }}
-                    </a>
-                </div>
-            </div>
-            {% endif %}
-
             {% if status == "rejected" %}
             <p class="text-red-200">{{ t("cabinet.match.rejected.copy") }}</p>
             <p class="text-slate-500">{{ t("cabinet.match.rejected.next") }}</p>
 
-        {% else %}
+            {% else %}
         {% if user_accept and not other_accept %}
         <p class="text-amber-200">{{ t("cabinet.match.pending.waiting") }}</p>
         <p class="text-slate-500">{{ t("cabinet.match.pending.waiting_hint") }}</p>
@@ -226,25 +235,25 @@
         <p>{{ t("cabinet.match.pending.prompt") }}</p>
         {% endif %}
 
-        {% if not user_accept %}
-        <div class="flex flex-wrap gap-3 pt-1">
-            <form method="post" action="/cabinet/match/{{ m.id }}/accept" data-match-action-form data-match-id="{{ m.id }}">
-                <button type="submit"
-                    class="inline-flex items-center rounded-2xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
-                    {{ t("cabinet.match.accept") }}
-                </button>
+            {% if not user_accept %}
+            <div class="flex flex-wrap gap-3 pt-1">
+                <form method="post" action="/cabinet/match/{{ m.id }}/accept" data-match-action-form data-match-id="{{ m.id }}">
+                    <button type="submit"
+                        class="inline-flex items-center rounded-2xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+                        {{ t("cabinet.match.accept") }}
+                    </button>
             </form>
 
             <form method="post" action="/cabinet/match/{{ m.id }}/reject" data-match-action-form data-match-id="{{ m.id }}">
-                <button type="submit"
-                    class="inline-flex items-center rounded-2xl border border-slate-700 bg-slate-950/45 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-900">
-                    {{ t("cabinet.match.reject") }}
-                </button>
-            </form>
+                    <button type="submit"
+                        class="inline-flex items-center rounded-2xl border border-slate-700 bg-slate-950/45 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-900">
+                        {{ t("cabinet.match.reject") }}
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+            {% endif %}
         </div>
-        {% endif %}
-        {% endif %}
-    </div>
     {% endif %}
 
     <p class="mt-5 text-xs uppercase tracking-[0.18em] text-slate-500">

@@ -445,6 +445,8 @@ def _build_match_item(match: Match, user: User) -> Optional[Dict]:
         "created_at": match.created_at,
         "partner": partner,
         "partner_avatar": _build_avatar(partner),
+        "partner_goal_tags": _build_goal_tags(partner),
+        "partner_interest_tags": _build_interest_tags(partner),
         "channels": {
             "whatsapp": "whatsapp" in common_channels,
             "telegram": "telegram" in common_channels,
