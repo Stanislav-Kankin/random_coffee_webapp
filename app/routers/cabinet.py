@@ -103,44 +103,61 @@ def _redirect_to_cabinet() -> RedirectResponse:
     return response
 
 
-def _profile_completion_value(user: User) -> int:
-    checks = [
-        bool((user.linkedin_url or "").strip()),
-        bool((user.city or "").strip()),
-        bool((user.profession or "").strip()),
-        bool((user.about or "").strip()),
+def _profile_completion_state(user: User) -> List[Dict[str, Any]]:
+    return [
+        {
+            "key": "photo",
+            "done": bool((user.avatar_path or user.linkedin_avatar_url or "").strip()),
+        },
+        {
+            "key": "name",
+            "done": bool((user.name or "").strip()),
+        },
+        {
+            "key": "goals",
+            "done": len(_build_goal_tags(user)) > 0,
+        },
+        {
+            "key": "interests",
+            "done": len(_build_interest_tags(user)) > 0,
+        },
+        {
+            "key": "linkedin",
+            "done": bool((user.linkedin_url or "").strip()),
+        },
+        {
+            "key": "city",
+            "done": bool((user.city or "").strip()),
+        },
+        {
+            "key": "profession",
+            "done": bool((user.profession or "").strip()),
+        },
+        {
+            "key": "about",
+            "done": bool((user.about or "").strip()),
+        },
     ]
-    return int(round((sum(1 for item in checks if item) / len(checks)) * 100))
+
+
+def _profile_completion_value(user: User) -> int:
+    items = _profile_completion_state(user)
+    return int(round((sum(1 for item in items if item["done"]) / len(items)) * 100))
 
 
 def _build_profile_completion(request: Request, user: User) -> Dict[str, Any]:
     items = [
         {
-            "key": "linkedin",
-            "label": _tr(request, "cabinet.profile.progress.linkedin"),
-            "done": bool((user.linkedin_url or "").strip()),
-        },
-        {
-            "key": "city",
-            "label": _tr(request, "cabinet.profile.progress.city"),
-            "done": bool((user.city or "").strip()),
-        },
-        {
-            "key": "profession",
-            "label": _tr(request, "cabinet.profile.progress.profession"),
-            "done": bool((user.profession or "").strip()),
-        },
-        {
-            "key": "about",
-            "label": _tr(request, "cabinet.profile.progress.about"),
-            "done": bool((user.about or "").strip()),
-        },
+            **item,
+            "label": _tr(request, f"cabinet.profile.progress.{item['key']}"),
+        }
+        for item in _profile_completion_state(user)
     ]
     percent = int(round((sum(1 for item in items if item["done"]) / len(items)) * 100))
 
-    if percent < 50:
+    if percent < 40:
         tone = "red"
-    elif percent < 100:
+    elif percent < 75:
         tone = "amber"
     else:
         tone = "green"
@@ -300,6 +317,7 @@ def _build_form_context(
     editing: bool,
     linkedin_prefill: Optional[Dict[str, str]] = None,
     linkedin_notice_key: Optional[str] = None,
+    password_change_open: bool = False,
 ) -> Dict:
     selected_goals = set(form.get("goals") or [])
     selected_interest_tags = set(form.get("interest_tags") or [])
@@ -320,6 +338,7 @@ def _build_form_context(
         "linkedin_notice_key": linkedin_notice_key,
         "has_password_auth": bool(current_user and current_user.password_hash),
         "show_linkedin_gate": show_linkedin_gate,
+        "password_change_open": password_change_open,
         "linkedin_connected": bool(
             (current_user and current_user.auth_provider == "linkedin")
             or (linkedin_prefill and linkedin_prefill.get("sub"))
@@ -943,6 +962,7 @@ def cabinet_register_post(
                     form=form_data,
                     editing=editing,
                     linkedin_prefill=linkedin_prefill if isinstance(linkedin_prefill, dict) else None,
+                    password_change_open=editing and bool(password_input or confirm_password_input),
                 ),
             },
             status_code=400,

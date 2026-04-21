@@ -72,7 +72,7 @@
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-sm font-semibold">{{ t("cabinet.profile.progress") }} — {{ profile_completion.percent }}%</p>
-                    <p class="mt-2 text-sm leading-7">{{ t("cabinet.profile.progress.tip", items=profile_completion.missing_labels|join(", ")) }}</p>
+                    <p class="mt-2 text-sm leading-7">{{ t("cabinet.profile.progress.tip", items=profile_completion.missing_labels[:4]|join(", ")) }}</p>
                 </div>
                 <button type="button"
                     class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-slate-950/25 text-lg font-semibold text-current transition hover:bg-slate-950/40"
@@ -143,9 +143,31 @@
                             {% if profile_completion.percent == 100 %}
                             {{ t("cabinet.profile.progress.complete") }}
                             {% else %}
-                            {{ t("cabinet.profile.progress.tip", items=profile_completion.missing_labels|join(", ")) }}
+                            {{ t("cabinet.profile.progress.caption") }}
                             {% endif %}
                         </p>
+                        <div class="mt-4 grid gap-2 sm:grid-cols-2">
+                            {% for item in profile_completion["items"] %}
+                            {% if item.done %}
+                                {% set item_shell = "border-emerald-400/20 bg-emerald-400/10 text-emerald-100" %}
+                                {% set item_dot = "bg-emerald-300 text-slate-950" %}
+                                {% set item_mark = "✓" %}
+                            {% else %}
+                                {% set item_shell = "border-amber-300/20 bg-amber-300/8 text-slate-200" %}
+                                {% set item_dot = "bg-amber-300/25 text-amber-100" %}
+                                {% set item_mark = "•" %}
+                            {% endif %}
+                            <div class="flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-sm {{ item_shell }}">
+                                <span class="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold {{ item_dot }}">{{ item_mark }}</span>
+                                <span>{{ item.label }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% if profile_completion.missing_labels %}
+                        <p class="mt-4 text-sm leading-7 text-slate-300">
+                            {{ t("cabinet.profile.progress.tip", items=profile_completion.missing_labels[:4]|join(", ")) }}
+                        </p>
+                        {% endif %}
                     </div>
                     {% endif %}
 

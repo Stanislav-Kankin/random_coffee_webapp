@@ -11,6 +11,8 @@
 {% if not editing and not show_linkedin_gate and ((form.interest_tags and form.interest_tags|length > 0) or form.interests_custom) %}
     {% set initial_step = 3 %}
 {% endif %}
+{% set field_shell_default = "w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" %}
+{% set field_shell_missing = "w-full rounded-2xl border border-amber-300/55 bg-amber-300/8 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" %}
 
 <style>
     .wizard-chip input:checked + .wizard-chip-card {
@@ -131,10 +133,11 @@
 
                 <div class="mt-6 flex flex-wrap gap-3">
                     {% for step_title in [t("register.step1"), t("register.step2"), t("register.step3")] %}
-                    <div class="rounded-full border border-slate-800/80 bg-slate-950/45 px-4 py-2 text-sm font-medium text-slate-300"
-                        data-step-indicator data-step-number="{{ loop.index }}">
+                    <button type="button"
+                        class="rounded-full border border-slate-800/80 bg-slate-950/45 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500 hover:bg-slate-900"
+                        data-step-indicator data-step-number="{{ loop.index }}" data-step-jump="{{ loop.index }}">
                         {{ step_title }}
-                    </div>
+                    </button>
                     {% endfor %}
                 </div>
 
@@ -167,7 +170,7 @@
                                 <label for="name" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.name") }} *</label>
                                 <input id="name" name="name" value="{{ form.name or '' }}" required autocomplete="name"
                                     placeholder="{{ t('register.field_name_placeholder') }}"
-                                    class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                                    class="{{ field_shell_missing if not (form.name or '')|trim else field_shell_default }}" />
                             </div>
 
                             <div>
@@ -175,7 +178,7 @@
                                 <input id="username" name="username" value="{{ form.username or '' }}" required minlength="3" maxlength="32"
                                     pattern="^[a-z0-9][a-z0-9._-]{2,31}$" autocomplete="username"
                                     placeholder="{{ t('register.field_username_placeholder') }}"
-                                    class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                                    class="{{ field_shell_missing if not (form.username or '')|trim else field_shell_default }}" />
                                 <p class="mt-2 text-xs leading-6 text-slate-500">{{ t("register.username_hint") }}</p>
                             </div>
 
@@ -183,18 +186,48 @@
                                 <label for="email" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.email") }} *</label>
                                 <input id="email" type="email" name="email" value="{{ form.email or '' }}" required autocomplete="email"
                                     placeholder="{{ t('register.field_email_placeholder') }}"
-                                    class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                                    class="{{ field_shell_missing if not (form.email or '')|trim else field_shell_default }}" />
                             </div>
 
                             <div>
                                 <label for="linkedin_url" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.linkedin") }}</label>
                                 <input id="linkedin_url" name="linkedin_url" value="{{ form.linkedin_url or '' }}" inputmode="url"
                                     placeholder="{{ t('register.field_linkedin_placeholder') }}"
-                                    class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
-                                {% if linkedin_profile_missing %}
-                                <p class="mt-2 text-xs leading-6 text-amber-200">
-                                    {{ t("register.linkedin.sync_missing") }}
-                                </p>
+                                    class="{{ field_shell_missing if not (form.linkedin_url or '')|trim else field_shell_default }}" />
+                                {% if not (form.linkedin_url or '')|trim %}
+                                <p class="mt-2 text-xs leading-6 text-amber-200">{{ t("register.field.recommended") }}</p>
+                                {% elif linkedin_profile_missing %}
+                                <p class="mt-2 text-xs leading-6 text-amber-200">{{ t("register.linkedin.sync_missing") }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div>
+                                <label for="city" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.city") }}</label>
+                                <input id="city" name="city" value="{{ form.city or '' }}" autocomplete="address-level2"
+                                    placeholder="{{ t('register.field_city_placeholder') }}"
+                                    class="{{ field_shell_missing if not (form.city or '')|trim else field_shell_default }}" />
+                                {% if not (form.city or '')|trim %}
+                                <p class="mt-2 text-xs leading-6 text-amber-200">{{ t("register.field.recommended") }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div>
+                                <label for="profession" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.profession") }}</label>
+                                <input id="profession" name="profession" value="{{ form.profession or '' }}" autocomplete="organization-title"
+                                    placeholder="{{ t('register.field_profession_placeholder') }}"
+                                    class="{{ field_shell_missing if not (form.profession or '')|trim else field_shell_default }}" />
+                                {% if not (form.profession or '')|trim %}
+                                <p class="mt-2 text-xs leading-6 text-amber-200">{{ t("register.field.recommended") }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div class="md:col-span-2">
+                                <label for="about" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.about") }}</label>
+                                <textarea id="about" name="about" rows="4"
+                                    placeholder="{{ t('register.field_about_placeholder') }}"
+                                    class="{{ field_shell_missing if not (form.about or '')|trim else field_shell_default|replace('rounded-2xl', 'rounded-[1.4rem]') }}">{{ form.about or '' }}</textarea>
+                                {% if not (form.about or '')|trim %}
+                                <p class="mt-2 text-xs leading-6 text-amber-200">{{ t("register.field.recommended") }}</p>
                                 {% endif %}
                             </div>
                         </div>
@@ -205,6 +238,60 @@
                         <input type="hidden" name="linkedin_url" value="{{ form.linkedin_url or linkedin_prefill.profile_url or '' }}">
                         {% endif %}
 
+                        {% if editing %}
+                        <div class="mt-5 rounded-[1.8rem] border border-slate-800/80 bg-slate-950/45 p-5 md:p-6">
+                            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                                <div class="max-w-2xl">
+                                    <p class="text-xs uppercase tracking-[0.24em] text-slate-500">{{ t("register.password_change_title") }}</p>
+                                    <p class="mt-3 text-sm leading-7 text-slate-300">{{ t("register.password_change_body") }}</p>
+                                </div>
+                                <button type="button"
+                                    data-password-section-toggle
+                                    data-open-label="{{ t('register.password_change_open') }}"
+                                    data-close-label="{{ t('register.password_change_close') }}"
+                                    aria-expanded="{{ 'true' if password_change_open else 'false' }}"
+                                    class="inline-flex items-center justify-center rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-900">
+                                    {{ t("register.password_change_close") if password_change_open else t("register.password_change_open") }}
+                                </button>
+                            </div>
+
+                            <div class="{% if not password_change_open %}hidden {% endif %}mt-5" data-password-section-panel>
+                                <div class="grid gap-4 md:grid-cols-2">
+                                    <div>
+                                        <label for="password" class="mb-2 block text-sm font-medium text-slate-100">{{ t("register.field.password") }}</label>
+                                        <input id="password" type="password" name="password" data-password-input minlength="8"
+                                            autocomplete="new-password" placeholder="{{ t('register.field_password_placeholder') }}"
+                                            class="w-full rounded-2xl border border-amber-200/20 bg-slate-950/70 px-4 py-3 text-slate-50 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                                        <p class="mt-2 text-xs leading-6 text-slate-400">
+                                            {{ t("register.password_rules") }}
+                                            <span class="block">{{ t("register.password_edit_hint") }}</span>
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <label for="confirm_password" class="mb-2 block text-sm font-medium text-slate-100">{{ t("register.field.confirm_password") }}</label>
+                                        <input id="confirm_password" type="password" name="confirm_password" data-password-input
+                                            autocomplete="new-password" placeholder="{{ t('register.field_confirm_password_placeholder') }}"
+                                            class="w-full rounded-2xl border border-amber-200/20 bg-slate-950/70 px-4 py-3 text-slate-50 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                                    </div>
+
+                                    <div class="md:col-span-2">
+                                        <button type="button"
+                                            data-password-toggle
+                                            data-show-label="{{ t('register.password_toggle.show') }}"
+                                            data-hide-label="{{ t('register.password_toggle.hide') }}"
+                                            aria-pressed="false"
+                                            class="inline-flex items-center rounded-2xl border border-slate-700 bg-slate-950/45 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-900">
+                                            {{ t("register.password_toggle.show") }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-5 rounded-[1.4rem] border border-slate-800/80 bg-slate-950/45 px-4 py-4 text-sm leading-7 text-slate-400">
+                            {{ t("register.privacy.edit_note") }}
+                        </div>
+                        {% else %}
                         <div class="password-focus-shell mt-5 rounded-[1.8rem] border border-amber-300/30 p-5 md:p-6">
                             <div class="flex flex-col gap-3 border-b border-amber-200/10 pb-5">
                                 <p class="text-xs uppercase tracking-[0.24em] text-amber-200">{{ t("register.account_required") }}</p>
@@ -265,6 +352,7 @@
                                 </div>
                             </div>
                         </div>
+                        {% endif %}
                     </div>
                 </div>
 
@@ -272,6 +360,11 @@
                     <div class="border-b border-slate-800/80 pb-5">
                         <h2 class="text-xl font-semibold text-slate-50">{{ t("register.section.goals") }}</h2>
                         <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-300">{{ t("register.goals_intro") }}</p>
+                        {% if not goal_options|selectattr("selected")|list %}
+                        <p class="mt-3 inline-flex rounded-full border border-amber-300/35 bg-amber-300/10 px-3 py-1.5 text-xs font-medium text-amber-100">
+                            {{ t("register.field.recommended") }}
+                        </p>
+                        {% endif %}
                     </div>
 
                     <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -296,6 +389,11 @@
                     <div class="border-b border-slate-800/80 pb-5">
                         <h2 class="text-xl font-semibold text-slate-50">{{ t("register.section.interests") }}</h2>
                         <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-300">{{ t("register.interests_intro") }}</p>
+                        {% if not interest_options|selectattr("selected")|list and not (form.interests_custom or '')|trim %}
+                        <p class="mt-3 inline-flex rounded-full border border-amber-300/35 bg-amber-300/10 px-3 py-1.5 text-xs font-medium text-amber-100">
+                            {{ t("register.field.recommended") }}
+                        </p>
+                        {% endif %}
                     </div>
 
                     <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -321,27 +419,6 @@
                         </div>
 
                         {% if editing %}
-                        <div>
-                            <label for="city" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.city") }}</label>
-                            <input id="city" name="city" value="{{ form.city or '' }}" autocomplete="address-level2"
-                                placeholder="{{ t('register.field_city_placeholder') }}"
-                                class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
-                        </div>
-
-                        <div>
-                            <label for="profession" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.profession") }}</label>
-                            <input id="profession" name="profession" value="{{ form.profession or '' }}" autocomplete="organization-title"
-                                placeholder="{{ t('register.field_profession_placeholder') }}"
-                                class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
-                        </div>
-
-                        <div class="md:col-span-2">
-                            <label for="about" class="mb-2 block text-sm font-medium text-slate-200">{{ t("register.field.about") }}</label>
-                            <textarea id="about" name="about" rows="4"
-                                placeholder="{{ t('register.field_about_placeholder') }}"
-                                class="w-full rounded-[1.4rem] border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none">{{ form.about or '' }}</textarea>
-                        </div>
-
                         <div class="md:col-span-2">
                             <div class="profile-photo-shell rounded-[1.7rem] border border-slate-800/80 p-5">
                                 <p class="text-sm font-medium text-slate-200">{{ t("register.field.photo") }}</p>
@@ -432,9 +509,22 @@
         const form = document.querySelector("[data-onboarding-form]");
         const toggleButton = document.querySelector("[data-password-toggle]");
         const passwordInputs = document.querySelectorAll("[data-password-input]");
+        const passwordSectionToggle = document.querySelector("[data-password-section-toggle]");
+        const passwordSectionPanel = document.querySelector("[data-password-section-panel]");
         const photoInput = document.getElementById("profile_photo");
         const photoPreview = document.getElementById("profile-photo-preview");
         const photoFallback = document.getElementById("profile-photo-fallback");
+
+        if (passwordSectionToggle && passwordSectionPanel) {
+            passwordSectionToggle.addEventListener("click", function () {
+                const isHidden = passwordSectionPanel.classList.contains("hidden");
+                passwordSectionPanel.classList.toggle("hidden", !isHidden);
+                passwordSectionToggle.textContent = isHidden
+                    ? passwordSectionToggle.dataset.closeLabel
+                    : passwordSectionToggle.dataset.openLabel;
+                passwordSectionToggle.setAttribute("aria-expanded", isHidden ? "true" : "false");
+            });
+        }
 
         if (toggleButton && passwordInputs.length > 0) {
             toggleButton.addEventListener("click", function () {
@@ -562,6 +652,7 @@
                 indicator.classList.toggle("text-amber-100", stepNumber <= currentStep);
                 indicator.classList.toggle("border-slate-800/80", stepNumber > currentStep);
                 indicator.classList.toggle("text-slate-300", stepNumber > currentStep);
+                indicator.setAttribute("aria-current", stepNumber === currentStep ? "step" : "false");
             });
 
             if (progress) {
@@ -585,28 +676,39 @@
             }
         }
 
+        function goToStep(targetStep) {
+            if (targetStep === currentStep || targetStep < 1 || targetStep > totalSteps) {
+                return;
+            }
+            if (targetStep > currentStep && !validateStep(currentStep)) {
+                return;
+            }
+            currentStep = targetStep;
+            renderStep();
+            focusFirstField(currentStep);
+        }
+
         if (backButton) {
             backButton.addEventListener("click", function () {
                 if (currentStep > 1) {
-                    currentStep -= 1;
-                    renderStep();
-                    focusFirstField(currentStep);
+                    goToStep(currentStep - 1);
                 }
             });
         }
 
         if (nextButton) {
             nextButton.addEventListener("click", function () {
-                if (!validateStep(currentStep)) {
-                    return;
-                }
                 if (currentStep < totalSteps) {
-                    currentStep += 1;
-                    renderStep();
-                    focusFirstField(currentStep);
+                    goToStep(currentStep + 1);
                 }
             });
         }
+
+        indicators.forEach(function (indicator) {
+            indicator.addEventListener("click", function () {
+                goToStep(Number(indicator.dataset.stepJump || indicator.dataset.stepNumber));
+            });
+        });
 
         form.addEventListener("submit", function (event) {
             if (!validateStep(currentStep)) {
@@ -626,12 +728,7 @@
 
             if (currentStep < totalSteps) {
                 event.preventDefault();
-                if (!validateStep(currentStep)) {
-                    return;
-                }
-                currentStep += 1;
-                renderStep();
-                focusFirstField(currentStep);
+                goToStep(currentStep + 1);
             }
         });
 
