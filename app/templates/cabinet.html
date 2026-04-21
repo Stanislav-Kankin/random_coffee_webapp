@@ -177,203 +177,7 @@
 
             <div class="space-y-5">
                 {% for m in matches %}
-                {% set p = m.partner %}
-                {% set av = m.partner_avatar %}
-                {% set status = m.status %}
-                {% set user_accept = m.user_accepted %}
-                {% set other_accept = m.other_accepted %}
-
-                {% if status == "accepted" %}
-                {% set status_class = "border-emerald-400/40 bg-emerald-400/10 text-emerald-200" %}
-                {% set status_text = t("cabinet.match.status.accepted") %}
-                {% elif status == "rejected" %}
-                {% set status_class = "border-red-400/40 bg-red-400/10 text-red-200" %}
-                {% set status_text = t("cabinet.match.status.rejected") %}
-                {% else %}
-                {% set status_class = "border-amber-300/40 bg-amber-300/10 text-amber-200" %}
-                {% set status_text = t("cabinet.match.status.pending") %}
-                {% endif %}
-
-                <article class="panel rounded-[2rem] p-6" data-aos="fade-up"
-                    data-match-state="{% if status == 'pending' and user_accept and not other_accept %}waiting-self-accepted{% endif %}">
-                    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-                        <div class="flex items-start gap-4">
-                            {% if av.image_url %}
-                            <img
-                                src="{{ av.image_url }}"
-                                alt="{{ p.name or t('cabinet.chat.partner') }}"
-                                class="h-14 w-14 rounded-[1.25rem] border border-slate-700/70 object-cover shadow-lg">
-                            {% else %}
-                            <div class="flex h-14 w-14 items-center justify-center rounded-[1.25rem] shadow-lg" style="background-color: {{ av.color }}">
-                                <span class="text-lg font-bold text-slate-950">{{ av.initials }}</span>
-                            </div>
-                            {% endif %}
-
-                            <div>
-                                <div class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold {{ status_class }}">
-                                    {{ status_text }}
-                                </div>
-
-                                <h3 class="mt-4 text-xl font-semibold text-slate-50">
-                                    {{ p.name or t("cabinet.chat.partner") }}
-                                </h3>
-
-                                {% if p.username %}
-                                <p class="mt-1 text-sm text-slate-400">@{{ p.username }}</p>
-                                {% endif %}
-
-                                <p class="mt-2 text-sm text-slate-500">
-                                    {% if p.city %}{{ p.city }}{% endif %}
-                                    {% if p.city and p.profession %} &middot; {% endif %}
-                                    {% if p.profession %}{{ p.profession }}{% endif %}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm">
-                            <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.match.score") }}</p>
-                            <p class="mt-2 text-xl font-semibold text-slate-50">{{ m.score }}</p>
-                        </div>
-                    </div>
-
-                    {% if status == "accepted" %}
-                    <div class="mt-6 rounded-[1.6rem] border border-emerald-400/35 bg-emerald-400/8 p-5">
-                        <p class="text-sm font-semibold text-emerald-200">{{ t("cabinet.match.contacts_ready") }}</p>
-
-                        <div class="mt-4 grid gap-3 md:grid-cols-2">
-                            {% if m.channels.email and p.email %}
-                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
-                                <span class="text-slate-400">{{ t("cabinet.match.email") }}:</span>
-                                <span class="ml-2 font-semibold">{{ p.email }}</span>
-                            </div>
-                            {% endif %}
-
-                            {% if m.channels.whatsapp and p.whatsapp_contact %}
-                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
-                                <span class="text-slate-400">{{ t("cabinet.match.whatsapp") }}:</span>
-                                <button type="button"
-                                    class="ml-2 rounded-full border border-emerald-400/60 px-3 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
-                                    data-reveal-btn data-target-id="wa-{{ m.id }}">
-                                    {{ t("cabinet.match.reveal") }}
-                                </button>
-                                <span id="wa-{{ m.id }}" class="ml-2 hidden font-semibold">{{ p.whatsapp_contact }}</span>
-                            </div>
-                            {% endif %}
-
-                            {% if m.channels.telegram and p.telegram_contact %}
-                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
-                                <span class="text-slate-400">{{ t("cabinet.match.telegram") }}:</span>
-                                <button type="button"
-                                    class="ml-2 rounded-full border border-sky-400/60 px-3 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-400/10"
-                                    data-reveal-btn data-target-id="tg-{{ m.id }}">
-                                    {{ t("cabinet.match.reveal") }}
-                                </button>
-                                <span id="tg-{{ m.id }}" class="ml-2 hidden font-semibold">{{ p.telegram_contact }}</span>
-                            </div>
-                            {% endif %}
-
-                            {% if m.channels.video and p.video_platform %}
-                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
-                                <span class="text-slate-400">{{ t("cabinet.match.video") }}:</span>
-                                <button type="button"
-                                    class="ml-2 rounded-full border border-amber-300/60 px-3 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-300/10"
-                                    data-reveal-btn data-target-id="vd-{{ m.id }}">
-                                    {{ t("cabinet.match.reveal") }}
-                                </button>
-                                <span id="vd-{{ m.id }}" class="ml-2 hidden font-semibold">{{ p.video_platform }}</span>
-                            </div>
-                            {% endif %}
-
-                            {% if m.channels.in_person %}
-                            <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm text-slate-200">
-                                {{ t("cabinet.match.in_person") }}
-                            </div>
-                            {% endif %}
-                        </div>
-
-                        <p class="mt-4 text-sm text-slate-400">{{ t("cabinet.match.contacts_hint") }}</p>
-                    </div>
-
-                    <div class="mt-5 rounded-[1.6rem] border border-slate-800/80 bg-slate-950/45 p-5">
-                        <div class="flex items-center justify-between gap-4">
-                            <div>
-                                <h4 class="text-base font-semibold text-slate-50">{{ t("cabinet.chat.title") }}</h4>
-                                <p class="mt-1 text-xs text-slate-500">{{ t("cabinet.chat.caption") }}</p>
-                            </div>
-                        </div>
-
-                        <div class="mt-4 max-h-44 space-y-2 overflow-y-auto pr-1" id="chat-{{ m.id }}" data-chat-match-id="{{ m.id }}">
-                            {% if m.messages and m.messages|length > 0 %}
-                            {% for msg in m.messages %}
-                            <div class="flex {% if msg.is_self %}justify-end{% else %}justify-start{% endif %}">
-                                <div class="max-w-[85%] rounded-3xl px-3 py-2 text-sm {% if msg.is_self %}rounded-br-lg bg-emerald-400 text-slate-950{% else %}rounded-bl-lg bg-slate-800 text-slate-100{% endif %}">
-                                    <p class="whitespace-pre-wrap break-words">{{ msg.text }}</p>
-                                    <p class="mt-2 text-[11px] opacity-70">
-                                        {% if msg.is_self %}{{ t("cabinet.chat.you") }}{% else %}{{ t("cabinet.chat.partner") }}{% endif %}
-                                    </p>
-                                </div>
-                            </div>
-                            {% endfor %}
-                            {% else %}
-                            <p class="text-sm text-slate-500">{{ t("cabinet.chat.empty") }}</p>
-                            {% endif %}
-                        </div>
-
-                        <form method="post" action="/cabinet/match/{{ m.id }}/message" class="mt-4 flex flex-col gap-3 sm:flex-row">
-                            <input name="message_text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
-                                placeholder="{{ t('cabinet.chat.placeholder') }}"
-                                class="flex-1 rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
-
-                            <button type="submit"
-                                class="inline-flex items-center justify-center rounded-2xl bg-amber-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-200">
-                                {{ t("cabinet.chat.send") }}
-                            </button>
-                        </form>
-                    </div>
-
-                    {% else %}
-                    <div class="mt-6 space-y-3 text-sm leading-7 text-slate-300">
-                        {% if status == "rejected" %}
-                        <p class="text-red-200">{{ t("cabinet.match.rejected.copy") }}</p>
-                        <p class="text-slate-500">{{ t("cabinet.match.rejected.next") }}</p>
-
-                        {% else %}
-                        {% if user_accept and not other_accept %}
-                        <p class="text-amber-200">{{ t("cabinet.match.pending.waiting") }}</p>
-                        <p class="text-slate-500">{{ t("cabinet.match.pending.waiting_hint") }}</p>
-                        {% elif other_accept and not user_accept %}
-                        <p>{{ t("cabinet.match.pending.partner_ready") }}</p>
-                        <p class="text-amber-200">{{ t("cabinet.match.pending.decide") }}</p>
-                        {% else %}
-                        <p>{{ t("cabinet.match.pending.prompt") }}</p>
-                        {% endif %}
-
-                        {% if not user_accept %}
-                        <div class="flex flex-wrap gap-3 pt-1">
-                            <form method="post" action="/cabinet/match/{{ m.id }}/accept">
-                                <button type="submit"
-                                    class="inline-flex items-center rounded-2xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
-                                    {{ t("cabinet.match.accept") }}
-                                </button>
-                            </form>
-
-                            <form method="post" action="/cabinet/match/{{ m.id }}/reject">
-                                <button type="submit"
-                                    class="inline-flex items-center rounded-2xl border border-slate-700 bg-slate-950/45 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-900">
-                                    {{ t("cabinet.match.reject") }}
-                                </button>
-                            </form>
-                        </div>
-                        {% endif %}
-                        {% endif %}
-                    </div>
-                    {% endif %}
-
-                    <p class="mt-5 text-xs uppercase tracking-[0.18em] text-slate-500">
-                        {{ t("cabinet.match.created") }}:
-                        {{ m.created_at.strftime("%Y-%m-%d %H:%M") if m.created_at else "-" }}
-                    </p>
-                </article>
+                {% include "partials/match_card.html" %}
                 {% endfor %}
             </div>
             {% endif %}
@@ -389,28 +193,11 @@
             you: {{ t("cabinet.chat.you")|tojson }},
             partner: {{ t("cabinet.chat.partner")|tojson }},
         };
-
-        const waitingCards = document.querySelectorAll('[data-match-state="waiting-self-accepted"]');
-        if (waitingCards.length > 0) {
-            setInterval(function () {
-                window.location.reload();
-            }, 5000);
-        }
-
-        document.querySelectorAll("[data-reveal-btn]").forEach(function (button) {
-            button.addEventListener("click", function () {
-                const targetId = button.getAttribute("data-target-id");
-                if (!targetId) return;
-
-                const target = document.getElementById(targetId);
-                if (!target) return;
-
-                target.classList.remove("hidden");
-                button.remove();
-            });
-        });
+        const pendingRefreshMs = 5000;
+        const chatRefreshMs = 3000;
 
         function renderMessages(container, messages) {
+            const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 48;
             container.innerHTML = "";
 
             if (!messages || messages.length === 0) {
@@ -446,27 +233,237 @@
                 container.appendChild(wrapper);
             });
 
-            container.scrollTop = container.scrollHeight;
+            if (nearBottom) {
+                container.scrollTop = container.scrollHeight;
+            }
         }
 
-        document.querySelectorAll("[data-chat-match-id]").forEach(function (block) {
-            const matchId = block.getAttribute("data-chat-match-id");
-            if (!matchId) return;
+        function getMessageSignature(messages) {
+            return JSON.stringify(
+                (messages || []).map(function (msg) {
+                    return [msg.id, msg.text, msg.read_at, msg.created_at];
+                })
+            );
+        }
 
-            setInterval(function () {
-                fetch("/cabinet/match/" + matchId + "/messages")
-                    .then(function (response) {
-                        if (!response.ok) return null;
-                        return response.json();
-                    })
-                    .then(function (data) {
-                        if (!data || !data.messages) return;
-                        renderMessages(block, data.messages);
-                    })
-                    .catch(function () {
-                    });
-            }, 3000);
+        async function fetchJson(url, options) {
+            const response = await fetch(url, options);
+            if (!response.ok) {
+                throw new Error("Request failed");
+            }
+            return response.json();
+        }
+
+        async function refreshMatchCard(matchId) {
+            const currentCard = document.querySelector('[data-match-id="' + matchId + '"]');
+            if (!currentCard) {
+                return;
+            }
+
+            try {
+                const data = await fetchJson("/cabinet/match/" + matchId + "/card", {
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                });
+
+                if (!data || !data.html) {
+                    return;
+                }
+
+                const nextHtml = data.html.trim();
+                const currentHtml = currentCard.outerHTML.trim();
+                if (nextHtml === currentHtml) {
+                    return;
+                }
+
+                const wrapper = document.createElement("div");
+                wrapper.innerHTML = nextHtml;
+                const nextCard = wrapper.firstElementChild;
+                if (!nextCard) {
+                    return;
+                }
+
+                currentCard.replaceWith(nextCard);
+            } catch (error) {
+            }
+        }
+
+        async function refreshWaitingCards() {
+            const waitingCards = document.querySelectorAll('[data-match-state="waiting-self-accepted"][data-match-id]');
+            for (const card of waitingCards) {
+                const matchId = card.getAttribute("data-match-id");
+                if (!matchId) {
+                    continue;
+                }
+                await refreshMatchCard(matchId);
+            }
+        }
+
+        async function refreshChat(matchId, forceScroll) {
+            const block = document.querySelector('[data-chat-match-id="' + matchId + '"]');
+            if (!block) {
+                return;
+            }
+
+            try {
+                const data = await fetchJson("/cabinet/match/" + matchId + "/messages", {
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                });
+
+                if (!data || !data.messages) {
+                    return;
+                }
+
+                const nextSignature = getMessageSignature(data.messages);
+                const currentSignature = block.dataset.messagesSignature || "";
+                if (!forceScroll && currentSignature === nextSignature) {
+                    return;
+                }
+
+                block.dataset.messagesSignature = nextSignature;
+                if (forceScroll) {
+                    block.scrollTop = block.scrollHeight;
+                }
+                renderMessages(block, data.messages);
+            } catch (error) {
+            }
+        }
+
+        function primeChatSignatures() {
+            document.querySelectorAll("[data-chat-match-id]").forEach(function (block) {
+                const snapshot = [];
+                block.querySelectorAll("[data-message-id]").forEach(function (node) {
+                    snapshot.push([
+                        node.dataset.messageId,
+                        node.dataset.messageText || "",
+                        node.dataset.messageReadAt || "",
+                        node.dataset.messageCreatedAt || "",
+                    ]);
+                });
+                block.dataset.messagesSignature = JSON.stringify(snapshot);
+            });
+        }
+
+        async function refreshAllChats() {
+            const chatBlocks = document.querySelectorAll("[data-chat-match-id]");
+            for (const block of chatBlocks) {
+                const matchId = block.getAttribute("data-chat-match-id");
+                if (!matchId) {
+                    continue;
+                }
+                await refreshChat(matchId, false);
+            }
+        }
+
+        document.addEventListener("click", function (event) {
+            const button = event.target.closest("[data-reveal-btn]");
+            if (!button) {
+                return;
+            }
+
+            const targetId = button.getAttribute("data-target-id");
+            if (!targetId) {
+                return;
+            }
+
+            const target = document.getElementById(targetId);
+            if (!target) {
+                return;
+            }
+
+            target.classList.remove("hidden");
+            button.remove();
         });
+
+        document.addEventListener("submit", async function (event) {
+            const actionForm = event.target.closest("[data-match-action-form]");
+            if (actionForm) {
+                event.preventDefault();
+
+                const matchId = actionForm.getAttribute("data-match-id");
+                if (!matchId) {
+                    return;
+                }
+
+                const submitter = actionForm.querySelector("button[type='submit']");
+                if (submitter) {
+                    submitter.disabled = true;
+                    submitter.classList.add("opacity-70");
+                }
+
+                try {
+                    await fetchJson(actionForm.action, {
+                        method: "POST",
+                        body: new FormData(actionForm),
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest",
+                        },
+                    });
+                    await refreshMatchCard(matchId);
+                } catch (error) {
+                    window.location.href = "/cabinet";
+                } finally {
+                    if (submitter) {
+                        submitter.disabled = false;
+                        submitter.classList.remove("opacity-70");
+                    }
+                }
+                return;
+            }
+
+            const chatForm = event.target.closest("[data-chat-form]");
+            if (!chatForm) {
+                return;
+            }
+
+            event.preventDefault();
+            const matchId = chatForm.getAttribute("data-match-id");
+            if (!matchId) {
+                return;
+            }
+
+            const input = chatForm.querySelector("input[name='message_text']");
+            const submitter = chatForm.querySelector("button[type='submit']");
+            if (!input) {
+                return;
+            }
+
+            const messageText = input.value.trim();
+            if (!messageText) {
+                return;
+            }
+
+            if (submitter) {
+                submitter.disabled = true;
+                submitter.classList.add("opacity-70");
+            }
+
+            try {
+                await fetchJson(chatForm.action, {
+                    method: "POST",
+                    body: new FormData(chatForm),
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                });
+                chatForm.reset();
+                await refreshChat(matchId, true);
+            } catch (error) {
+                window.location.href = "/cabinet";
+            } finally {
+                if (submitter) {
+                    submitter.disabled = false;
+                    submitter.classList.remove("opacity-70");
+                }
+            }
+        });
+
+        primeChatSignatures();
+        setInterval(refreshWaitingCards, pendingRefreshMs);
+        setInterval(refreshAllChats, chatRefreshMs);
     });
 </script>
 {% endblock %}

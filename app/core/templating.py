@@ -23,3 +23,12 @@ templates = Jinja2Templates(
     directory="app/templates",
     context_processors=[_build_template_context],
 )
+
+
+def render_fragment(request: Request, template_name: str, **context) -> str:
+    final_context = {
+        "request": request,
+        **_build_template_context(request),
+        **context,
+    }
+    return templates.env.get_template(template_name).render(final_context)

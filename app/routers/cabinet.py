@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.i18n import get_language_from_request, translate
 from app.core.db import get_db
-from app.core.templating import templates
+from app.core.templating import render_fragment, templates
 from app.models import Match, MatchMessage, User
 from app.utils.linkedin_oauth import (
     build_authorization_url,
@@ -388,6 +388,10 @@ def _parse_channels(raw: str) -> set[str]:
     return set()
 
 
+def _is_ajax(request: Request) -> bool:
+    return request.headers.get("x-requested-with", "").lower() == "xmlhttprequest"
+
+
 def _build_messages_list(match: Match, user: User) -> List[Dict]:
     return [
         {
@@ -415,6 +419,43 @@ def _mark_messages_as_read(db: Session, match: Match, viewer: User) -> bool:
     return changed
 
 
+def _build_match_item(match: Match, user: User) -> Optional[Dict]:
+    user_channels = _parse_channels(user.contact_channels or "[]")
+    if match.user1_id == user.id:
+        partner = match.user2
+        user_accepted = match.user1_accepted
+        other_accepted = match.user2_accepted
+    else:
+        partner = match.user1
+        user_accepted = match.user2_accepted
+        other_accepted = match.user1_accepted
+
+    if not partner:
+        return None
+
+    partner_channels = _parse_channels(partner.contact_channels or "[]")
+    common_channels = user_channels & partner_channels
+
+    return {
+        "id": match.id,
+        "status": match.status,
+        "user_accepted": user_accepted,
+        "other_accepted": other_accepted,
+        "score": match.match_score,
+        "created_at": match.created_at,
+        "partner": partner,
+        "partner_avatar": _build_avatar(partner),
+        "channels": {
+            "whatsapp": "whatsapp" in common_channels,
+            "telegram": "telegram" in common_channels,
+            "email": "email" in common_channels,
+            "video": "video" in common_channels,
+            "in_person": "in_person" in common_channels,
+        },
+        "messages": _build_messages_list(match, user),
+    }
+
+
 def _build_match_items(db: Session, user: User) -> List[Dict]:
     query = (
         db.query(Match)
@@ -423,46 +464,19 @@ def _build_match_items(db: Session, user: User) -> List[Dict]:
     )
 
     items: List[Dict] = []
-    user_channels = _parse_channels(user.contact_channels or "[]")
-
     for match in query.all():
-        if match.user1_id == user.id:
-            partner = match.user2
-            user_accepted = match.user1_accepted
-            other_accepted = match.user2_accepted
-        else:
-            partner = match.user1
-            user_accepted = match.user2_accepted
-            other_accepted = match.user1_accepted
-
-        if not partner:
-            continue
-
-        partner_channels = _parse_channels(partner.contact_channels or "[]")
-        common_channels = user_channels & partner_channels
-
-        items.append(
-            {
-                "id": match.id,
-                "status": match.status,
-                "user_accepted": user_accepted,
-                "other_accepted": other_accepted,
-                "score": match.match_score,
-                "created_at": match.created_at,
-                "partner": partner,
-                "partner_avatar": _build_avatar(partner),
-                "channels": {
-                    "whatsapp": "whatsapp" in common_channels,
-                    "telegram": "telegram" in common_channels,
-                    "email": "email" in common_channels,
-                    "video": "video" in common_channels,
-                    "in_person": "in_person" in common_channels,
-                },
-                "messages": _build_messages_list(match, user),
-            }
-        )
-
+        item = _build_match_item(match, user)
+        if item:
+            items.append(item)
     return items
+
+
+def _render_match_card(request: Request, match_item: Dict) -> str:
+    return render_fragment(
+        request,
+        "partials/match_card.html",
+        m=match_item,
+    )
 
 
 def _login_error(request: Request, message: str, identifier: str = ""):
@@ -962,6 +976,8 @@ def cabinet_match_accept(
         match.status = "pending"
 
     db.commit()
+    if _is_ajax(request):
+        return JSONResponse({"ok": True, "match_id": match.id, "status": match.status})
     return _redirect_to_cabinet()
 
 
@@ -992,6 +1008,8 @@ def cabinet_match_reject(
         match.user2_accepted = False
 
     db.commit()
+    if _is_ajax(request):
+        return JSONResponse({"ok": True, "match_id": match.id, "status": match.status})
     return _redirect_to_cabinet()
 
 
@@ -1034,7 +1052,33 @@ def cabinet_match_message(
         )
     )
     db.commit()
+    if _is_ajax(request):
+        return JSONResponse({"ok": True, "match_id": match.id})
     return _redirect_to_cabinet()
+
+
+@router.get("/match/{match_id}/card")
+def cabinet_match_card_html(
+    request: Request,
+    match_id: int,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return JSONResponse(status_code=401, content={"error": "auth required"})
+
+    match = db.get(Match, match_id)
+    if not match or (match.user1_id != user.id and match.user2_id != user.id):
+        return JSONResponse(status_code=404, content={"error": "match not found"})
+
+    if _mark_messages_as_read(db, match, user):
+        db.commit()
+
+    item = _build_match_item(match, user)
+    if not item:
+        return JSONResponse(status_code=404, content={"error": "match not found"})
+
+    return {"html": _render_match_card(request, item), "status": item["status"]}
 
 
 @router.get("/match/{match_id}/messages")
