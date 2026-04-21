@@ -192,12 +192,94 @@
             empty: {{ t("cabinet.chat.empty")|tojson }},
             you: {{ t("cabinet.chat.you")|tojson }},
             partner: {{ t("cabinet.chat.partner")|tojson }},
+            sent: {{ t("cabinet.chat.sent")|tojson }},
+            seen: {{ t("cabinet.chat.seen")|tojson }},
         };
         const pendingRefreshMs = 5000;
         const chatRefreshMs = 3000;
 
-        function renderMessages(container, messages) {
-            const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 48;
+        function formatMessageTime(value) {
+            if (!value) {
+                return "";
+            }
+
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) {
+                return "";
+            }
+
+            return date.toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+            });
+        }
+
+        function getLatestSelfMessageId(messages) {
+            for (let index = messages.length - 1; index >= 0; index -= 1) {
+                if (messages[index] && messages[index].is_self) {
+                    return String(messages[index].id);
+                }
+            }
+            return "";
+        }
+
+        function getLatestIncomingMessageId(messages) {
+            for (let index = messages.length - 1; index >= 0; index -= 1) {
+                if (messages[index] && !messages[index].is_self) {
+                    return String(messages[index].id);
+                }
+            }
+            return "";
+        }
+
+        function isNearBottom(container) {
+            return container.scrollHeight - container.scrollTop - container.clientHeight < 48;
+        }
+
+        function getChatBadge(matchId) {
+            return document.querySelector('[data-chat-badge][data-match-id="' + matchId + '"]');
+        }
+
+        function getChatJumpButton(matchId) {
+            return document.querySelector('[data-chat-jump-btn][data-match-id="' + matchId + '"]');
+        }
+
+        function clearChatAttention(matchId) {
+            const badge = getChatBadge(matchId);
+            const jumpButton = getChatJumpButton(matchId);
+            if (badge) {
+                badge.classList.add("hidden");
+            }
+            if (jumpButton) {
+                jumpButton.classList.add("hidden");
+                jumpButton.classList.remove("inline-flex");
+            }
+        }
+
+        function showChatAttention(matchId) {
+            const badge = getChatBadge(matchId);
+            const jumpButton = getChatJumpButton(matchId);
+            if (badge) {
+                badge.classList.remove("hidden");
+            }
+            if (jumpButton) {
+                jumpButton.classList.remove("hidden");
+                jumpButton.classList.add("inline-flex");
+            }
+        }
+
+        function scrollChatToBottom(matchId) {
+            const block = document.querySelector('[data-chat-match-id="' + matchId + '"]');
+            if (!block) {
+                return;
+            }
+
+            block.scrollTop = block.scrollHeight;
+            clearChatAttention(matchId);
+        }
+
+        function renderMessages(container, messages, stickToBottom) {
+            const scrollOffsetFromBottom = container.scrollHeight - container.scrollTop;
             container.innerHTML = "";
 
             if (!messages || messages.length === 0) {
@@ -208,9 +290,15 @@
                 return;
             }
 
+            const latestSelfMessageId = getLatestSelfMessageId(messages);
+
             messages.forEach(function (msg) {
                 const wrapper = document.createElement("div");
                 wrapper.className = "flex " + (msg.is_self ? "justify-end" : "justify-start");
+                wrapper.dataset.messageId = String(msg.id);
+                wrapper.dataset.messageCreatedAt = msg.created_at || "";
+                wrapper.dataset.messageReadAt = msg.read_at || "";
+                wrapper.dataset.messageIsSelf = msg.is_self ? "true" : "false";
 
                 const bubble = document.createElement("div");
                 bubble.className = "max-w-[85%] rounded-3xl px-3 py-2 text-sm " + (
@@ -223,9 +311,28 @@
                 textNode.className = "whitespace-pre-wrap break-words";
                 textNode.textContent = msg.text;
 
-                const metaNode = document.createElement("p");
-                metaNode.className = "mt-2 text-[11px] opacity-70";
-                metaNode.textContent = msg.is_self ? chatCopy.you : chatCopy.partner;
+                const metaNode = document.createElement("div");
+                metaNode.className = "mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-70";
+
+                const authorNode = document.createElement("span");
+                authorNode.textContent = msg.is_self ? chatCopy.you : chatCopy.partner;
+
+                const metaRight = document.createElement("div");
+                metaRight.className = "flex items-center gap-2";
+
+                const timeNode = document.createElement("span");
+                timeNode.textContent = formatMessageTime(msg.created_at);
+                metaRight.appendChild(timeNode);
+
+                if (msg.is_self && String(msg.id) === latestSelfMessageId) {
+                    const statusNode = document.createElement("span");
+                    statusNode.className = "font-medium";
+                    statusNode.textContent = msg.read_at ? chatCopy.seen : chatCopy.sent;
+                    metaRight.appendChild(statusNode);
+                }
+
+                metaNode.appendChild(authorNode);
+                metaNode.appendChild(metaRight);
 
                 bubble.appendChild(textNode);
                 bubble.appendChild(metaNode);
@@ -233,15 +340,22 @@
                 container.appendChild(wrapper);
             });
 
-            if (nearBottom) {
+            if (stickToBottom) {
                 container.scrollTop = container.scrollHeight;
+            } else {
+                container.scrollTop = Math.max(0, container.scrollHeight - scrollOffsetFromBottom);
             }
         }
 
         function getMessageSignature(messages) {
             return JSON.stringify(
                 (messages || []).map(function (msg) {
-                    return [msg.id, msg.text, msg.read_at, msg.created_at];
+                    return [
+                        String(msg.id),
+                        msg.created_at || "",
+                        msg.read_at || "",
+                        msg.is_self ? "true" : "false",
+                    ];
                 })
             );
         }
@@ -285,6 +399,7 @@
                 }
 
                 currentCard.replaceWith(nextCard);
+                primeChatSignatures(nextCard);
             } catch (error) {
             }
         }
@@ -306,6 +421,8 @@
                 return;
             }
 
+            const shouldStickToBottom = forceScroll || isNearBottom(block);
+
             try {
                 const data = await fetchJson("/cabinet/match/" + matchId + "/messages", {
                     headers: {
@@ -323,27 +440,40 @@
                     return;
                 }
 
+                const previousIncomingMessageId = block.dataset.lastIncomingMessageId || "";
+                const nextIncomingMessageId = getLatestIncomingMessageId(data.messages);
                 block.dataset.messagesSignature = nextSignature;
-                if (forceScroll) {
-                    block.scrollTop = block.scrollHeight;
+                block.dataset.lastIncomingMessageId = nextIncomingMessageId;
+                renderMessages(block, data.messages, shouldStickToBottom);
+
+                if (!shouldStickToBottom && nextIncomingMessageId && nextIncomingMessageId !== previousIncomingMessageId) {
+                    showChatAttention(matchId);
+                } else {
+                    clearChatAttention(matchId);
                 }
-                renderMessages(block, data.messages);
             } catch (error) {
             }
         }
 
-        function primeChatSignatures() {
-            document.querySelectorAll("[data-chat-match-id]").forEach(function (block) {
+        function primeChatSignatures(root) {
+            const scope = root || document;
+            scope.querySelectorAll("[data-chat-match-id]").forEach(function (block) {
                 const snapshot = [];
+                const incomingIds = [];
                 block.querySelectorAll("[data-message-id]").forEach(function (node) {
                     snapshot.push([
                         node.dataset.messageId,
-                        node.dataset.messageText || "",
-                        node.dataset.messageReadAt || "",
                         node.dataset.messageCreatedAt || "",
+                        node.dataset.messageReadAt || "",
+                        node.dataset.messageIsSelf || "",
                     ]);
+
+                    if (node.dataset.messageIsSelf !== "true" && node.dataset.messageId) {
+                        incomingIds.push(node.dataset.messageId);
+                    }
                 });
                 block.dataset.messagesSignature = JSON.stringify(snapshot);
+                block.dataset.lastIncomingMessageId = incomingIds.length > 0 ? incomingIds[incomingIds.length - 1] : "";
             });
         }
 
@@ -359,6 +489,15 @@
         }
 
         document.addEventListener("click", function (event) {
+            const jumpButton = event.target.closest("[data-chat-jump-btn]");
+            if (jumpButton) {
+                const matchId = jumpButton.getAttribute("data-match-id");
+                if (matchId) {
+                    scrollChatToBottom(matchId);
+                }
+                return;
+            }
+
             const button = event.target.closest("[data-reveal-btn]");
             if (!button) {
                 return;
@@ -377,6 +516,26 @@
             target.classList.remove("hidden");
             button.remove();
         });
+
+        document.addEventListener("scroll", function (event) {
+            if (!event.target || typeof event.target.closest !== "function") {
+                return;
+            }
+
+            const block = event.target.closest("[data-chat-match-id]");
+            if (!block) {
+                return;
+            }
+
+            const matchId = block.getAttribute("data-chat-match-id");
+            if (!matchId) {
+                return;
+            }
+
+            if (isNearBottom(block)) {
+                clearChatAttention(matchId);
+            }
+        }, true);
 
         document.addEventListener("submit", async function (event) {
             const actionForm = event.target.closest("[data-match-action-form]");
