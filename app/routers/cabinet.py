@@ -173,6 +173,24 @@ def _build_linkedin_prefill(userinfo: Dict[str, str]) -> Dict[str, str]:
     }
 
 
+def _build_demo_linkedin_prefill(name: str = "", email: str = "") -> Dict[str, str]:
+    demo_name = (name or "Alex Walker").strip()
+    demo_email = (email or f"demo-{secrets.token_hex(4)}@example.com").strip().lower()
+
+    parts = [part for part in demo_name.split() if part]
+    given_name = parts[0] if parts else "Alex"
+    family_name = " ".join(parts[1:]) if len(parts) > 1 else "Walker"
+
+    return {
+        "sub": f"demo-linkedin-{secrets.token_hex(8)}",
+        "name": demo_name,
+        "given_name": given_name,
+        "family_name": family_name,
+        "email": demo_email,
+        "picture": "",
+    }
+
+
 def _username_seed(raw: str) -> str:
     value = raw.strip().lower().replace(" ", ".")
     value = re.sub(r"[^a-z0-9._-]+", "", value)
@@ -580,6 +598,24 @@ def cabinet_linkedin_callback(
             return _redirect_to_cabinet()
 
     request.session[LINKEDIN_PREFILL_SESSION_KEY] = linkedin_prefill
+    return RedirectResponse(url="/cabinet/register?linkedin=connected", status_code=303)
+
+
+@router.get("/auth/linkedin/test")
+def cabinet_linkedin_test(request: Request):
+    if not settings.test_onboarding_enabled:
+        return RedirectResponse(url="/cabinet/register?linkedin=unavailable", status_code=303)
+
+    token = (request.query_params.get("token") or "").strip()
+    if not token or not secrets.compare_digest(token, settings.TEST_ONBOARDING_TOKEN):
+        return RedirectResponse(url="/cabinet/register?linkedin=error", status_code=303)
+
+    demo_name = (request.query_params.get("name") or "").strip()
+    demo_email = (request.query_params.get("email") or "").strip()
+    request.session[LINKEDIN_PREFILL_SESSION_KEY] = _build_demo_linkedin_prefill(
+        name=demo_name,
+        email=demo_email,
+    )
     return RedirectResponse(url="/cabinet/register?linkedin=connected", status_code=303)
 
 

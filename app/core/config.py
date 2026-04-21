@@ -136,6 +136,9 @@ class Settings:
     LINKEDIN_SCOPE: str = field(
         default_factory=lambda: os.getenv("LINKEDIN_SCOPE", "openid profile email").strip()
     )
+    TEST_ONBOARDING_TOKEN: str = field(
+        default_factory=lambda: os.getenv("TEST_ONBOARDING_TOKEN", "").strip()
+    )
     SMTP_HOST: str = field(
         default_factory=lambda: os.getenv("SMTP_HOST", "").strip()
     )
@@ -187,6 +190,10 @@ class Settings:
             self.SMTP_HOST
             and self.SMTP_FROM_EMAIL
         )
+
+    @property
+    def test_onboarding_enabled(self) -> bool:
+        return bool(self.TEST_ONBOARDING_TOKEN)
 
 
 settings = Settings()
