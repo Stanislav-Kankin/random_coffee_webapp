@@ -29,6 +29,7 @@ router = APIRouter()
 LEGACY_USER_COOKIE = "rc_user_id"
 LINKEDIN_STATE_SESSION_KEY = "linkedin_oauth_state"
 LINKEDIN_PREFILL_SESSION_KEY = "linkedin_prefill"
+PROFILE_NUDGE_SESSION_KEY = "profile_nudge_once"
 USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 PASSWORD_SPECIAL_CHARS = "!@#$%^&*_.-?"
 ALLOWED_COMMUNICATIONS = {"video"}
@@ -100,6 +101,62 @@ def _redirect_to_cabinet() -> RedirectResponse:
     response = RedirectResponse(url="/cabinet", status_code=303)
     response.delete_cookie(LEGACY_USER_COOKIE)
     return response
+
+
+def _profile_completion_value(user: User) -> int:
+    checks = [
+        bool((user.linkedin_url or "").strip()),
+        bool((user.city or "").strip()),
+        bool((user.profession or "").strip()),
+        bool((user.about or "").strip()),
+    ]
+    return int(round((sum(1 for item in checks if item) / len(checks)) * 100))
+
+
+def _build_profile_completion(request: Request, user: User) -> Dict[str, Any]:
+    items = [
+        {
+            "key": "linkedin",
+            "label": _tr(request, "cabinet.profile.progress.linkedin"),
+            "done": bool((user.linkedin_url or "").strip()),
+        },
+        {
+            "key": "city",
+            "label": _tr(request, "cabinet.profile.progress.city"),
+            "done": bool((user.city or "").strip()),
+        },
+        {
+            "key": "profession",
+            "label": _tr(request, "cabinet.profile.progress.profession"),
+            "done": bool((user.profession or "").strip()),
+        },
+        {
+            "key": "about",
+            "label": _tr(request, "cabinet.profile.progress.about"),
+            "done": bool((user.about or "").strip()),
+        },
+    ]
+    percent = int(round((sum(1 for item in items if item["done"]) / len(items)) * 100))
+
+    if percent < 50:
+        tone = "red"
+    elif percent < 100:
+        tone = "amber"
+    else:
+        tone = "green"
+
+    return {
+        "percent": percent,
+        "tone": tone,
+        "items": items,
+        "missing_labels": [str(item["label"]) for item in items if not item["done"]],
+    }
+
+
+def _maybe_queue_profile_nudge(request: Request, user: User) -> None:
+    completion = _profile_completion_value(user)
+    if completion < 100:
+        request.session[PROFILE_NUDGE_SESSION_KEY] = True
 
 
 def _normalize_username(raw: str) -> str:
@@ -553,6 +610,9 @@ def cabinet_root(
     if changed:
         db.commit()
 
+    profile_completion = _build_profile_completion(request, user)
+    show_profile_nudge = bool(request.session.pop(PROFILE_NUDGE_SESSION_KEY, False))
+
     return templates.TemplateResponse(
         "cabinet.html",
         {
@@ -562,6 +622,8 @@ def cabinet_root(
             "goal_tags": _build_goal_tags(user),
             "interests_tags": _build_interest_tags(user),
             "matches": matches,
+            "profile_completion": profile_completion,
+            "show_profile_nudge": show_profile_nudge,
         },
     )
 
@@ -593,6 +655,7 @@ def cabinet_login_post(
 
     request.session.clear()
     request.session["user_id"] = user.id
+    _maybe_queue_profile_nudge(request, user)
     return _redirect_to_cabinet()
 
 
@@ -654,6 +717,7 @@ def cabinet_linkedin_callback(
             db.commit()
             request.session.clear()
             request.session["user_id"] = existing_user.id
+            _maybe_queue_profile_nudge(request, existing_user)
             return _redirect_to_cabinet()
 
     request.session[LINKEDIN_PREFILL_SESSION_KEY] = linkedin_prefill
@@ -939,6 +1003,7 @@ def cabinet_register_post(
 
     request.session.clear()
     request.session["user_id"] = user.id
+    _maybe_queue_profile_nudge(request, user)
     return _redirect_to_cabinet()
 
 

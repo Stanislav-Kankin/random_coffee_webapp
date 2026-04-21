@@ -59,6 +59,34 @@
     </div>
 
     {% else %}
+    {% if show_profile_nudge and profile_completion and profile_completion.missing_labels %}
+    {% if profile_completion.tone == "green" %}
+        {% set nudge_border = "border-emerald-400/40 bg-emerald-400/10 text-emerald-100" %}
+    {% elif profile_completion.tone == "amber" %}
+        {% set nudge_border = "border-amber-300/40 bg-amber-300/10 text-amber-100" %}
+    {% else %}
+        {% set nudge_border = "border-red-400/40 bg-red-400/10 text-red-100" %}
+    {% endif %}
+    <div class="fixed right-4 top-24 z-40 w-[min(460px,calc(100vw-2rem))]" data-profile-nudge>
+        <div class="rounded-[1.6rem] border px-5 py-4 shadow-[0_24px_70px_rgba(2,6,23,0.45)] backdrop-blur-xl {{ nudge_border }}">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-sm font-semibold">{{ t("cabinet.profile.progress") }} — {{ profile_completion.percent }}%</p>
+                    <p class="mt-2 text-sm leading-7">{{ t("cabinet.profile.progress.tip", items=profile_completion.missing_labels|join(", ")) }}</p>
+                </div>
+                <button type="button"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-slate-950/25 text-lg font-semibold text-current transition hover:bg-slate-950/40"
+                    data-profile-nudge-close>
+                    ×
+                </button>
+            </div>
+            <a href="/cabinet/profile/edit"
+                class="mt-4 inline-flex items-center rounded-2xl border border-white/15 bg-slate-950/25 px-4 py-2.5 text-sm font-semibold text-current transition hover:bg-slate-950/40">
+                {{ t("cabinet.profile.progress.cta") }}
+            </a>
+        </div>
+    </div>
+    {% endif %}
     <div class="grid gap-6 xl:grid-cols-[340px_1fr]">
         <aside data-aos="fade-right">
             <div class="panel rounded-[2rem] p-6">
@@ -90,6 +118,37 @@
                 </div>
 
                 <div class="mt-6 space-y-5">
+                    {% if profile_completion %}
+                    {% if profile_completion.tone == "green" %}
+                        {% set progress_bar = "from-emerald-400 via-emerald-300 to-emerald-200" %}
+                        {% set progress_badge = "border-emerald-400/30 bg-emerald-400/12 text-emerald-100" %}
+                    {% elif profile_completion.tone == "amber" %}
+                        {% set progress_bar = "from-amber-400 via-amber-300 to-amber-200" %}
+                        {% set progress_badge = "border-amber-300/30 bg-amber-300/12 text-amber-100" %}
+                    {% else %}
+                        {% set progress_bar = "from-red-500 via-red-400 to-amber-300" %}
+                        {% set progress_badge = "border-red-400/30 bg-red-400/12 text-red-100" %}
+                    {% endif %}
+                    <div class="rounded-[1.6rem] border border-slate-800/80 bg-slate-950/45 px-4 py-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.progress") }}</p>
+                            <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold {{ progress_badge }}">
+                                {{ profile_completion.percent }}%
+                            </span>
+                        </div>
+                        <div class="mt-4 h-3 overflow-hidden rounded-full bg-slate-900/90">
+                            <div class="h-full rounded-full bg-gradient-to-r {{ progress_bar }}" style="width: {{ profile_completion.percent }}%"></div>
+                        </div>
+                        <p class="mt-3 text-sm leading-7 text-slate-300">
+                            {% if profile_completion.percent == 100 %}
+                            {{ t("cabinet.profile.progress.complete") }}
+                            {% else %}
+                            {{ t("cabinet.profile.progress.tip", items=profile_completion.missing_labels|join(", ")) }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endif %}
+
                     {% if user.username %}
                     <div>
                         <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.username") }}</p>
@@ -623,6 +682,14 @@
         primeChatSignatures();
         setInterval(refreshWaitingCards, pendingRefreshMs);
         setInterval(refreshAllChats, chatRefreshMs);
+
+        const profileNudge = document.querySelector("[data-profile-nudge]");
+        const profileNudgeClose = document.querySelector("[data-profile-nudge-close]");
+        if (profileNudge && profileNudgeClose) {
+            profileNudgeClose.addEventListener("click", function () {
+                profileNudge.remove();
+            });
+        }
     });
 </script>
 {% endblock %}
