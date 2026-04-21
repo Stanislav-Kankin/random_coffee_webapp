@@ -40,17 +40,27 @@
                     {{ p.name or t("cabinet.chat.partner") }}
                 </h3>
 
-                {% if p.username %}
-                <p class="mt-1 text-sm text-slate-400">@{{ p.username }}</p>
-                {% endif %}
+                    {% if p.username %}
+                    <p class="mt-1 text-sm text-slate-400">@{{ p.username }}</p>
+                    {% endif %}
 
-                <p class="mt-2 text-sm text-slate-500">
-                    {% if p.city %}{{ p.city }}{% endif %}
-                    {% if p.city and p.profession %} &middot; {% endif %}
-                    {% if p.profession %}{{ p.profession }}{% endif %}
-                </p>
+                    <p class="mt-2 text-sm text-slate-500">
+                        {% if p.city %}{{ p.city }}{% endif %}
+                        {% if p.city and p.profession %} &middot; {% endif %}
+                        {% if p.profession %}{{ p.profession }}{% endif %}
+                    </p>
+
+                    {% if p.linkedin_url %}
+                    <div class="mt-4">
+                        <a href="{{ p.linkedin_url }}" target="_blank" rel="noreferrer"
+                            class="inline-flex items-center gap-2 rounded-2xl border border-sky-400/35 bg-sky-400/10 px-3.5 py-2 text-sm font-semibold text-sky-100 transition hover:border-sky-300/60 hover:bg-sky-400/15 hover:text-white">
+                            <span class="text-sky-200">{{ t("cabinet.match.linkedin") }}</span>
+                            <span>{{ t("cabinet.match.linkedin_open") }}</span>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
             </div>
-        </div>
 
         <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-3 text-sm">
             <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.match.score") }}</p>
