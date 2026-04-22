@@ -1,5 +1,5 @@
 {% set hidden_mode = hidden_mode|default(false) %}
-<details class="panel rounded-[1.8rem] p-5" {% if m.unread_count %}open{% endif %}>
+<details class="panel panel-hover rounded-[1.8rem] p-5" {% if m.unread_count %}open{% endif %}>
     <summary class="flex cursor-pointer list-none items-center justify-between gap-4">
         <div class="flex min-w-0 items-center gap-4">
             <div class="relative">
@@ -18,17 +18,17 @@
 
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <p class="truncate text-base font-semibold text-slate-800">{{ m.partner.name or t("cabinet.chat.partner") }}</p>
-                    <span class="rounded-full border border-emerald-300/45 bg-emerald-300/12 px-3 py-1 text-xs font-semibold text-emerald-700">
+                    <p class="truncate text-base font-semibold text-slate-900">{{ m.partner.name or t("cabinet.chat.partner") }}</p>
+                    <span class="soft-pill soft-pill-cool">
                         {{ t("cabinet.match.status.accepted") }}
                     </span>
                     {% if m.is_pinned %}
-                    <span class="rounded-full border border-amber-300/45 bg-amber-300/16 px-3 py-1 text-xs font-semibold text-amber-700">
+                    <span class="soft-pill soft-pill-warm">
                         {{ t("cabinet.match.pinned") }}
                     </span>
                     {% endif %}
                     {% if m.unread_count %}
-                    <span class="rounded-full border border-sky-300/45 bg-sky-300/16 px-3 py-1 text-xs font-semibold text-sky-700">
+                    <span class="soft-pill soft-pill-cool">
                         {{ t("cabinet.notifications.unread_count", count=m.unread_count) }}
                     </span>
                     {% endif %}
@@ -45,13 +45,16 @@
 
         <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
             <span>{{ m.completed_at.strftime("%Y-%m-%d") if m.completed_at else (m.created_at.strftime("%Y-%m-%d") if m.created_at else "-") }}</span>
-            <span class="rounded-full border border-slate-200/80 bg-white/80 px-3 py-1 font-semibold text-slate-600">
+            <span class="soft-pill soft-pill-neutral">
                 {{ t("cabinet.match.expand") }}
+                <svg viewBox="0 0 20 20" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 8l4 4 4-4"/>
+                </svg>
             </span>
         </div>
     </summary>
 
-    <div class="mt-4 flex flex-wrap gap-2">
+    <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-200/70 pt-4">
         <form method="post" action="/cabinet/match/{{ m.id }}/pin">
             <button type="submit"
                 class="inline-flex items-center rounded-2xl border border-amber-300/45 bg-amber-300/10 px-4 py-2 text-sm font-semibold text-amber-700 transition hover:bg-amber-300/18">

@@ -11,8 +11,8 @@
 {% if not editing and not show_linkedin_gate and ((form.interest_tags and form.interest_tags|length > 0) or form.interests_custom) %}
     {% set initial_step = 3 %}
 {% endif %}
-{% set field_shell_default = "w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" %}
-{% set field_shell_missing = "w-full rounded-2xl border border-amber-300/55 bg-amber-300/8 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" %}
+{% set field_shell_default = "w-full rounded-2xl border border-slate-200 bg-white/94 px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" %}
+{% set field_shell_missing = "w-full rounded-2xl border border-amber-300/55 bg-amber-300/10 px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" %}
 
 <style>
     .wizard-chip input:checked + .wizard-chip-card {
@@ -55,15 +55,22 @@
             radial-gradient(circle at top right, rgba(107, 138, 232, 0.1), transparent 48%);
         box-shadow: 0 22px 60px rgba(107, 138, 232, 0.08);
     }
+
+    .step-pill-active {
+        border-color: rgba(232, 114, 74, 0.32);
+        background: linear-gradient(180deg, rgba(232, 114, 74, 0.1), rgba(255, 255, 255, 0.9));
+        color: #c86442;
+        box-shadow: 0 14px 28px rgba(232, 114, 74, 0.1);
+    }
 </style>
 
 {% if show_linkedin_gate %}
 <section class="mx-auto flex min-h-[70vh] max-w-3xl items-center px-4 py-12">
-    <div class="register-modal mx-auto w-full rounded-[2.2rem] border border-slate-800/80 p-8 shadow-[0_30px_100px_rgba(2,6,23,0.45)] md:p-10" data-aos="zoom-in">
+    <div class="register-modal mx-auto w-full rounded-[2.2rem] border border-slate-800/80 p-8 shadow-[0_24px_80px_rgba(94,126,170,0.12)] md:p-10" data-aos="zoom-in">
         <div class="text-center">
             <p class="text-xs uppercase tracking-[0.32em] text-amber-200">{{ t("register.linkedin.eyebrow") }}</p>
-            <h1 class="mt-5 text-3xl font-semibold text-slate-50 md:text-4xl">{{ t("register.linkedin.title") }}</h1>
-            <p class="mx-auto mt-4 max-w-xl text-base leading-8 text-slate-300">{{ t("register.linkedin.body") }}</p>
+            <h1 class="mt-5 text-3xl font-semibold text-slate-900 md:text-4xl">{{ t("register.linkedin.title") }}</h1>
+            <p class="mx-auto mt-4 max-w-xl text-base leading-8 text-slate-600">{{ t("register.linkedin.body") }}</p>
         </div>
 
         {% if linkedin_notice_key %}
@@ -80,7 +87,7 @@
             </a>
             {% else %}
             <button type="button" disabled
-                class="inline-flex cursor-not-allowed items-center justify-center rounded-2xl border border-slate-700 bg-slate-900/70 px-8 py-4 text-base font-semibold text-slate-500 opacity-80">
+                class="inline-flex cursor-not-allowed items-center justify-center rounded-2xl border border-slate-200 bg-white/84 px-8 py-4 text-base font-semibold text-slate-500 opacity-80">
                 {{ t("register.linkedin.button") }}
             </button>
             {% endif %}
@@ -115,18 +122,18 @@
 
         <form method="post" action="/cabinet/register" enctype="multipart/form-data" autocomplete="off"
             data-onboarding-form data-total-steps="{{ total_steps }}" data-initial-step="{{ initial_step }}">
-            <div class="register-modal mx-auto rounded-[2.2rem] border border-slate-800/80 p-6 shadow-[0_30px_100px_rgba(2,6,23,0.45)] md:p-8" data-aos="zoom-in">
+            <div class="register-modal mx-auto rounded-[2.2rem] border border-slate-800/80 p-6 shadow-[0_24px_80px_rgba(94,126,170,0.12)] md:p-8" data-aos="zoom-in">
                 <div class="flex flex-col gap-5 border-b border-slate-800/80 pb-6 md:flex-row md:items-center md:justify-between">
                     <div>
                         <p class="text-xs uppercase tracking-[0.24em] text-slate-500" data-step-label>
                             {{ t("register.step_label", current=initial_step, total=total_steps) }}
                         </p>
-                        <h1 class="mt-3 text-3xl font-semibold text-slate-50">
+                        <h1 class="mt-3 text-3xl font-semibold text-slate-900">
                             {{ t("register.title.edit") if editing else t("register.title.new") }}
                         </h1>
                     </div>
 
-                    <div class="h-2 w-full max-w-xs overflow-hidden rounded-full bg-slate-900/80">
+                    <div class="h-2 w-full max-w-xs overflow-hidden rounded-full bg-sky-100/80">
                         <div class="h-full rounded-full bg-amber-300 transition-all duration-300" data-step-progress style="width: {{ (initial_step / total_steps) * 100 }}%"></div>
                     </div>
                 </div>
@@ -134,7 +141,7 @@
                 <div class="mt-6 flex flex-wrap gap-3">
                     {% for step_title in [t("register.step1"), t("register.step2"), t("register.step3")] %}
                     <button type="button"
-                        class="rounded-full border border-slate-800/80 bg-slate-950/45 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-slate-500 hover:bg-slate-900"
+                        class="rounded-full border border-slate-200 bg-white/92 px-4 py-2 text-sm font-medium text-slate-600 transition hover:-translate-y-0.5 hover:border-sky-300 hover:bg-white"
                         data-step-indicator data-step-number="{{ loop.index }}" data-step-jump="{{ loop.index }}">
                         {{ step_title }}
                     </button>
@@ -143,7 +150,7 @@
 
                 <div class="wizard-step mt-6" data-step-panel="1">
                     {% if not editing %}
-                    <div class="rounded-[1.8rem] border border-slate-800/80 bg-slate-950/45 p-5">
+                    <div class="rounded-[1.8rem] border border-slate-200 bg-white/88 p-5 shadow-sm">
                         <div class="flex items-center gap-4">
                             {% if linkedin_prefill.picture %}
                             <img src="{{ linkedin_prefill.picture }}" alt="{{ linkedin_prefill.name or 'LinkedIn' }}"
@@ -156,7 +163,7 @@
 
                             <div class="min-w-0">
                                 <p class="text-sm text-slate-400">LinkedIn</p>
-                                <p class="truncate text-lg font-semibold text-slate-50">{{ linkedin_prefill.name }}</p>
+                                <p class="truncate text-lg font-semibold text-slate-900">{{ linkedin_prefill.name }}</p>
                                 <p class="truncate text-sm text-slate-400">{{ linkedin_prefill.email }}</p>
                             </div>
                         </div>
