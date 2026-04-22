@@ -51,7 +51,7 @@ def _ensure_schema_updates() -> None:
         if "auth_provider" not in user_columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN auth_provider VARCHAR(32)"))
         if "is_active" not in user_columns:
-            connection.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT 1"))
+            connection.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE"))
 
         message_columns = {column["name"] for column in inspector.get_columns("match_messages")} if "match_messages" in inspector.get_table_names() else set()
         if "match_messages" in inspector.get_table_names():
