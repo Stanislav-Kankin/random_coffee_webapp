@@ -87,6 +87,12 @@
         </div>
     </div>
     {% endif %}
+    {% if show_moderation_submitted %}
+    <div class="mb-6 rounded-[1.6rem] border border-sky-200 bg-sky-50/92 px-5 py-4 text-sky-900 shadow-[0_18px_45px_rgba(125,211,252,0.18)]">
+        <p class="text-sm font-semibold">{{ t("cabinet.moderation.sent_title") }}</p>
+        <p class="mt-2 text-sm leading-7 text-slate-600">{{ t("cabinet.moderation.sent_body") }}</p>
+    </div>
+    {% endif %}
     <div class="grid gap-6 xl:grid-cols-[340px_1fr]">
         <aside data-aos="fade-right">
             <div class="panel rounded-[2rem] p-6">
@@ -168,14 +174,7 @@
                             </span>
                         </div>
                         <div class="mt-4 flex flex-wrap gap-2">
-                            {% if moderation_state.can_submit %}
-                            <form method="post" action="/cabinet/moderation/submit">
-                                <button type="submit"
-                                    class="inline-flex items-center rounded-2xl bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-200">
-                                    {{ t("cabinet.moderation.submit") }}
-                                </button>
-                            </form>
-                            {% elif moderation_state.needs_completion %}
+                            {% if moderation_state.needs_completion %}
                             <a href="/cabinet/profile/edit"
                                 class="inline-flex items-center rounded-2xl border border-sky-200 bg-white/92 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-white">
                                 {{ t("cabinet.profile.edit") }}

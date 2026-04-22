@@ -33,6 +33,7 @@ LEGACY_USER_COOKIE = "rc_user_id"
 LINKEDIN_STATE_SESSION_KEY = "linkedin_oauth_state"
 LINKEDIN_PREFILL_SESSION_KEY = "linkedin_prefill"
 PROFILE_NUDGE_SESSION_KEY = "profile_nudge_once"
+MODERATION_SUBMITTED_SESSION_KEY = "moderation_submitted_once"
 USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 PASSWORD_SPECIAL_CHARS = "!@#$%^&*_.-?"
 ALLOWED_COMMUNICATIONS = {"video"}
@@ -233,6 +234,19 @@ def _maybe_queue_profile_nudge(request: Request, user: User) -> None:
     completion = _profile_completion_value(user)
     if completion < 100:
         request.session[PROFILE_NUDGE_SESSION_KEY] = True
+
+
+def _submit_user_for_moderation(user: User) -> bool:
+    status = (user.moderation_status or "draft").strip().lower() or "draft"
+    if status not in {"draft", "rejected"}:
+        return False
+
+    user.moderation_status = "pending"
+    user.moderation_submitted_at = datetime.now(timezone.utc)
+    user.moderation_reviewed_at = None
+    user.moderation_note = None
+    user.is_active = False
+    return True
 
 
 def _normalize_username(raw: str) -> str:
@@ -873,6 +887,7 @@ def cabinet_root(
     profile_completion = _build_profile_completion(request, user)
     moderation_state = _build_moderation_state(request, user, profile_completion)
     show_profile_nudge = bool(request.session.pop(PROFILE_NUDGE_SESSION_KEY, False))
+    show_moderation_submitted = bool(request.session.pop(MODERATION_SUBMITTED_SESSION_KEY, False))
     match_sections = _partition_match_items(matches)
     notifications = (
         db.query(UserNotification)
@@ -903,6 +918,7 @@ def cabinet_root(
             "match_sections": match_sections,
             "profile_completion": profile_completion,
             "show_profile_nudge": show_profile_nudge,
+            "show_moderation_submitted": show_moderation_submitted,
             "notifications": _build_notification_items(notifications),
             "unread_notifications": unread_notifications,
             "queue_request": queue_request,
@@ -1277,10 +1293,13 @@ def cabinet_register_post(
         user.password_hash = hash_password(password_input)
 
     current_completion_percent = _profile_completion_value(user)
+    moderation_submitted = False
     if current_completion_percent < 100 and user.moderation_status == "approved":
         user.moderation_status = "draft"
         user.moderation_note = None
         user.is_active = False
+    elif current_completion_percent == 100:
+        moderation_submitted = _submit_user_for_moderation(user)
 
     try:
         db.commit()
@@ -1297,6 +1316,8 @@ def cabinet_register_post(
     request.session.clear()
     request.session["user_id"] = user.id
     _maybe_queue_profile_nudge(request, user)
+    if moderation_submitted:
+        request.session[MODERATION_SUBMITTED_SESSION_KEY] = True
     return _redirect_to_cabinet()
 
 

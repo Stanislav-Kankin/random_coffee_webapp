@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, status
+from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from sqlalchemy.orm import Session
 
@@ -19,6 +20,7 @@ from app.services.matching import (
     run_matching_round,
 )
 from app.services.notifications import create_notification
+from app.utils.email_delivery import send_email
 
 router = APIRouter()
 security = HTTPBasic()
@@ -26,6 +28,36 @@ security = HTTPBasic()
 
 def _tr(request: Request, key: str, **kwargs) -> str:
     return translate(get_language_from_request(request), key, **kwargs)
+
+
+def _send_moderation_email(user: User, *, approved: bool) -> None:
+    if not user.email:
+        return
+
+    if approved:
+        subject = "Your MixIn profile was approved"
+        text_body = (
+            f"Hello {user.name or 'there'},\n\n"
+            "Your MixIn profile was approved by the admin team.\n"
+            "You can now sign in, switch your availability to Active, and start joining matching rounds.\n\n"
+            "Open MixIn: "
+            f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+        )
+    else:
+        subject = "Your MixIn profile needs updates"
+        text_body = (
+            f"Hello {user.name or 'there'},\n\n"
+            "Your MixIn profile needs a few updates before it can be approved.\n"
+            "Please sign in, update your profile details, and submit it again for review.\n\n"
+            "Open MixIn: "
+            f"{settings.PUBLIC_BASE_URL}/cabinet/profile/edit\n"
+        )
+
+    try:
+        send_email(to_email=user.email, subject=subject, text_body=text_body)
+    except Exception:
+        # Email delivery is best-effort here: moderation itself must still succeed.
+        pass
 
 
 def get_current_admin(credentials: HTTPBasicCredentials = Depends(security)) -> str:
@@ -272,6 +304,7 @@ def admin_approve_user(
             link="/cabinet",
         )
         db.commit()
+        _send_moderation_email(user, approved=True)
     return RedirectResponse(url="/admin", status_code=303)
 
 
@@ -296,4 +329,5 @@ def admin_reject_user(
             link="/cabinet/profile/edit",
         )
         db.commit()
+        _send_moderation_email(user, approved=False)
     return RedirectResponse(url="/admin", status_code=303)
