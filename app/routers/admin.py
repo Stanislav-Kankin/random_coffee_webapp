@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Form, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from sqlalchemy.orm import Session
 
-from app.core.config import ADMIN_CREDENTIALS
+from app.core.config import ADMIN_CREDENTIALS, settings
 from app.core.db import get_db
 from app.core.i18n import get_language_from_request, translate
 from app.core.templating import templates
@@ -18,6 +18,7 @@ from app.services.matching import (
     next_scheduled_time,
     run_matching_round,
 )
+from app.services.notifications import create_notification
 
 router = APIRouter()
 security = HTTPBasic()
@@ -63,11 +64,30 @@ def _get_dashboard_data(db: Session):
         .limit(10)
         .all()
     )
+    pending_review_users = (
+        db.query(User)
+        .filter(User.moderation_status == "pending")
+        .order_by(User.moderation_submitted_at.desc(), User.created_at.desc())
+        .limit(20)
+        .all()
+    )
 
     activity = count_user_activity(db)
     settings = get_matching_settings(db)
 
-    return users_count, matches_count, recent_users, recent_matches, activity, settings
+    return users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, settings
+
+
+def _get_email_status() -> dict[str, object]:
+    return {
+        "enabled": settings.smtp_enabled,
+        "host": settings.SMTP_HOST,
+        "from_email": settings.SMTP_FROM_EMAIL,
+        "delay_seconds": settings.MESSAGE_EMAIL_DELAY_SECONDS,
+        "poll_seconds": settings.MESSAGE_EMAIL_POLL_SECONDS,
+        "uses_tls": settings.SMTP_USE_TLS,
+        "uses_ssl": settings.SMTP_USE_SSL,
+    }
 
 
 @router.get("/")
@@ -76,7 +96,7 @@ def admin_index(
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
 ):
-    users_count, matches_count, recent_users, recent_matches, activity, matching_settings = _get_dashboard_data(db)
+    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
 
     return templates.TemplateResponse(
         "admin.html",
@@ -88,9 +108,11 @@ def admin_index(
             "message": None,
             "recent_users": recent_users,
             "recent_matches": recent_matches,
+            "pending_review_users": pending_review_users,
             "activity": activity,
             "matching_settings": matching_settings,
             "matching_frequency_options": MATCHING_FREQUENCIES,
+            "email_status": _get_email_status(),
         },
     )
 
@@ -129,7 +151,7 @@ def admin_run_round(
             cooldown_skips=result["cooldown_skips"],
         )
 
-    users_count, matches_count, recent_users, recent_matches, activity, matching_settings = _get_dashboard_data(db)
+    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
 
     return templates.TemplateResponse(
         "admin.html",
@@ -141,9 +163,11 @@ def admin_run_round(
             "message": message,
             "recent_users": recent_users,
             "recent_matches": recent_matches,
+            "pending_review_users": pending_review_users,
             "activity": activity,
             "matching_settings": matching_settings,
             "matching_frequency_options": MATCHING_FREQUENCIES,
+            "email_status": _get_email_status(),
         },
     )
 
@@ -174,7 +198,7 @@ def admin_update_schedule(
 
     db.commit()
 
-    users_count, matches_count, recent_users, recent_matches, activity, matching_settings = _get_dashboard_data(db)
+    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
     return templates.TemplateResponse(
         "admin.html",
         {
@@ -185,9 +209,11 @@ def admin_update_schedule(
             "message": _tr(request, "admin.settings.saved"),
             "recent_users": recent_users,
             "recent_matches": recent_matches,
+            "pending_review_users": pending_review_users,
             "activity": activity,
             "matching_settings": matching_settings,
             "matching_frequency_options": MATCHING_FREQUENCIES,
+            "email_status": _get_email_status(),
         },
     )
 
@@ -205,7 +231,7 @@ def admin_update_threshold(
     matching_settings.min_active_users = max(2, min_active_users)
     db.commit()
 
-    users_count, matches_count, recent_users, recent_matches, activity, matching_settings = _get_dashboard_data(db)
+    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
     return templates.TemplateResponse(
         "admin.html",
         {
@@ -216,8 +242,58 @@ def admin_update_threshold(
             "message": _tr(request, "admin.threshold.saved"),
             "recent_users": recent_users,
             "recent_matches": recent_matches,
+            "pending_review_users": pending_review_users,
             "activity": activity,
             "matching_settings": matching_settings,
             "matching_frequency_options": MATCHING_FREQUENCIES,
+            "email_status": _get_email_status(),
         },
     )
+
+
+@router.post("/users/{user_id}/approve")
+def admin_approve_user(
+    user_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+):
+    user = db.get(User, user_id)
+    if user:
+        user.moderation_status = "approved"
+        user.moderation_reviewed_at = datetime.now(timezone.utc)
+        user.moderation_note = None
+        create_notification(
+            db,
+            user_id=user.id,
+            type="moderation",
+            title="Profile approved",
+            body="Your MixIn profile was approved by an admin. You can now switch your availability to active.",
+            link="/cabinet",
+        )
+        db.commit()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@router.post("/users/{user_id}/reject")
+def admin_reject_user(
+    user_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+):
+    user = db.get(User, user_id)
+    if user:
+        user.moderation_status = "rejected"
+        user.moderation_reviewed_at = datetime.now(timezone.utc)
+        user.is_active = False
+        create_notification(
+            db,
+            user_id=user.id,
+            type="moderation",
+            title="Profile needs updates",
+            body="An admin asked you to review your profile before it can become active.",
+            link="/cabinet/profile/edit",
+        )
+        db.commit()
+    return RedirectResponse(url="/admin", status_code=303)

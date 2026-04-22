@@ -168,6 +168,9 @@ class Settings:
     SMTP_USE_TLS: bool = field(
         default_factory=lambda: _get_env_bool("SMTP_USE_TLS", True)
     )
+    SMTP_USE_SSL: bool = field(
+        default_factory=lambda: _get_env_bool("SMTP_USE_SSL", False)
+    )
     MESSAGE_EMAIL_DELAY_SECONDS: int = field(
         default_factory=lambda: _get_env_int("MESSAGE_EMAIL_DELAY_SECONDS", 600)
     )

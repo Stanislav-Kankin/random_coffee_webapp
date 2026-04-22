@@ -86,7 +86,14 @@ def get_pending_match_user_ids(db: Session) -> set[int]:
 def is_profile_ready(user: User) -> bool:
     channels = _parse_channels(user.contact_channels)
     has_auth = bool(user.password_hash or user.linkedin_sub)
-    return bool(user.is_active and user.name and user.email and has_auth and channels)
+    return bool(
+        user.is_active
+        and user.moderation_status == "approved"
+        and user.name
+        and user.email
+        and has_auth
+        and channels
+    )
 
 
 def calc_match_score(user1: User, user2: User) -> int:

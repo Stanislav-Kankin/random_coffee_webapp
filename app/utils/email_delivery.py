@@ -20,8 +20,9 @@ def send_email(*, to_email: str, subject: str, text_body: str) -> bool:
     message["To"] = to_email
     message.set_content(text_body)
 
-    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=20) as server:
-        if settings.SMTP_USE_TLS:
+    smtp_cls = smtplib.SMTP_SSL if settings.SMTP_USE_SSL else smtplib.SMTP
+    with smtp_cls(settings.SMTP_HOST, settings.SMTP_PORT, timeout=20) as server:
+        if settings.SMTP_USE_TLS and not settings.SMTP_USE_SSL:
             server.starttls()
         if settings.SMTP_USERNAME:
             server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)

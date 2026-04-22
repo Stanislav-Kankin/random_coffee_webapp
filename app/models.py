@@ -40,6 +40,10 @@ class User(Base):
     auth_provider: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     avatar_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    moderation_status: Mapped[str] = mapped_column(String(32), default="draft")
+    moderation_submitted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    moderation_reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    moderation_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     # Каналы связи и контакты
     # contact_channels — JSON строка с флагами, типа:

@@ -52,6 +52,21 @@ def _ensure_schema_updates() -> None:
             connection.execute(text("ALTER TABLE users ADD COLUMN auth_provider VARCHAR(32)"))
         if "is_active" not in user_columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE"))
+        if "moderation_status" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN moderation_status VARCHAR(32) DEFAULT 'draft'"))
+        if "moderation_submitted_at" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN moderation_submitted_at TIMESTAMP NULL"))
+        if "moderation_reviewed_at" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN moderation_reviewed_at TIMESTAMP NULL"))
+        if "moderation_note" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN moderation_note TEXT"))
+        connection.execute(
+            text(
+                "UPDATE users "
+                "SET moderation_status = 'approved' "
+                "WHERE is_active = TRUE AND (moderation_status IS NULL OR moderation_status = 'draft')"
+            )
+        )
 
         message_columns = {column["name"] for column in inspector.get_columns("match_messages")} if "match_messages" in inspector.get_table_names() else set()
         match_columns = {column["name"] for column in inspector.get_columns("matches")} if "matches" in inspector.get_table_names() else set()

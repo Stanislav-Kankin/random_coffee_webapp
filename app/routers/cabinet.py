@@ -192,6 +192,43 @@ def _build_profile_completion(request: Request, user: User) -> Dict[str, Any]:
     }
 
 
+def _build_moderation_state(request: Request, user: User, profile_completion: Dict[str, Any]) -> Dict[str, Any]:
+    status = (user.moderation_status or "draft").strip().lower() or "draft"
+    status_map = {
+        "draft": {
+            "label": _tr(request, "cabinet.moderation.draft"),
+            "chip_class": "border-amber-300/35 bg-amber-300/12 text-amber-700",
+            "hint": _tr(request, "cabinet.moderation.draft_hint"),
+        },
+        "pending": {
+            "label": _tr(request, "cabinet.moderation.pending"),
+            "chip_class": "border-sky-300/35 bg-sky-300/12 text-sky-700",
+            "hint": _tr(request, "cabinet.moderation.pending_hint"),
+        },
+        "approved": {
+            "label": _tr(request, "cabinet.moderation.approved"),
+            "chip_class": "border-emerald-300/35 bg-emerald-300/12 text-emerald-700",
+            "hint": _tr(request, "cabinet.moderation.approved_hint"),
+        },
+        "rejected": {
+            "label": _tr(request, "cabinet.moderation.rejected"),
+            "chip_class": "border-red-300/35 bg-red-100/80 text-red-700",
+            "hint": _tr(request, "cabinet.moderation.rejected_hint"),
+        },
+    }
+    meta = status_map.get(status, status_map["draft"])
+    return {
+        "value": status,
+        "label": meta["label"],
+        "chip_class": meta["chip_class"],
+        "hint": meta["hint"],
+        "can_submit": profile_completion.get("percent") == 100 and status in {"draft", "rejected"},
+        "is_approved": status == "approved",
+        "needs_completion": profile_completion.get("percent") < 100,
+        "note": (user.moderation_note or "").strip(),
+    }
+
+
 def _maybe_queue_profile_nudge(request: Request, user: User) -> None:
     completion = _profile_completion_value(user)
     if completion < 100:
@@ -834,6 +871,7 @@ def cabinet_root(
         db.commit()
 
     profile_completion = _build_profile_completion(request, user)
+    moderation_state = _build_moderation_state(request, user, profile_completion)
     show_profile_nudge = bool(request.session.pop(PROFILE_NUDGE_SESSION_KEY, False))
     match_sections = _partition_match_items(matches)
     notifications = (
@@ -858,6 +896,7 @@ def cabinet_root(
             "user": user,
             "avatar": _build_avatar(user),
             "user_status": _status_meta(request, bool(user.is_active)),
+            "moderation_state": moderation_state,
             "goal_tags": _build_goal_tags(user),
             "interests_tags": _build_interest_tags(user),
             "matches": matches,
@@ -1197,6 +1236,8 @@ def cabinet_register_post(
     user = current_user or User()
     if current_user is None:
         db.add(user)
+        user.is_active = False
+        user.moderation_status = "draft"
 
     user.name = name_clean
     user.username = username_clean
@@ -1234,6 +1275,12 @@ def cabinet_register_post(
 
     if password_input:
         user.password_hash = hash_password(password_input)
+
+    current_completion_percent = _profile_completion_value(user)
+    if current_completion_percent < 100 and user.moderation_status == "approved":
+        user.moderation_status = "draft"
+        user.moderation_note = None
+        user.is_active = False
 
     try:
         db.commit()
@@ -1309,7 +1356,33 @@ def cabinet_status_update(
     if next_status not in STATUS_OPTIONS:
         return _redirect_to_cabinet()
 
+    if next_status == "active" and (user.moderation_status or "draft") != "approved":
+        user.is_active = False
+        db.commit()
+        return _redirect_to_cabinet()
+
     user.is_active = next_status == "active"
+    db.commit()
+    return _redirect_to_cabinet()
+
+
+@router.post("/moderation/submit")
+def cabinet_submit_for_moderation(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    if _profile_completion_value(user) < 100:
+        return _redirect_to_cabinet()
+
+    user.moderation_status = "pending"
+    user.moderation_submitted_at = datetime.now(timezone.utc)
+    user.moderation_reviewed_at = None
+    user.moderation_note = None
+    user.is_active = False
     db.commit()
     return _redirect_to_cabinet()
 
