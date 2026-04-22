@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models import Match, MatchRequest, MatchParticipantState, MatchingSettings, User
-from app.services.notifications import create_bulk_notifications
+from app.services.notifications import create_bulk_notifications, send_user_email_notification
 
 PAIR_COOLDOWN_DAYS = 30
 MATCHING_FREQUENCIES = ("daily", "weekly", "monthly")
@@ -208,6 +208,7 @@ def run_matching_round(
     created_pairs = 0
     created_match_ids: List[int] = []
     matched_user_ids: List[int] = []
+    email_pairs: List[Tuple[User, User]] = []
 
     for _, score, user1, user2 in candidate_pairs:
         if user1.id in selected_user_ids or user2.id in selected_user_ids:
@@ -236,6 +237,7 @@ def run_matching_round(
         matched_user_ids.extend([user1.id, user2.id])
         created_match_ids.append(match.id)
         created_pairs += 1
+        email_pairs.append((user1, user2))
 
     if matched_user_ids:
         processed_at = datetime.now(timezone.utc)
@@ -248,6 +250,28 @@ def run_matching_round(
             request.processed_at = processed_at
 
     db.commit()
+
+    for user1, user2 in email_pairs:
+        send_user_email_notification(
+            user1,
+            subject="A new match is ready for you",
+            body=(
+                f"Hello {user1.name or 'there'},\n\n"
+                f"You have a new match with {user2.name or 'another member'}.\n"
+                "Open your cabinet to review the profile and decide whether to accept the match.\n\n"
+                f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+            ),
+        )
+        send_user_email_notification(
+            user2,
+            subject="A new match is ready for you",
+            body=(
+                f"Hello {user2.name or 'there'},\n\n"
+                f"You have a new match with {user1.name or 'another member'}.\n"
+                "Open your cabinet to review the profile and decide whether to accept the match.\n\n"
+                f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+            ),
+        )
 
     return {
         "ready_users": len(ready_users),

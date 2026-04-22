@@ -17,7 +17,7 @@ from app.core.db import get_db
 from app.core.templating import render_fragment, templates
 from app.models import Match, MatchMessage, MatchParticipantState, MatchRequest, User, UserNotification
 from app.services.matching import cancel_match_request_queue, get_user_pending_request, is_profile_ready, join_match_request_queue
-from app.services.notifications import create_notification
+from app.services.notifications import create_notification, send_user_email_notification
 from app.utils.linkedin_oauth import (
     build_authorization_url,
     build_state_token,
@@ -1531,11 +1531,47 @@ def cabinet_match_accept(
             user.matches_count = (user.matches_count or 0) + 1
             if partner:
                 partner.matches_count = (partner.matches_count or 0) + 1
+                create_notification(
+                    db,
+                    user_id=partner.id,
+                    type="match",
+                    title="Your match was accepted",
+                    body=f"{user.name or 'Your match'} accepted the match. You can now chat and coordinate the meeting.",
+                    link="/cabinet",
+                )
+            create_notification(
+                db,
+                user_id=user.id,
+                type="match",
+                title="Mutual match confirmed",
+                body="Both sides accepted the match. You can now continue in chat.",
+                link="/cabinet",
+            )
     else:
         match.status = "pending"
         match.completed_at = None
 
     db.commit()
+    if match.status == "accepted":
+        send_user_email_notification(
+            user,
+            subject="Your match is now mutual",
+            body=(
+                f"Hello {user.name or 'there'},\n\n"
+                "Both sides accepted the match. You can now continue the conversation in chat and agree on the details.\n\n"
+                f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+            ),
+        )
+        if partner:
+            send_user_email_notification(
+                partner,
+                subject="Your match is now mutual",
+                body=(
+                    f"Hello {partner.name or 'there'},\n\n"
+                    "Both sides accepted the match. You can now continue the conversation in chat and agree on the details.\n\n"
+                    f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+                ),
+            )
     if _is_ajax(request):
         return JSONResponse({"ok": True, "match_id": match.id, "status": match.status})
     return _redirect_to_cabinet()
@@ -1564,10 +1600,49 @@ def cabinet_match_reject(
     match.status = "rejected"
     if match.user1_id == user.id:
         match.user1_accepted = False
+        partner = match.user2
     else:
         match.user2_accepted = False
+        partner = match.user1
+
+    create_notification(
+        db,
+        user_id=user.id,
+        type="match",
+        title="Match closed",
+        body="This match was closed and will no longer wait for a decision.",
+        link="/cabinet",
+    )
+    if partner:
+        create_notification(
+            db,
+            user_id=partner.id,
+            type="match",
+            title="Match closed",
+            body=f"{user.name or 'A member'} declined the match.",
+            link="/cabinet",
+        )
 
     db.commit()
+    send_user_email_notification(
+        user,
+        subject="A match was closed",
+        body=(
+            f"Hello {user.name or 'there'},\n\n"
+            "This match was closed and is no longer waiting for a decision.\n\n"
+            f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+        ),
+    )
+    if partner:
+        send_user_email_notification(
+            partner,
+            subject="A match was closed",
+            body=(
+                f"Hello {partner.name or 'there'},\n\n"
+                f"{user.name or 'A member'} declined the match, so this round was closed.\n\n"
+                f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+            ),
+        )
     if _is_ajax(request):
         return JSONResponse({"ok": True, "match_id": match.id, "status": match.status})
     return _redirect_to_cabinet()

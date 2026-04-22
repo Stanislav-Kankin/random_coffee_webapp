@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import logging
 from typing import Iterable
 
 from sqlalchemy.orm import Session
 
-from app.models import UserNotification
+from app.models import User, UserNotification
+from app.utils.email_delivery import send_email
+
+logger = logging.getLogger(__name__)
 
 
 def create_notification(
@@ -49,3 +53,25 @@ def create_bulk_notifications(
             body=body,
             link=link,
         )
+
+
+def send_user_email_notification(
+    user: User | None,
+    *,
+    subject: str,
+    body: str,
+) -> bool:
+    if not user or not user.email:
+        logger.info("Skip email notification: user has no email", extra={"user_id": getattr(user, "id", None)})
+        return False
+
+    try:
+        sent = send_email(to_email=user.email, subject=subject, text_body=body)
+        if sent:
+            logger.info("Email notification sent", extra={"user_id": user.id, "email": user.email, "subject": subject})
+        else:
+            logger.warning("Email notification skipped by configuration", extra={"user_id": user.id, "email": user.email, "subject": subject})
+        return sent
+    except Exception:
+        logger.exception("Email notification failed", extra={"user_id": user.id, "email": user.email, "subject": subject})
+        return False

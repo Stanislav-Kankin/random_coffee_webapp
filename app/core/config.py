@@ -172,7 +172,7 @@ class Settings:
         default_factory=lambda: _get_env_bool("SMTP_USE_SSL", False)
     )
     MESSAGE_EMAIL_DELAY_SECONDS: int = field(
-        default_factory=lambda: _get_env_int("MESSAGE_EMAIL_DELAY_SECONDS", 600)
+        default_factory=lambda: _get_env_int("MESSAGE_EMAIL_DELAY_SECONDS", 300)
     )
     MESSAGE_EMAIL_POLL_SECONDS: int = field(
         default_factory=lambda: _get_env_int("MESSAGE_EMAIL_POLL_SECONDS", 15)
