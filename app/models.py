@@ -107,6 +107,7 @@ class Match(Base):
         DateTime(timezone=True),
         server_default=func.now(),
     )
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     user1: Mapped["User"] = relationship(
         back_populates="matches_as_user1",
@@ -159,3 +160,20 @@ class MatchMessage(Base):
 
     match: Mapped["Match"] = relationship(back_populates="messages")
     author: Mapped["User"] = relationship()
+
+
+class MatchingSettings(Base):
+    __tablename__ = "matching_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    auto_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    frequency: Mapped[str] = mapped_column(String(32), default="weekly")
+    min_active_users: Mapped[int] = mapped_column(Integer, default=10)
+    next_run_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_run_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_result: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+    )

@@ -7,6 +7,7 @@ from app.core.db import init_db
 from app.routers.public import router as public_router
 from app.routers.cabinet import router as cabinet_router
 from app.routers.admin import router as admin_router
+from app.utils.matching_scheduler import start_matching_scheduler
 from app.utils.notifications import start_notification_worker
 
 
@@ -29,6 +30,7 @@ def on_startup() -> None:
     """
     init_db()
     start_notification_worker()
+    start_matching_scheduler()
 
 
 # Статика

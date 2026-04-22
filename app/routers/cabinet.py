@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi.responses import FileResponse
 from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -605,7 +606,10 @@ def _build_messages_list(match: Match, user: User) -> List[Dict]:
             "text": msg.text,
             "attachment_name": msg.attachment_name,
             "attachment_url": msg.attachment_path,
+            "attachment_download_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
             "attachment_size": msg.attachment_size,
+            "attachment_content_type": msg.attachment_content_type,
+            "attachment_is_image": bool((msg.attachment_content_type or "").startswith("image/")),
             "created_at": msg.created_at,
             "read_at": msg.read_at,
         }
@@ -1229,12 +1233,14 @@ def cabinet_match_accept(
 
     if match.user1_accepted and match.user2_accepted:
         match.status = "accepted"
+        match.completed_at = datetime.now(timezone.utc)
         if not was_accepted:
             user.matches_count = (user.matches_count or 0) + 1
             if partner:
                 partner.matches_count = (partner.matches_count or 0) + 1
     else:
         match.status = "pending"
+        match.completed_at = None
 
     db.commit()
     if _is_ajax(request):
@@ -1402,10 +1408,42 @@ def cabinet_match_messages_json(
                 "text": msg.text,
                 "attachment_name": msg.attachment_name,
                 "attachment_url": msg.attachment_path,
+                "attachment_download_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
                 "attachment_size": msg.attachment_size,
+                "attachment_content_type": msg.attachment_content_type,
+                "attachment_is_image": bool((msg.attachment_content_type or "").startswith("image/")),
                 "created_at": msg.created_at.isoformat() if msg.created_at else None,
                 "read_at": msg.read_at.isoformat() if msg.read_at else None,
             }
         )
 
     return {"messages": messages}
+
+
+@router.get("/message/{message_id}/download")
+def cabinet_message_download(
+    request: Request,
+    message_id: int,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    message = db.get(MatchMessage, message_id)
+    if not message or not message.match:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    match = message.match
+    if match.user1_id != user.id and match.user2_id != user.id:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    target = _message_file_path(message.attachment_path)
+    if not target or not target.exists():
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    return FileResponse(
+        path=target,
+        media_type=message.attachment_content_type or "application/octet-stream",
+        filename=message.attachment_name or target.name,
+    )

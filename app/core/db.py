@@ -54,6 +54,7 @@ def _ensure_schema_updates() -> None:
             connection.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE"))
 
         message_columns = {column["name"] for column in inspector.get_columns("match_messages")} if "match_messages" in inspector.get_table_names() else set()
+        match_columns = {column["name"] for column in inspector.get_columns("matches")} if "matches" in inspector.get_table_names() else set()
         if "match_messages" in inspector.get_table_names():
             if "read_at" not in message_columns:
                 connection.execute(text("ALTER TABLE match_messages ADD COLUMN read_at TIMESTAMP NULL"))
@@ -67,6 +68,9 @@ def _ensure_schema_updates() -> None:
                 connection.execute(text("ALTER TABLE match_messages ADD COLUMN attachment_content_type VARCHAR(255)"))
             if "attachment_size" not in message_columns:
                 connection.execute(text("ALTER TABLE match_messages ADD COLUMN attachment_size INTEGER"))
+        if "matches" in inspector.get_table_names():
+            if "completed_at" not in match_columns:
+                connection.execute(text("ALTER TABLE matches ADD COLUMN completed_at TIMESTAMP NULL"))
 
 
 def init_db() -> None:

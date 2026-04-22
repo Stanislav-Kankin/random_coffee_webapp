@@ -455,10 +455,10 @@
                 wrapper.dataset.messageIsSelf = msg.is_self ? "true" : "false";
 
                 const bubble = document.createElement("div");
-                bubble.className = "max-w-[85%] rounded-3xl px-3 py-2 text-sm " + (
+                bubble.className = "max-w-[85%] rounded-3xl border px-3 py-2 text-sm shadow-sm " + (
                     msg.is_self
-                        ? "rounded-br-lg bg-emerald-400 text-slate-950"
-                        : "rounded-bl-lg bg-slate-800 text-slate-100"
+                        ? "rounded-br-lg border-emerald-300/45 bg-emerald-400/95 text-slate-950"
+                        : "rounded-bl-lg border-sky-200/80 bg-white/92 text-slate-800"
                 );
 
                 const textNode = document.createElement("p");
@@ -469,8 +469,23 @@
                 }
 
                 if (msg.attachment_url) {
+                    if (msg.attachment_is_image) {
+                        const imageLink = document.createElement("a");
+                        imageLink.href = msg.attachment_url;
+                        imageLink.target = "_blank";
+                        imageLink.rel = "noreferrer";
+                        imageLink.className = "mt-2 block overflow-hidden rounded-2xl border border-current/15 bg-white/35";
+
+                        const imageNode = document.createElement("img");
+                        imageNode.src = msg.attachment_url;
+                        imageNode.alt = msg.attachment_name || chatCopy.attachmentGeneric;
+                        imageNode.className = "max-h-52 w-full object-cover";
+                        imageLink.appendChild(imageNode);
+                        bubble.appendChild(imageLink);
+                    }
+
                     const attachmentLink = document.createElement("a");
-                    attachmentLink.href = msg.attachment_url;
+                    attachmentLink.href = msg.attachment_download_url || msg.attachment_url;
                     attachmentLink.target = "_blank";
                     attachmentLink.rel = "noreferrer";
                     attachmentLink.className = "mt-2 inline-flex max-w-full items-center gap-2 rounded-2xl border border-current/20 bg-white/30 px-3 py-2 text-xs font-semibold underline-offset-2 hover:underline";
@@ -488,9 +503,12 @@
                 }
 
                 const metaNode = document.createElement("div");
-                metaNode.className = "mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-70";
+                metaNode.className = "mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] " + (
+                    msg.is_self ? "text-slate-700/80" : "text-slate-500"
+                );
 
                 const authorNode = document.createElement("span");
+                authorNode.className = "font-medium";
                 authorNode.textContent = msg.is_self ? chatCopy.you : chatCopy.partner;
 
                 const metaRight = document.createElement("div");
