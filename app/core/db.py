@@ -50,6 +50,8 @@ def _ensure_schema_updates() -> None:
             connection.execute(text("ALTER TABLE users ADD COLUMN linkedin_avatar_url VARCHAR(1024)"))
         if "auth_provider" not in user_columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN auth_provider VARCHAR(32)"))
+        if "is_active" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT 1"))
 
         message_columns = {column["name"] for column in inspector.get_columns("match_messages")} if "match_messages" in inspector.get_table_names() else set()
         if "match_messages" in inspector.get_table_names():
@@ -57,6 +59,14 @@ def _ensure_schema_updates() -> None:
                 connection.execute(text("ALTER TABLE match_messages ADD COLUMN read_at TIMESTAMP NULL"))
             if "email_notified_at" not in message_columns:
                 connection.execute(text("ALTER TABLE match_messages ADD COLUMN email_notified_at TIMESTAMP NULL"))
+            if "attachment_name" not in message_columns:
+                connection.execute(text("ALTER TABLE match_messages ADD COLUMN attachment_name VARCHAR(255)"))
+            if "attachment_path" not in message_columns:
+                connection.execute(text("ALTER TABLE match_messages ADD COLUMN attachment_path VARCHAR(512)"))
+            if "attachment_content_type" not in message_columns:
+                connection.execute(text("ALTER TABLE match_messages ADD COLUMN attachment_content_type VARCHAR(255)"))
+            if "attachment_size" not in message_columns:
+                connection.execute(text("ALTER TABLE match_messages ADD COLUMN attachment_size INTEGER"))
 
 
 def init_db() -> None:

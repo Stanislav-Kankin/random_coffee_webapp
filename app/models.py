@@ -39,6 +39,7 @@ class User(Base):
     linkedin_avatar_url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     auth_provider: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     avatar_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     # Каналы связи и контакты
     # contact_channels — JSON строка с флагами, типа:
@@ -144,6 +145,10 @@ class MatchMessage(Base):
     )
 
     text: Mapped[str] = mapped_column(Text, nullable=False)
+    attachment_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    attachment_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    attachment_content_type: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    attachment_size: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     email_notified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 

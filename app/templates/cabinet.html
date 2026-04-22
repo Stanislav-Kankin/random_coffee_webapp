@@ -91,16 +91,21 @@
         <aside data-aos="fade-right">
             <div class="panel rounded-[2rem] p-6">
                 <div class="flex items-center gap-4">
-                    {% if avatar.image_url %}
-                    <img
-                        src="{{ avatar.image_url }}"
-                        alt="{{ user.name or t('cabinet.profile.no_name') }}"
-                        class="h-16 w-16 rounded-[1.4rem] border border-slate-700/70 object-cover shadow-lg">
-                    {% else %}
-                    <div class="flex h-16 w-16 items-center justify-center rounded-[1.4rem] shadow-lg" style="background-color: {{ avatar.color }}">
-                        <span class="text-xl font-bold text-slate-950">{{ avatar.initials }}</span>
+                    <div class="relative">
+                        {% if avatar.image_url %}
+                        <img
+                            src="{{ avatar.image_url }}"
+                            alt="{{ user.name or t('cabinet.profile.no_name') }}"
+                            class="h-16 w-16 rounded-[1.4rem] border border-slate-700/70 object-cover shadow-lg">
+                        {% else %}
+                        <div class="flex h-16 w-16 items-center justify-center rounded-[1.4rem] shadow-lg" style="background-color: {{ avatar.color }}">
+                            <span class="text-xl font-bold text-slate-950">{{ avatar.initials }}</span>
+                        </div>
+                        {% endif %}
+                        <span class="absolute -bottom-1 -right-1 inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-white shadow-sm {{ user_status.dot_class }}">
+                            <span class="sr-only">{{ user_status.label }}</span>
+                        </span>
                     </div>
-                    {% endif %}
 
                     <div class="min-w-0">
                         <h1 class="truncate text-2xl font-semibold text-slate-50">
@@ -114,10 +119,38 @@
                             {% if user.city and user.profession %} &middot; {% endif %}
                             {% if user.profession %}{{ user.profession }}{% endif %}
                         </p>
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold {{ user_status.chip_class }}">
+                                <span class="h-2.5 w-2.5 rounded-full {{ user_status.dot_class }}"></span>
+                                {{ user_status.label }}
+                            </span>
+                        </div>
                     </div>
                 </div>
 
                 <div class="mt-6 space-y-5">
+                    <div class="rounded-[1.6rem] border border-slate-800/80 bg-slate-950/45 px-4 py-4">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.status.title") }}</p>
+                                <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("cabinet.status.caption") }}</p>
+                            </div>
+                            <form method="post" action="/cabinet/status" class="flex flex-wrap gap-2">
+                                <button type="submit" name="status_value" value="active"
+                                    class="inline-flex items-center rounded-2xl border px-4 py-2 text-sm font-semibold transition {% if user.is_active %}border-emerald-300/35 bg-emerald-300/12 text-emerald-700{% else %}border-slate-300/60 bg-white/70 text-slate-600 hover:border-emerald-300/35 hover:bg-emerald-300/10 hover:text-emerald-700{% endif %}">
+                                    {{ t("cabinet.status.active") }}
+                                </button>
+                                <button type="submit" name="status_value" value="inactive"
+                                    class="inline-flex items-center rounded-2xl border px-4 py-2 text-sm font-semibold transition {% if not user.is_active %}border-slate-300/60 bg-slate-200/70 text-slate-700{% else %}border-slate-300/60 bg-white/70 text-slate-600 hover:bg-slate-100{% endif %}">
+                                    {{ t("cabinet.status.inactive") }}
+                                </button>
+                            </form>
+                        </div>
+                        {% if not user.is_active %}
+                        <p class="mt-3 text-sm leading-7 text-slate-500">{{ t("cabinet.status.inactive_hint") }}</p>
+                        {% endif %}
+                    </div>
+
                     {% if profile_completion %}
                     {% if profile_completion.tone == "green" %}
                         {% set progress_bar = "from-sky-400 via-sky-300 to-sky-200" %}
@@ -313,6 +346,8 @@
             partner: {{ t("cabinet.chat.partner")|tojson }},
             sent: {{ t("cabinet.chat.sent")|tojson }},
             seen: {{ t("cabinet.chat.seen")|tojson }},
+            attachmentLabel: {{ t("cabinet.chat.attachment_label")|tojson }},
+            attachmentGeneric: {{ t("cabinet.chat.attachment_generic")|tojson }},
         };
         const pendingRefreshMs = 5000;
         const chatRefreshMs = 3000;
@@ -429,6 +464,28 @@
                 const textNode = document.createElement("p");
                 textNode.className = "whitespace-pre-wrap break-words";
                 textNode.textContent = msg.text;
+                if (msg.text) {
+                    bubble.appendChild(textNode);
+                }
+
+                if (msg.attachment_url) {
+                    const attachmentLink = document.createElement("a");
+                    attachmentLink.href = msg.attachment_url;
+                    attachmentLink.target = "_blank";
+                    attachmentLink.rel = "noreferrer";
+                    attachmentLink.className = "mt-2 inline-flex max-w-full items-center gap-2 rounded-2xl border border-current/20 bg-white/30 px-3 py-2 text-xs font-semibold underline-offset-2 hover:underline";
+
+                    const attachmentLabel = document.createElement("span");
+                    attachmentLabel.textContent = chatCopy.attachmentLabel;
+                    attachmentLink.appendChild(attachmentLabel);
+
+                    const attachmentName = document.createElement("span");
+                    attachmentName.className = "truncate";
+                    attachmentName.textContent = msg.attachment_name || chatCopy.attachmentGeneric;
+                    attachmentLink.appendChild(attachmentName);
+
+                    bubble.appendChild(attachmentLink);
+                }
 
                 const metaNode = document.createElement("div");
                 metaNode.className = "mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] opacity-70";
@@ -453,7 +510,6 @@
                 metaNode.appendChild(authorNode);
                 metaNode.appendChild(metaRight);
 
-                bubble.appendChild(textNode);
                 bubble.appendChild(metaNode);
                 wrapper.appendChild(bubble);
                 container.appendChild(wrapper);
@@ -482,7 +538,15 @@
         async function fetchJson(url, options) {
             const response = await fetch(url, options);
             if (!response.ok) {
-                throw new Error("Request failed");
+                let message = "Request failed";
+                try {
+                    const payload = await response.json();
+                    if (payload && payload.error) {
+                        message = payload.error;
+                    }
+                } catch (error) {
+                }
+                throw new Error(message);
             }
             return response.json();
         }
@@ -704,14 +768,23 @@
             }
 
             const input = chatForm.querySelector("input[name='message_text']");
+            const attachmentInput = chatForm.querySelector("[data-chat-attachment-input]");
+            const errorNode = chatForm.querySelector("[data-chat-error]");
+            const attachmentNameNode = chatForm.querySelector("[data-chat-attachment-name]");
             const submitter = chatForm.querySelector("button[type='submit']");
             if (!input) {
                 return;
             }
 
             const messageText = input.value.trim();
-            if (!messageText) {
+            const hasAttachment = Boolean(attachmentInput && attachmentInput.files && attachmentInput.files.length > 0);
+            if (!messageText && !hasAttachment) {
                 return;
+            }
+
+            if (errorNode) {
+                errorNode.textContent = "";
+                errorNode.classList.add("hidden");
             }
 
             if (submitter) {
@@ -728,15 +801,43 @@
                     },
                 });
                 chatForm.reset();
+                if (attachmentNameNode) {
+                    attachmentNameNode.textContent = "";
+                }
                 await refreshChat(matchId, true);
             } catch (error) {
-                window.location.href = "/cabinet";
+                if (errorNode) {
+                    errorNode.textContent = error && error.message ? error.message : "Unable to send the message.";
+                    errorNode.classList.remove("hidden");
+                } else {
+                    window.location.href = "/cabinet";
+                }
             } finally {
                 if (submitter) {
                     submitter.disabled = false;
                     submitter.classList.remove("opacity-70");
                 }
             }
+        });
+
+        document.addEventListener("change", function (event) {
+            const input = event.target.closest("[data-chat-attachment-input]");
+            if (!input) {
+                return;
+            }
+
+            const matchId = input.getAttribute("data-match-id");
+            if (!matchId) {
+                return;
+            }
+
+            const target = document.querySelector('[data-chat-attachment-name][data-match-id="' + matchId + '"]');
+            if (!target) {
+                return;
+            }
+
+            const fileName = input.files && input.files[0] ? input.files[0].name : "";
+            target.textContent = fileName;
         });
 
         primeChatSignatures();

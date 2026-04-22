@@ -33,12 +33,31 @@ PROFILE_NUDGE_SESSION_KEY = "profile_nudge_once"
 USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 PASSWORD_SPECIAL_CHARS = "!@#$%^&*_.-?"
 ALLOWED_COMMUNICATIONS = {"video"}
+STATUS_OPTIONS = {"active", "inactive"}
 ALLOWED_AVATAR_CONTENT_TYPES = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
     "image/webp": ".webp",
 }
 ALLOWED_AVATAR_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+ALLOWED_MESSAGE_ATTACHMENT_EXTENSIONS = {
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".gif",
+    ".pdf",
+    ".txt",
+    ".doc",
+    ".docx",
+    ".xls",
+    ".xlsx",
+    ".ppt",
+    ".pptx",
+    ".zip",
+    ".rar",
+    ".csv",
+}
 DEFAULT_VIDEO_PLATFORM = "Zoom / Google Meet"
 ONBOARDING_GOAL_OPTIONS = (
     "meaningful_conversations",
@@ -381,6 +400,85 @@ def _delete_avatar_file(avatar_path: Optional[str]) -> None:
         target.unlink(missing_ok=True)
 
 
+def _message_storage_dir() -> Path:
+    settings.MESSAGE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    return settings.MESSAGE_UPLOAD_DIR
+
+
+def _message_file_path(attachment_path: Optional[str]) -> Optional[Path]:
+    if not attachment_path:
+        return None
+
+    filename = Path(attachment_path).name
+    if not filename:
+        return None
+
+    resolved = (_message_storage_dir() / filename).resolve()
+    upload_root = _message_storage_dir().resolve()
+
+    try:
+        resolved.relative_to(upload_root)
+    except ValueError:
+        return None
+
+    return resolved
+
+
+def _status_meta(request: Request, is_active: bool) -> Dict[str, str]:
+    if is_active:
+        return {
+            "value": "active",
+            "label": _tr(request, "cabinet.status.active"),
+            "chip_class": "border-emerald-300/35 bg-emerald-300/12 text-emerald-700",
+            "dot_class": "bg-emerald-400",
+        }
+    return {
+        "value": "inactive",
+        "label": _tr(request, "cabinet.status.inactive"),
+        "chip_class": "border-slate-300/60 bg-slate-200/60 text-slate-600",
+        "dot_class": "bg-slate-400",
+    }
+
+
+def _safe_attachment_display_name(filename: str) -> str:
+    cleaned = Path(filename or "").name.strip()
+    if not cleaned:
+        return ""
+    return re.sub(r"[^A-Za-z0-9А-Яа-я._()\- ]+", "_", cleaned)[:180].strip() or "file"
+
+
+def _prepare_message_attachment(
+    request: Request,
+    attachment: Optional[UploadFile],
+) -> Optional[Tuple[bytes, str, str, str, int]]:
+    if not attachment or not attachment.filename:
+        return None
+
+    display_name = _safe_attachment_display_name(attachment.filename)
+    if not display_name:
+        raise ValueError(_tr(request, "cabinet.chat.attachment_invalid"))
+
+    suffix = Path(display_name).suffix.lower()
+    if suffix not in ALLOWED_MESSAGE_ATTACHMENT_EXTENSIONS:
+        raise ValueError(_tr(request, "cabinet.chat.attachment_type"))
+
+    payload = attachment.file.read(settings.MAX_MESSAGE_ATTACHMENT_SIZE_BYTES + 1)
+    if not payload:
+        raise ValueError(_tr(request, "cabinet.chat.attachment_empty"))
+    if len(payload) > settings.MAX_MESSAGE_ATTACHMENT_SIZE_BYTES:
+        raise ValueError(_tr(request, "cabinet.chat.attachment_size"))
+
+    content_type = (attachment.content_type or "application/octet-stream").strip() or "application/octet-stream"
+    return payload, suffix, display_name, content_type, len(payload)
+
+
+def _save_message_attachment(match_id: int, payload: bytes, suffix: str) -> str:
+    filename = f"match-{match_id}-{secrets.token_hex(8)}{suffix}"
+    target = _message_storage_dir() / filename
+    target.write_bytes(payload)
+    return f"{settings.MESSAGE_UPLOAD_WEB_PREFIX}/{filename}"
+
+
 def _prepare_avatar_upload(
     request: Request,
     profile_photo: Optional[UploadFile],
@@ -438,6 +536,7 @@ def _build_avatar(user: User) -> Dict[str, Optional[str]]:
         "initials": initials,
         "color": palette[idx],
         "image_url": user.avatar_path or user.linkedin_avatar_url,
+        "is_active": bool(user.is_active),
     }
 
 
@@ -504,6 +603,9 @@ def _build_messages_list(match: Match, user: User) -> List[Dict]:
             "author_id": msg.author_id,
             "is_self": msg.author_id == user.id,
             "text": msg.text,
+            "attachment_name": msg.attachment_name,
+            "attachment_url": msg.attachment_path,
+            "attachment_size": msg.attachment_size,
             "created_at": msg.created_at,
             "read_at": msg.read_at,
         }
@@ -524,7 +626,7 @@ def _mark_messages_as_read(db: Session, match: Match, viewer: User) -> bool:
     return changed
 
 
-def _build_match_item(match: Match, user: User) -> Optional[Dict]:
+def _build_match_item(request: Request, match: Match, user: User) -> Optional[Dict]:
     user_channels = _parse_channels(user.contact_channels or "[]")
     if match.user1_id == user.id:
         partner = match.user2
@@ -550,6 +652,7 @@ def _build_match_item(match: Match, user: User) -> Optional[Dict]:
         "created_at": match.created_at,
         "partner": partner,
         "partner_avatar": _build_avatar(partner),
+        "partner_status": _status_meta(request, bool(partner.is_active)),
         "partner_goal_tags": _build_goal_tags(partner),
         "partner_interest_tags": _build_interest_tags(partner),
         "channels": {
@@ -563,7 +666,7 @@ def _build_match_item(match: Match, user: User) -> Optional[Dict]:
     }
 
 
-def _build_match_items(db: Session, user: User) -> List[Dict]:
+def _build_match_items(request: Request, db: Session, user: User) -> List[Dict]:
     query = (
         db.query(Match)
         .filter(or_(Match.user1_id == user.id, Match.user2_id == user.id))
@@ -572,17 +675,18 @@ def _build_match_items(db: Session, user: User) -> List[Dict]:
 
     items: List[Dict] = []
     for match in query.all():
-        item = _build_match_item(match, user)
+        item = _build_match_item(request, match, user)
         if item:
             items.append(item)
     return items
 
 
-def _render_match_card(request: Request, match_item: Dict) -> str:
+def _render_match_card(request: Request, match_item: Dict, user: User) -> str:
     return render_fragment(
         request,
         "partials/match_card.html",
         m=match_item,
+        user=user,
     )
 
 
@@ -622,7 +726,7 @@ def cabinet_root(
             },
         )
 
-    matches = _build_match_items(db, user)
+    matches = _build_match_items(request, db, user)
     changed = False
     for match in db.query(Match).filter(or_(Match.user1_id == user.id, Match.user2_id == user.id)).all():
         changed = _mark_messages_as_read(db, match, user) or changed
@@ -638,6 +742,7 @@ def cabinet_root(
             "request": request,
             "user": user,
             "avatar": _build_avatar(user),
+            "user_status": _status_meta(request, bool(user.is_active)),
             "goal_tags": _build_goal_tags(user),
             "interests_tags": _build_interest_tags(user),
             "matches": matches,
@@ -1069,6 +1174,25 @@ def cabinet_profile_edit(
     )
 
 
+@router.post("/status")
+def cabinet_status_update(
+    request: Request,
+    status_value: str = Form("active"),
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    next_status = (status_value or "").strip().lower()
+    if next_status not in STATUS_OPTIONS:
+        return _redirect_to_cabinet()
+
+    user.is_active = next_status == "active"
+    db.commit()
+    return _redirect_to_cabinet()
+
+
 @router.post("/match/{match_id}/accept")
 def cabinet_match_accept(
     request: Request,
@@ -1087,6 +1211,11 @@ def cabinet_match_accept(
         return _redirect_to_cabinet()
 
     if match.status == "rejected":
+        return _redirect_to_cabinet()
+
+    if not user.is_active:
+        if _is_ajax(request):
+            return JSONResponse(status_code=409, content={"error": _tr(request, "cabinet.status.inactive_hint")})
         return _redirect_to_cabinet()
 
     was_accepted = match.status == "accepted"
@@ -1156,6 +1285,7 @@ def cabinet_match_message(
     request: Request,
     match_id: int,
     message_text: str = Form(""),
+    attachment: Optional[UploadFile] = File(default=None),
     db: Session = Depends(get_db),
 ):
     user = _get_current_user(request, db)
@@ -1173,17 +1303,49 @@ def cabinet_match_message(
         return _redirect_to_cabinet()
 
     text = (message_text or "").strip()
-    if not text:
+    try:
+        prepared_attachment = _prepare_message_attachment(request, attachment)
+    except ValueError as exc:
+        if _is_ajax(request):
+            return JSONResponse(status_code=400, content={"error": str(exc)})
         return _redirect_to_cabinet()
+
+    if not text and not prepared_attachment:
+        if _is_ajax(request):
+            return JSONResponse(status_code=400, content={"error": _tr(request, "cabinet.chat.message_required")})
+        return _redirect_to_cabinet()
+
+    attachment_path: Optional[str] = None
+    attachment_name: Optional[str] = None
+    attachment_content_type: Optional[str] = None
+    attachment_size: Optional[int] = None
+    saved_file = False
+
+    if prepared_attachment:
+        payload, suffix, attachment_name, attachment_content_type, attachment_size = prepared_attachment
+        attachment_path = _save_message_attachment(match.id, payload, suffix)
+        saved_file = True
 
     db.add(
         MatchMessage(
             match_id=match.id,
             author_id=user.id,
             text=text,
+            attachment_name=attachment_name,
+            attachment_path=attachment_path,
+            attachment_content_type=attachment_content_type,
+            attachment_size=attachment_size,
         )
     )
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if saved_file:
+            target = _message_file_path(attachment_path)
+            if target and target.exists():
+                target.unlink(missing_ok=True)
+        raise
     if _is_ajax(request):
         return JSONResponse({"ok": True, "match_id": match.id})
     return _redirect_to_cabinet()
@@ -1206,11 +1368,11 @@ def cabinet_match_card_html(
     if _mark_messages_as_read(db, match, user):
         db.commit()
 
-    item = _build_match_item(match, user)
+    item = _build_match_item(request, match, user)
     if not item:
         return JSONResponse(status_code=404, content={"error": "match not found"})
 
-    return {"html": _render_match_card(request, item), "status": item["status"]}
+    return {"html": _render_match_card(request, item, user), "status": item["status"]}
 
 
 @router.get("/match/{match_id}/messages")
@@ -1238,6 +1400,9 @@ def cabinet_match_messages_json(
                 "author_id": msg.author_id,
                 "is_self": msg.author_id == user.id,
                 "text": msg.text,
+                "attachment_name": msg.attachment_name,
+                "attachment_url": msg.attachment_path,
+                "attachment_size": msg.attachment_size,
                 "created_at": msg.created_at.isoformat() if msg.created_at else None,
                 "read_at": msg.read_at.isoformat() if msg.read_at else None,
             }

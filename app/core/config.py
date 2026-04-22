@@ -88,8 +88,13 @@ class Settings:
     STATIC_ROOT: Path = field(default_factory=_static_root)
     AVATAR_UPLOAD_DIR: Path = field(default_factory=lambda: _static_root() / "uploads" / "avatars")
     AVATAR_UPLOAD_WEB_PREFIX: str = field(default="/static/uploads/avatars")
+    MESSAGE_UPLOAD_DIR: Path = field(default_factory=lambda: _static_root() / "uploads" / "messages")
+    MESSAGE_UPLOAD_WEB_PREFIX: str = field(default="/static/uploads/messages")
     MAX_AVATAR_SIZE_BYTES: int = field(
         default_factory=lambda: _get_env_int("MAX_AVATAR_SIZE_BYTES", 5 * 1024 * 1024)
+    )
+    MAX_MESSAGE_ATTACHMENT_SIZE_BYTES: int = field(
+        default_factory=lambda: _get_env_int("MAX_MESSAGE_ATTACHMENT_SIZE_BYTES", 10 * 1024 * 1024)
     )
     # Режим работы: dev / prod
     ENV: str = field(default_factory=lambda: os.getenv("ENV", "dev"))

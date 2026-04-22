@@ -53,12 +53,12 @@
 
         .ambient-photo {
             background-image:
-                linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(247, 251, 255, 0.48)),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(247, 251, 255, 0.34)),
                 url("/static/images/coworking-coffee-bg-v1.png");
             background-size: cover;
             background-position: center;
             filter: saturate(0.9) contrast(1) brightness(1.04);
-            opacity: 0.36;
+            opacity: 0.48;
         }
 
         .display-font {
@@ -208,19 +208,19 @@
 
     {% set current_path = request.url.path %}
 
-    <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/62 backdrop-blur-xl">
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4">
-            <a href="/" class="flex items-center gap-4">
-                <span class="brand-shell inline-flex rounded-[1.5rem] border border-slate-700/70 p-2.5 shadow-lg">
-                    <img src="/static/brand/mixin-mark.svg?v=1" alt="{{ t('brand.name') }}" class="h-10 w-10">
+    <header class="z-40 border-b border-slate-800/80 bg-slate-950/62 backdrop-blur-xl md:sticky md:top-0">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 md:gap-4 md:px-4 md:py-4">
+            <a href="/" class="flex items-center gap-3 md:gap-4">
+                <span class="brand-shell inline-flex rounded-[1.35rem] border border-slate-700/70 p-2 shadow-lg md:rounded-[1.5rem] md:p-2.5">
+                    <img src="/static/brand/mixin-mark.svg?v=1" alt="{{ t('brand.name') }}" class="h-8 w-8 md:h-10 md:w-10">
                 </span>
                 <div class="min-w-0">
-                    <p class="text-2xl font-semibold tracking-[-0.03em] text-slate-100">{{ t("brand.name") }}</p>
-                    <p class="mt-0.5 text-[0.68rem] uppercase tracking-[0.24em] text-slate-500">{{ t("brand.tagline") }}</p>
+                    <p class="text-xl font-semibold tracking-[-0.03em] text-slate-100 md:text-2xl">{{ t("brand.name") }}</p>
+                    <p class="mt-0.5 text-[0.58rem] uppercase tracking-[0.18em] text-slate-500 md:text-[0.68rem] md:tracking-[0.24em]">{{ t("brand.tagline") }}</p>
                 </div>
             </a>
 
-            <div class="flex flex-wrap items-center justify-end gap-3">
+            <div class="flex flex-wrap items-center justify-end gap-2 md:gap-3">
                 <nav class="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-800/80 bg-slate-900/52 p-1 text-sm">
                     <a href="/"
                         class="rounded-xl px-3 py-2 transition {% if current_path == '/' %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
@@ -243,7 +243,7 @@
                 <div class="flex items-center rounded-2xl border border-slate-800/80 bg-slate-900/52 p-1 text-xs font-semibold tracking-[0.18em] text-slate-300">
                     {% for option in language_options %}
                     <a href="{{ option.url }}"
-                        class="rounded-xl px-3 py-2 transition {% if option.active %}bg-amber-300 text-slate-950 shadow-sm{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
+                        class="rounded-xl px-2.5 py-2 transition md:px-3 {% if option.active %}bg-amber-300 text-slate-950 shadow-sm{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
                         {{ option.label }}
                     </a>
                     {% endfor %}

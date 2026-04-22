@@ -38,6 +38,9 @@ def _build_message_email(match: Match, message: MatchMessage) -> tuple[str, str]
 
     sender_name = (sender.name if sender else "") or "Someone"
     preview = (message.text or "").strip()
+    if message.attachment_name:
+        attachment_line = f"[Attachment: {message.attachment_name}]"
+        preview = f"{preview}\n{attachment_line}".strip() if preview else attachment_line
     if len(preview) > 220:
         preview = preview[:217].rstrip() + "..."
 
