@@ -1,0 +1,78 @@
+{% set hidden_mode = hidden_mode|default(false) %}
+<details class="panel rounded-[1.8rem] p-5" {% if m.unread_count %}open{% endif %}>
+    <summary class="flex cursor-pointer list-none items-center justify-between gap-4">
+        <div class="flex min-w-0 items-center gap-4">
+            <div class="relative">
+                {% if m.partner_avatar.image_url %}
+                <img
+                    src="{{ m.partner_avatar.image_url }}"
+                    alt="{{ m.partner.name or t('cabinet.chat.partner') }}"
+                    class="h-12 w-12 rounded-[1rem] border border-slate-200/70 object-cover shadow-sm">
+                {% else %}
+                <div class="flex h-12 w-12 items-center justify-center rounded-[1rem] shadow-sm" style="background-color: {{ m.partner_avatar.color }}">
+                    <span class="text-base font-bold text-slate-950">{{ m.partner_avatar.initials }}</span>
+                </div>
+                {% endif %}
+                <span class="absolute -bottom-1 -right-1 inline-flex h-4 w-4 rounded-full border-2 border-white {{ m.partner_status.dot_class }}"></span>
+            </div>
+
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <p class="truncate text-base font-semibold text-slate-800">{{ m.partner.name or t("cabinet.chat.partner") }}</p>
+                    <span class="rounded-full border border-emerald-300/45 bg-emerald-300/12 px-3 py-1 text-xs font-semibold text-emerald-700">
+                        {{ t("cabinet.match.status.accepted") }}
+                    </span>
+                    {% if m.is_pinned %}
+                    <span class="rounded-full border border-amber-300/45 bg-amber-300/16 px-3 py-1 text-xs font-semibold text-amber-700">
+                        {{ t("cabinet.match.pinned") }}
+                    </span>
+                    {% endif %}
+                    {% if m.unread_count %}
+                    <span class="rounded-full border border-sky-300/45 bg-sky-300/16 px-3 py-1 text-xs font-semibold text-sky-700">
+                        {{ t("cabinet.notifications.unread_count", count=m.unread_count) }}
+                    </span>
+                    {% endif %}
+                </div>
+                <p class="mt-1 text-sm text-slate-500">
+                    {% if m.partner.username %}@{{ m.partner.username }}{% endif %}
+                    {% if m.partner.username and (m.partner.city or m.partner.profession) %} · {% endif %}
+                    {% if m.partner.city %}{{ m.partner.city }}{% endif %}
+                    {% if m.partner.city and m.partner.profession %} · {% endif %}
+                    {% if m.partner.profession %}{{ m.partner.profession }}{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+            <span>{{ m.completed_at.strftime("%Y-%m-%d") if m.completed_at else (m.created_at.strftime("%Y-%m-%d") if m.created_at else "-") }}</span>
+            <span class="rounded-full border border-slate-200/80 bg-white/80 px-3 py-1 font-semibold text-slate-600">
+                {{ t("cabinet.match.expand") }}
+            </span>
+        </div>
+    </summary>
+
+    <div class="mt-4 flex flex-wrap gap-2">
+        <form method="post" action="/cabinet/match/{{ m.id }}/pin">
+            <button type="submit"
+                class="inline-flex items-center rounded-2xl border border-amber-300/45 bg-amber-300/10 px-4 py-2 text-sm font-semibold text-amber-700 transition hover:bg-amber-300/18">
+                {% if m.is_pinned %}{{ t("cabinet.match.unpin") }}{% else %}{{ t("cabinet.match.pin") }}{% endif %}
+            </button>
+        </form>
+        <form method="post" action="/cabinet/match/{{ m.id }}/hide">
+            <button type="submit"
+                class="inline-flex items-center rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white">
+                {% if hidden_mode %}{{ t("cabinet.match.unhide") }}{% else %}{{ t("cabinet.match.hide") }}{% endif %}
+            </button>
+        </form>
+        <form method="post" action="/cabinet/match/{{ m.id }}/delete">
+            <button type="submit"
+                class="inline-flex items-center rounded-2xl border border-red-200/80 bg-red-50/90 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100">
+                {{ t("cabinet.match.delete") }}
+            </button>
+        </form>
+    </div>
+
+    <div class="mt-4">
+        {% include "partials/match_card.html" %}
+    </div>
+</details>

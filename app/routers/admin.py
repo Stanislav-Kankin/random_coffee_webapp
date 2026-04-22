@@ -101,7 +101,7 @@ def admin_run_round(
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
 ):
-    result = run_matching_round(db)
+    result = run_matching_round(db, source="manual")
     matching_settings = get_matching_settings(db)
     now = datetime.now(timezone.utc)
     matching_settings.last_run_at = now
@@ -148,20 +148,18 @@ def admin_run_round(
     )
 
 
-@router.post("/settings")
-def admin_update_settings(
+@router.post("/settings/schedule")
+def admin_update_schedule(
     request: Request,
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
-    auto_enabled: Optional[str] = Form(default=None),
+    schedule_enabled: Optional[str] = Form(default=None),
     frequency: str = Form("weekly"),
-    min_active_users: int = Form(10),
     start_at: str = Form(""),
 ):
     matching_settings = get_matching_settings(db)
-    matching_settings.auto_enabled = bool(auto_enabled)
+    matching_settings.auto_enabled = bool(schedule_enabled)
     matching_settings.frequency = frequency if frequency in MATCHING_FREQUENCIES else "weekly"
-    matching_settings.min_active_users = max(1, min_active_users)
 
     if start_at.strip():
         try:
@@ -185,6 +183,37 @@ def admin_update_settings(
             "users_count": users_count,
             "matches_count": matches_count,
             "message": _tr(request, "admin.settings.saved"),
+            "recent_users": recent_users,
+            "recent_matches": recent_matches,
+            "activity": activity,
+            "matching_settings": matching_settings,
+            "matching_frequency_options": MATCHING_FREQUENCIES,
+        },
+    )
+
+
+@router.post("/settings/threshold")
+def admin_update_threshold(
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+    threshold_enabled: Optional[str] = Form(default=None),
+    min_active_users: int = Form(10),
+):
+    matching_settings = get_matching_settings(db)
+    matching_settings.threshold_enabled = bool(threshold_enabled)
+    matching_settings.min_active_users = max(2, min_active_users)
+    db.commit()
+
+    users_count, matches_count, recent_users, recent_matches, activity, matching_settings = _get_dashboard_data(db)
+    return templates.TemplateResponse(
+        "admin.html",
+        {
+            "request": request,
+            "page_title": "MixIn Admin",
+            "users_count": users_count,
+            "matches_count": matches_count,
+            "message": _tr(request, "admin.threshold.saved"),
             "recent_users": recent_users,
             "recent_matches": recent_matches,
             "activity": activity,

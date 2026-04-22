@@ -151,6 +151,76 @@
                         {% endif %}
                     </div>
 
+                    <div class="rounded-[1.6rem] border border-slate-800/80 bg-slate-950/45 px-4 py-4">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.queue.title") }}</p>
+                                <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("cabinet.queue.caption", minutes=queue_window_minutes, count=queue_size) }}</p>
+                            </div>
+                            <span class="rounded-full border border-sky-300/30 bg-sky-300/10 px-3 py-1 text-xs font-semibold text-sky-700">
+                                {{ queue_size }}
+                            </span>
+                        </div>
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            {% if queue_request %}
+                            <form method="post" action="/cabinet/queue/cancel">
+                                <button type="submit"
+                                    class="inline-flex items-center rounded-2xl border border-slate-300/60 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white">
+                                    {{ t("cabinet.queue.cancel") }}
+                                </button>
+                            </form>
+                            {% else %}
+                            <form method="post" action="/cabinet/queue/join">
+                                <button type="submit"
+                                    class="inline-flex items-center rounded-2xl bg-amber-300 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-200 {% if not user.is_active %}cursor-not-allowed opacity-60{% endif %}"
+                                    {% if not user.is_active %}disabled{% endif %}>
+                                    {{ t("cabinet.queue.join") }}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% if queue_request %}
+                        <p class="mt-3 text-sm leading-7 text-slate-300">{{ t("cabinet.queue.waiting") }}</p>
+                        {% elif not user.is_active %}
+                        <p class="mt-3 text-sm leading-7 text-slate-500">{{ t("cabinet.queue.need_active") }}</p>
+                        {% elif profile_completion.percent < 100 %}
+                        <p class="mt-3 text-sm leading-7 text-slate-500">{{ t("cabinet.queue.need_profile") }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="rounded-[1.6rem] border border-slate-800/80 bg-slate-950/45 px-4 py-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.notifications.title") }}</p>
+                                <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("cabinet.notifications.caption") }}</p>
+                            </div>
+                            <span class="rounded-full border border-amber-300/35 bg-amber-300/10 px-3 py-1 text-xs font-semibold text-amber-100" data-notification-count>
+                                {{ unread_notifications }}
+                            </span>
+                        </div>
+                        <div class="mt-4 space-y-3" data-notification-list>
+                            {% if notifications %}
+                                {% for notification in notifications %}
+                                <a href="{{ notification.link }}"
+                                    class="block rounded-2xl border px-3 py-3 text-sm transition {% if notification.is_read %}border-slate-800/70 bg-slate-950/35 text-slate-400{% else %}border-sky-300/35 bg-sky-300/10 text-slate-100{% endif %}">
+                                    <p class="font-semibold">{{ notification.title }}</p>
+                                    {% if notification.body %}
+                                    <p class="mt-1 leading-6">{{ notification.body }}</p>
+                                    {% endif %}
+                                </a>
+                                {% endfor %}
+                            {% else %}
+                            <p class="text-sm text-slate-500" data-notification-empty>{{ t("cabinet.notifications.empty") }}</p>
+                            {% endif %}
+                        </div>
+                        <form method="post" action="/cabinet/notifications/read-all" class="mt-4" data-notifications-read-all-form>
+                            <button type="submit"
+                                class="inline-flex items-center rounded-2xl border border-slate-300/60 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white">
+                                {{ t("cabinet.notifications.read_all") }}
+                            </button>
+                        </form>
+                    </div>
+
                     {% if profile_completion %}
                     {% if profile_completion.tone == "green" %}
                         {% set progress_bar = "from-sky-400 via-sky-300 to-sky-200" %}
@@ -321,16 +391,53 @@
                 </div>
             </div>
 
-            {% if not matches or matches|length == 0 %}
+            {% set visible_matches_count = (match_sections.pinned|length + match_sections.active|length + match_sections.accepted|length) if match_sections else 0 %}
+            {% if visible_matches_count == 0 and (not match_sections or match_sections.hidden|length == 0) %}
             <div class="panel rounded-[2rem] p-6 text-base leading-8 text-slate-300">
                 {{ t("cabinet.matches.empty") }}
             </div>
             {% else %}
-
             <div class="space-y-5">
-                {% for m in matches %}
-                {% include "partials/match_card.html" %}
-                {% endfor %}
+                {% if match_sections.pinned %}
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-4">
+                        <h3 class="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t("cabinet.matches.pinned") }}</h3>
+                        <span class="text-xs text-slate-500">{{ match_sections.pinned|length }}/5</span>
+                    </div>
+                    {% for m in match_sections.pinned %}
+                    {% include "partials/match_card.html" %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if match_sections.active %}
+                <div class="space-y-3">
+                    <h3 class="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t("cabinet.matches.active_section") }}</h3>
+                    {% for m in match_sections.active %}
+                    {% include "partials/match_card.html" %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if match_sections.accepted %}
+                <div class="space-y-3">
+                    <h3 class="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t("cabinet.matches.completed_section") }}</h3>
+                    {% for m in match_sections.accepted %}
+                    {% include "partials/match_compact_row.html" %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if match_sections.hidden %}
+                <div class="space-y-3">
+                    <h3 class="text-sm font-semibold uppercase tracking-[0.18em] text-slate-500">{{ t("cabinet.matches.hidden_section") }}</h3>
+                    {% for m in match_sections.hidden %}
+                    {% set hidden_mode = true %}
+                    {% include "partials/match_compact_row.html" %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
             </div>
             {% endif %}
         </div>
@@ -349,8 +456,12 @@
             attachmentLabel: {{ t("cabinet.chat.attachment_label")|tojson }},
             attachmentGeneric: {{ t("cabinet.chat.attachment_generic")|tojson }},
         };
+        const notificationCopy = {
+            empty: {{ t("cabinet.notifications.empty")|tojson }},
+        };
         const pendingRefreshMs = 5000;
         const chatRefreshMs = 3000;
+        const notificationRefreshMs = 10000;
 
         function formatMessageTime(value) {
             if (!value) {
@@ -689,6 +800,64 @@
             }
         }
 
+        function renderNotifications(items) {
+            const list = document.querySelector("[data-notification-list]");
+            if (!list) {
+                return;
+            }
+
+            list.innerHTML = "";
+            if (!items || items.length === 0) {
+                const emptyNode = document.createElement("p");
+                emptyNode.className = "text-sm text-slate-500";
+                emptyNode.textContent = notificationCopy.empty;
+                list.appendChild(emptyNode);
+                return;
+            }
+
+            items.forEach(function (item) {
+                const link = document.createElement("a");
+                link.href = item.link || "/cabinet";
+                link.className = "block rounded-2xl border px-3 py-3 text-sm transition " + (
+                    item.is_read
+                        ? "border-slate-800/70 bg-slate-950/35 text-slate-400"
+                        : "border-sky-300/35 bg-sky-300/10 text-slate-100"
+                );
+
+                const title = document.createElement("p");
+                title.className = "font-semibold";
+                title.textContent = item.title || "";
+                link.appendChild(title);
+
+                if (item.body) {
+                    const body = document.createElement("p");
+                    body.className = "mt-1 leading-6";
+                    body.textContent = item.body;
+                    link.appendChild(body);
+                }
+
+                list.appendChild(link);
+            });
+        }
+
+        async function refreshNotifications() {
+            const countNode = document.querySelector("[data-notification-count]");
+            if (!countNode) {
+                return;
+            }
+
+            try {
+                const data = await fetchJson("/cabinet/notifications/json", {
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+                });
+                countNode.textContent = String(data.unread_count || 0);
+                renderNotifications(data.items || []);
+            } catch (error) {
+            }
+        }
+
         document.addEventListener("click", function (event) {
             const jumpButton = event.target.closest("[data-chat-jump-btn]");
             if (jumpButton) {
@@ -770,6 +939,24 @@
                         submitter.disabled = false;
                         submitter.classList.remove("opacity-70");
                     }
+                }
+                return;
+            }
+
+            const notificationForm = event.target.closest("[data-notifications-read-all-form]");
+            if (notificationForm) {
+                event.preventDefault();
+                try {
+                    await fetchJson(notificationForm.action, {
+                        method: "POST",
+                        body: new FormData(notificationForm),
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest",
+                        },
+                    });
+                    await refreshNotifications();
+                } catch (error) {
+                    window.location.href = "/cabinet";
                 }
                 return;
             }
@@ -861,6 +1048,7 @@
         primeChatSignatures();
         setInterval(refreshWaitingCards, pendingRefreshMs);
         setInterval(refreshAllChats, chatRefreshMs);
+        setInterval(refreshNotifications, notificationRefreshMs);
 
         const profileNudge = document.querySelector("[data-profile-nudge]");
         const profileNudgeClose = document.querySelector("[data-profile-nudge-close]");

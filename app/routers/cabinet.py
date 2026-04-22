@@ -15,7 +15,9 @@ from app.core.config import settings
 from app.core.i18n import get_language_from_request, translate
 from app.core.db import get_db
 from app.core.templating import render_fragment, templates
-from app.models import Match, MatchMessage, User
+from app.models import Match, MatchMessage, MatchParticipantState, MatchRequest, User, UserNotification
+from app.services.matching import cancel_match_request_queue, get_user_pending_request, is_profile_ready, join_match_request_queue
+from app.services.notifications import create_notification
 from app.utils.linkedin_oauth import (
     build_authorization_url,
     build_state_token,
@@ -630,7 +632,61 @@ def _mark_messages_as_read(db: Session, match: Match, viewer: User) -> bool:
     return changed
 
 
-def _build_match_item(request: Request, match: Match, user: User) -> Optional[Dict]:
+def _get_match_participant_states(db: Session, user_id: int) -> Dict[int, MatchParticipantState]:
+    return {
+        state.match_id: state
+        for state in db.query(MatchParticipantState).filter(MatchParticipantState.user_id == user_id).all()
+    }
+
+
+def _get_or_create_match_participant_state(db: Session, match_id: int, user_id: int) -> MatchParticipantState:
+    state = (
+        db.query(MatchParticipantState)
+        .filter(MatchParticipantState.match_id == match_id, MatchParticipantState.user_id == user_id)
+        .first()
+    )
+    if state:
+        return state
+
+    state = MatchParticipantState(
+        match_id=match_id,
+        user_id=user_id,
+        updated_at=datetime.now(timezone.utc),
+    )
+    db.add(state)
+    db.flush()
+    return state
+
+
+def _count_unread_messages(match: Match, user: User) -> int:
+    return sum(
+        1
+        for msg in (match.messages or [])
+        if msg.author_id != user.id and msg.read_at is None
+    )
+
+
+def _build_notification_items(notifications: List[UserNotification]) -> List[Dict[str, Any]]:
+    return [
+        {
+            "id": notification.id,
+            "type": notification.type,
+            "title": notification.title,
+            "body": notification.body or "",
+            "link": notification.link or "/cabinet",
+            "is_read": bool(notification.is_read),
+            "created_at": notification.created_at,
+        }
+        for notification in notifications
+    ]
+
+
+def _build_match_item(
+    request: Request,
+    match: Match,
+    user: User,
+    participant_state: Optional[MatchParticipantState] = None,
+) -> Optional[Dict]:
     user_channels = _parse_channels(user.contact_channels or "[]")
     if match.user1_id == user.id:
         partner = match.user2
@@ -646,19 +702,27 @@ def _build_match_item(request: Request, match: Match, user: User) -> Optional[Di
 
     partner_channels = _parse_channels(partner.contact_channels or "[]")
     common_channels = user_channels & partner_channels
+    state = participant_state
+    unread_count = _count_unread_messages(match, user)
 
     return {
         "id": match.id,
         "status": match.status,
+        "source": match.source or "admin",
         "user_accepted": user_accepted,
         "other_accepted": other_accepted,
         "score": match.match_score,
         "created_at": match.created_at,
+        "completed_at": match.completed_at,
         "partner": partner,
         "partner_avatar": _build_avatar(partner),
         "partner_status": _status_meta(request, bool(partner.is_active)),
         "partner_goal_tags": _build_goal_tags(partner),
         "partner_interest_tags": _build_interest_tags(partner),
+        "is_pinned": bool(state and state.pinned),
+        "is_hidden": bool(state and state.hidden),
+        "is_deleted": bool(state and state.deleted_at),
+        "unread_count": unread_count,
         "channels": {
             "whatsapp": "whatsapp" in common_channels,
             "telegram": "telegram" in common_channels,
@@ -676,13 +740,45 @@ def _build_match_items(request: Request, db: Session, user: User) -> List[Dict]:
         .filter(or_(Match.user1_id == user.id, Match.user2_id == user.id))
         .order_by(Match.created_at.desc())
     )
+    participant_states = _get_match_participant_states(db, user.id)
 
     items: List[Dict] = []
     for match in query.all():
-        item = _build_match_item(request, match, user)
+        item = _build_match_item(request, match, user, participant_states.get(match.id))
         if item:
             items.append(item)
     return items
+
+
+def _partition_match_items(items: List[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    pinned: List[Dict[str, Any]] = []
+    active: List[Dict[str, Any]] = []
+    accepted: List[Dict[str, Any]] = []
+    hidden: List[Dict[str, Any]] = []
+
+    for item in items:
+        if item.get("is_deleted"):
+            continue
+        if item.get("is_hidden"):
+            hidden.append(item)
+            continue
+        if item.get("is_pinned"):
+            pinned.append(item)
+            continue
+        if item.get("status") == "accepted":
+            accepted.append(item)
+            continue
+        active.append(item)
+
+    pinned.sort(key=lambda item: (_normalize_dt(item.get("completed_at") or item.get("created_at")) or datetime.min.replace(tzinfo=timezone.utc)), reverse=True)
+    accepted.sort(key=lambda item: (_normalize_dt(item.get("completed_at") or item.get("created_at")) or datetime.min.replace(tzinfo=timezone.utc)), reverse=True)
+    hidden.sort(key=lambda item: (_normalize_dt(item.get("completed_at") or item.get("created_at")) or datetime.min.replace(tzinfo=timezone.utc)), reverse=True)
+    return {
+        "pinned": pinned,
+        "active": active,
+        "accepted": accepted,
+        "hidden": hidden,
+    }
 
 
 def _render_match_card(request: Request, match_item: Dict, user: User) -> str:
@@ -739,6 +835,21 @@ def cabinet_root(
 
     profile_completion = _build_profile_completion(request, user)
     show_profile_nudge = bool(request.session.pop(PROFILE_NUDGE_SESSION_KEY, False))
+    match_sections = _partition_match_items(matches)
+    notifications = (
+        db.query(UserNotification)
+        .filter(UserNotification.user_id == user.id)
+        .order_by(UserNotification.created_at.desc(), UserNotification.id.desc())
+        .limit(8)
+        .all()
+    )
+    unread_notifications = (
+        db.query(UserNotification)
+        .filter(UserNotification.user_id == user.id, UserNotification.is_read.is_(False))
+        .count()
+    )
+    queue_request = get_user_pending_request(db, user.id)
+    queue_size = db.query(MatchRequest).filter(MatchRequest.status == "pending").count()
 
     return templates.TemplateResponse(
         "cabinet.html",
@@ -750,8 +861,14 @@ def cabinet_root(
             "goal_tags": _build_goal_tags(user),
             "interests_tags": _build_interest_tags(user),
             "matches": matches,
+            "match_sections": match_sections,
             "profile_completion": profile_completion,
             "show_profile_nudge": show_profile_nudge,
+            "notifications": _build_notification_items(notifications),
+            "unread_notifications": unread_notifications,
+            "queue_request": queue_request,
+            "queue_size": queue_size,
+            "queue_window_minutes": settings.ON_DEMAND_MATCH_WINDOW_MINUTES,
         },
     )
 
@@ -1197,6 +1314,88 @@ def cabinet_status_update(
     return _redirect_to_cabinet()
 
 
+@router.post("/queue/join")
+def cabinet_queue_join(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    if not is_profile_ready(user):
+        return _redirect_to_cabinet()
+
+    join_match_request_queue(db, user)
+    return _redirect_to_cabinet()
+
+
+@router.post("/queue/cancel")
+def cabinet_queue_cancel(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    cancel_match_request_queue(db, user)
+    return _redirect_to_cabinet()
+
+
+@router.post("/notifications/read-all")
+def cabinet_notifications_read_all(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    now = datetime.now(timezone.utc)
+    db.query(UserNotification).filter(
+        UserNotification.user_id == user.id,
+        UserNotification.is_read.is_(False),
+    ).update(
+        {
+            UserNotification.is_read: True,
+            UserNotification.read_at: now,
+        },
+        synchronize_session=False,
+    )
+    db.commit()
+    if _is_ajax(request):
+        return JSONResponse({"ok": True})
+    return _redirect_to_cabinet()
+
+
+@router.get("/notifications/json")
+def cabinet_notifications_json(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return JSONResponse(status_code=401, content={"error": "auth required"})
+
+    notifications = (
+        db.query(UserNotification)
+        .filter(UserNotification.user_id == user.id)
+        .order_by(UserNotification.created_at.desc(), UserNotification.id.desc())
+        .limit(8)
+        .all()
+    )
+    unread_notifications = (
+        db.query(UserNotification)
+        .filter(UserNotification.user_id == user.id, UserNotification.is_read.is_(False))
+        .count()
+    )
+    return {
+        "items": _build_notification_items(notifications),
+        "unread_count": unread_notifications,
+    }
+
+
 @router.post("/match/{match_id}/accept")
 def cabinet_match_accept(
     request: Request,
@@ -1280,6 +1479,96 @@ def cabinet_match_reject(
     return _redirect_to_cabinet()
 
 
+@router.post("/match/{match_id}/pin")
+def cabinet_match_pin_toggle(
+    request: Request,
+    match_id: int,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    match = db.get(Match, match_id)
+    if not match or (match.user1_id != user.id and match.user2_id != user.id):
+        return _redirect_to_cabinet()
+
+    state = _get_or_create_match_participant_state(db, match.id, user.id)
+    if not state.pinned:
+        pinned_count = (
+            db.query(MatchParticipantState)
+            .filter(
+                MatchParticipantState.user_id == user.id,
+                MatchParticipantState.pinned.is_(True),
+                MatchParticipantState.deleted_at.is_(None),
+            )
+            .count()
+        )
+        if pinned_count >= 5:
+            if _is_ajax(request):
+                return JSONResponse(status_code=409, content={"error": _tr(request, "cabinet.match.pin_limit")})
+            return _redirect_to_cabinet()
+
+    state.pinned = not state.pinned
+    if state.pinned:
+        state.hidden = False
+    state.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    if _is_ajax(request):
+        return JSONResponse({"ok": True})
+    return _redirect_to_cabinet()
+
+
+@router.post("/match/{match_id}/hide")
+def cabinet_match_hide_toggle(
+    request: Request,
+    match_id: int,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    match = db.get(Match, match_id)
+    if not match or (match.user1_id != user.id and match.user2_id != user.id):
+        return _redirect_to_cabinet()
+
+    state = _get_or_create_match_participant_state(db, match.id, user.id)
+    state.hidden = not state.hidden
+    if state.hidden:
+        state.pinned = False
+    state.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    if _is_ajax(request):
+        return JSONResponse({"ok": True})
+    return _redirect_to_cabinet()
+
+
+@router.post("/match/{match_id}/delete")
+def cabinet_match_delete(
+    request: Request,
+    match_id: int,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    match = db.get(Match, match_id)
+    if not match or (match.user1_id != user.id and match.user2_id != user.id):
+        return _redirect_to_cabinet()
+
+    state = _get_or_create_match_participant_state(db, match.id, user.id)
+    state.pinned = False
+    state.hidden = False
+    state.deleted_at = datetime.now(timezone.utc)
+    state.updated_at = state.deleted_at
+    db.commit()
+    if _is_ajax(request):
+        return JSONResponse({"ok": True})
+    return _redirect_to_cabinet()
+
+
 @router.get("/logout")
 def cabinet_logout(request: Request):
     request.session.clear()
@@ -1307,6 +1596,8 @@ def cabinet_match_message(
 
     if match.status != "accepted":
         return _redirect_to_cabinet()
+
+    recipient = match.user2 if match.user1_id == user.id else match.user1
 
     text = (message_text or "").strip()
     try:
@@ -1343,6 +1634,16 @@ def cabinet_match_message(
             attachment_size=attachment_size,
         )
     )
+    if recipient:
+        message_preview = text or attachment_name or _tr(request, "cabinet.chat.attachment_generic")
+        create_notification(
+            db,
+            user_id=recipient.id,
+            type="message",
+            title=f"New message from {user.name or 'Your match'}",
+            body=message_preview[:180],
+            link="/cabinet",
+        )
     try:
         db.commit()
     except Exception:
@@ -1374,7 +1675,12 @@ def cabinet_match_card_html(
     if _mark_messages_as_read(db, match, user):
         db.commit()
 
-    item = _build_match_item(request, match, user)
+    item = _build_match_item(
+        request,
+        match,
+        user,
+        _get_match_participant_states(db, user.id).get(match.id),
+    )
     if not item:
         return JSONResponse(status_code=404, content={"error": "match not found"})
 

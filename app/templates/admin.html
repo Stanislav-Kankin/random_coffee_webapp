@@ -32,7 +32,7 @@
             </div>
         </div>
 
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid gap-4 md:grid-cols-5">
             <div class="panel rounded-[1.6rem] p-5" data-aos="fade-up">
                 <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.activity.active") }}</p>
                 <p class="mt-3 text-3xl font-semibold text-emerald-700">{{ activity.active_users }}</p>
@@ -45,9 +45,17 @@
                 <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.activity.ready") }}</p>
                 <p class="mt-3 text-3xl font-semibold text-sky-700">{{ activity.ready_active_users }}</p>
             </div>
+            <div class="panel rounded-[1.6rem] p-5" data-aos="fade-up" data-aos-delay="180">
+                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.activity.available") }}</p>
+                <p class="mt-3 text-3xl font-semibold text-amber-700">{{ activity.available_ready_users }}</p>
+            </div>
+            <div class="panel rounded-[1.6rem] p-5" data-aos="fade-up" data-aos-delay="240">
+                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.activity.requests") }}</p>
+                <p class="mt-3 text-3xl font-semibold text-violet-700">{{ activity.pending_requests }}</p>
+            </div>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div class="grid gap-6 xl:grid-cols-[1fr_1fr_0.9fr]">
             <div class="panel rounded-[2rem] p-6" data-aos="fade-up">
                 <div class="mb-5 flex items-center justify-between gap-4">
                     <h2 class="text-lg font-semibold text-slate-50">{{ t("admin.schedule.title") }}</h2>
@@ -56,15 +64,16 @@
                     </span>
                 </div>
 
-                <form method="post" action="/admin/settings" class="grid gap-4 md:grid-cols-2">
+                <form method="post" action="/admin/settings/schedule" class="grid gap-4">
                     <label class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-4 text-sm text-slate-200 md:col-span-2">
                         <span class="flex items-center gap-3">
-                            <input type="checkbox" name="auto_enabled" value="1" {% if matching_settings.auto_enabled %}checked{% endif %}
+                            <input type="checkbox" name="schedule_enabled" value="1" {% if matching_settings.auto_enabled %}checked{% endif %}
                                 class="h-4 w-4 rounded border-slate-600 bg-slate-950 text-amber-300 focus:ring-amber-300">
                             <span>{{ t("admin.schedule.enable") }}</span>
                         </span>
                     </label>
 
+                    <div class="grid gap-4 md:grid-cols-2">
                     <div>
                         <label class="mb-2 block text-sm font-medium text-slate-200">{{ t("admin.schedule.frequency") }}</label>
                         <select name="frequency" class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 focus:border-amber-300 focus:outline-none">
@@ -73,22 +82,16 @@
                             {% endfor %}
                         </select>
                     </div>
-
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-200">{{ t("admin.schedule.threshold") }}</label>
-                        <input type="number" min="1" step="1" name="min_active_users" value="{{ matching_settings.min_active_users }}"
-                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 focus:border-amber-300 focus:outline-none">
-                    </div>
-
-                    <div class="md:col-span-2">
                         <label class="mb-2 block text-sm font-medium text-slate-200">{{ t("admin.schedule.start_at") }}</label>
                         <input type="datetime-local" name="start_at"
                             value="{{ matching_settings.next_run_at.strftime('%Y-%m-%dT%H:%M') if matching_settings.next_run_at else '' }}"
                             class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 focus:border-amber-300 focus:outline-none">
-                        <p class="mt-2 text-xs leading-6 text-slate-500">{{ t("admin.schedule.help") }}</p>
                     </div>
+                    </div>
+                    <p class="text-xs leading-6 text-slate-500">{{ t("admin.schedule.help") }}</p>
 
-                    <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-4 text-sm text-slate-300">
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-4 text-sm text-slate-300">
                         <div class="space-y-1">
                             <p>{{ t("admin.schedule.next_run") }}: {{ matching_settings.next_run_at.strftime("%Y-%m-%d %H:%M") if matching_settings.next_run_at else t("admin.schedule.not_set") }}</p>
                             <p>{{ t("admin.schedule.last_run") }}: {{ matching_settings.last_run_at.strftime("%Y-%m-%d %H:%M") if matching_settings.last_run_at else t("admin.schedule.not_set") }}</p>
@@ -102,6 +105,40 @@
             </div>
 
             <div class="panel rounded-[2rem] p-6" data-aos="fade-up" data-aos-delay="80">
+                <div class="mb-5 flex items-center justify-between gap-4">
+                    <h2 class="text-lg font-semibold text-slate-50">{{ t("admin.threshold.title") }}</h2>
+                    <span class="rounded-full border px-3 py-1 text-xs font-semibold {% if matching_settings.threshold_enabled %}border-emerald-300/35 bg-emerald-300/12 text-emerald-700{% else %}border-slate-300/60 bg-white/80 text-slate-600{% endif %}">
+                        {{ t("admin.threshold.auto_on") if matching_settings.threshold_enabled else t("admin.threshold.auto_off") }}
+                    </span>
+                </div>
+                <form method="post" action="/admin/settings/threshold" class="grid gap-4">
+                    <label class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-4 text-sm text-slate-200">
+                        <span class="flex items-center gap-3">
+                            <input type="checkbox" name="threshold_enabled" value="1" {% if matching_settings.threshold_enabled %}checked{% endif %}
+                                class="h-4 w-4 rounded border-slate-600 bg-slate-950 text-amber-300 focus:ring-amber-300">
+                            <span>{{ t("admin.threshold.enable") }}</span>
+                        </span>
+                    </label>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-200">{{ t("admin.threshold.count") }}</label>
+                        <input type="number" min="2" step="1" name="min_active_users" value="{{ matching_settings.min_active_users }}"
+                            class="w-full rounded-2xl border border-slate-700 bg-slate-950/55 px-4 py-3 text-slate-100 focus:border-amber-300 focus:outline-none">
+                        <p class="mt-2 text-xs leading-6 text-slate-500">{{ t("admin.threshold.help") }}</p>
+                    </div>
+                    <div class="rounded-2xl border border-slate-800/80 bg-slate-950/45 px-4 py-4 text-sm text-slate-300">
+                        <p>{{ t("admin.threshold.last_run") }}: {{ matching_settings.threshold_last_run_at.strftime("%Y-%m-%d %H:%M") if matching_settings.threshold_last_run_at else t("admin.schedule.not_set") }}</p>
+                        {% if matching_settings.threshold_last_result %}
+                        <p class="mt-2 break-words">{{ matching_settings.threshold_last_result }}</p>
+                        {% endif %}
+                    </div>
+                    <button type="submit"
+                        class="inline-flex items-center justify-center rounded-2xl border border-slate-700 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white">
+                        {{ t("admin.threshold.save") }}
+                    </button>
+                </form>
+            </div>
+
+            <div class="panel rounded-[2rem] p-6" data-aos="fade-up" data-aos-delay="120">
                 <h2 class="text-lg font-semibold text-slate-50">{{ t("admin.manual.title") }}</h2>
                 <p class="mt-3 text-sm leading-7 text-slate-300">{{ t("admin.manual.body") }}</p>
                 <form method="post" class="mt-5">

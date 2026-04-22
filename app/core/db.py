@@ -71,6 +71,17 @@ def _ensure_schema_updates() -> None:
         if "matches" in inspector.get_table_names():
             if "completed_at" not in match_columns:
                 connection.execute(text("ALTER TABLE matches ADD COLUMN completed_at TIMESTAMP NULL"))
+            if "source" not in match_columns:
+                connection.execute(text("ALTER TABLE matches ADD COLUMN source VARCHAR(32) DEFAULT 'admin'"))
+
+        settings_columns = {column["name"] for column in inspector.get_columns("matching_settings")} if "matching_settings" in inspector.get_table_names() else set()
+        if "matching_settings" in inspector.get_table_names():
+            if "threshold_enabled" not in settings_columns:
+                connection.execute(text("ALTER TABLE matching_settings ADD COLUMN threshold_enabled BOOLEAN DEFAULT FALSE"))
+            if "threshold_last_run_at" not in settings_columns:
+                connection.execute(text("ALTER TABLE matching_settings ADD COLUMN threshold_last_run_at TIMESTAMP NULL"))
+            if "threshold_last_result" not in settings_columns:
+                connection.execute(text("ALTER TABLE matching_settings ADD COLUMN threshold_last_result TEXT"))
 
 
 def init_db() -> None:

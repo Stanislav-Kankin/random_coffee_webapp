@@ -169,10 +169,13 @@ class Settings:
         default_factory=lambda: _get_env_bool("SMTP_USE_TLS", True)
     )
     MESSAGE_EMAIL_DELAY_SECONDS: int = field(
-        default_factory=lambda: _get_env_int("MESSAGE_EMAIL_DELAY_SECONDS", 60)
+        default_factory=lambda: _get_env_int("MESSAGE_EMAIL_DELAY_SECONDS", 600)
     )
     MESSAGE_EMAIL_POLL_SECONDS: int = field(
         default_factory=lambda: _get_env_int("MESSAGE_EMAIL_POLL_SECONDS", 15)
+    )
+    ON_DEMAND_MATCH_WINDOW_MINUTES: int = field(
+        default_factory=lambda: _get_env_int("ON_DEMAND_MATCH_WINDOW_MINUTES", 10)
     )
 
     # Сырые креды админов из .env (строка)
