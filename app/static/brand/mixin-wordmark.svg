@@ -16,6 +16,6 @@
   <path d="M310 95 Q305 75 312 55" stroke="#73726C" stroke-width="1.5" stroke-linecap="round"/>
   <path d="M340 90 Q335 65 342 42" stroke="#73726C" stroke-width="1.5" stroke-linecap="round"/>
   <path d="M370 95 Q365 75 372 55" stroke="#73726C" stroke-width="1.5" stroke-linecap="round"/>
-  <text x="340" y="30" text-anchor="middle" fill="#141413" font-family="Space Grotesk, Arial, sans-serif" font-size="48" font-weight="700">MixIn</text>
-  <text x="340" y="318" text-anchor="middle" fill="#3D3D3A" font-family="Space Grotesk, Arial, sans-serif" font-size="14" font-weight="500">RANDOM COFFEE FOR PROFESSIONALS</text>
+  <text x="340" y="30" text-anchor="middle" fill="#141413" font-family="Space Grotesk, Arial, sans-serif" font-size="48" font-weight="700">BlendIn</text>
+  <text x="340" y="318" text-anchor="middle" fill="#3D3D3A" font-family="Space Grotesk, Arial, sans-serif" font-size="14" font-weight="500">CURATED INTRODUCTIONS FOR PROFESSIONALS</text>
 </svg>

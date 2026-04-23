@@ -13,7 +13,7 @@ def index(request: Request):
         "index.html",
         {
             "request": request,
-            "page_title": "MixIn",
+            "page_title": "BlendIn",
         },
     )
 

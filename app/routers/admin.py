@@ -19,7 +19,8 @@ from app.services.matching import (
     next_scheduled_time,
     run_matching_round,
 )
-from app.services.notifications import create_notification, send_user_email_notification
+from app.services.notifications import create_bulk_notifications, create_notification, send_user_email_notification
+from app.utils.email_delivery import send_email
 
 router = APIRouter()
 security = HTTPBasic()
@@ -36,16 +37,16 @@ def _send_moderation_email(user: User, *, approved: bool) -> None:
             f"Hello {user.name or 'there'},\n\n"
             "Your profile was approved by the admin team.\n"
             "You can now sign in, switch your availability to Active, and start joining matching rounds.\n\n"
-            "Open MixIn: "
+            "Open BlendIn: "
             f"{settings.PUBLIC_BASE_URL}/cabinet\n"
         )
     else:
         subject = "Your profile needs updates"
         text_body = (
             f"Hello {user.name or 'there'},\n\n"
-            "Your MixIn profile needs a few updates before it can be approved.\n"
+            "Your BlendIn profile needs a few updates before it can be approved.\n"
             "Please sign in, update your profile details, and submit it again for review.\n\n"
-            "Open MixIn: "
+            "Open BlendIn: "
             f"{settings.PUBLIC_BASE_URL}/cabinet/profile/edit\n"
         )
 
@@ -114,31 +115,109 @@ def _get_email_status() -> dict[str, object]:
     }
 
 
+def _dashboard_context(
+    request: Request,
+    db: Session,
+    *,
+    message: str | None = None,
+    test_email_target: str = "",
+    test_email_subject: str = "BlendIn SMTP test",
+    broadcast_form: Optional[dict[str, str]] = None,
+) -> dict[str, object]:
+    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
+    return {
+        "request": request,
+        "page_title": "BlendIn Admin",
+        "users_count": users_count,
+        "matches_count": matches_count,
+        "message": message,
+        "recent_users": recent_users,
+        "recent_matches": recent_matches,
+        "pending_review_users": pending_review_users,
+        "activity": activity,
+        "matching_settings": matching_settings,
+        "matching_frequency_options": MATCHING_FREQUENCIES,
+        "email_status": _get_email_status(),
+        "test_email_target": test_email_target,
+        "test_email_subject": test_email_subject,
+        "broadcast_form": broadcast_form or {
+            "audience": "active",
+            "recipient_query": "",
+            "subject": "",
+            "body": "",
+        },
+    }
+
+
+def _render_admin(
+    request: Request,
+    db: Session,
+    *,
+    message: str | None = None,
+    test_email_target: str = "",
+    test_email_subject: str = "BlendIn SMTP test",
+    broadcast_form: Optional[dict[str, str]] = None,
+):
+    return templates.TemplateResponse(
+        "admin.html",
+        _dashboard_context(
+            request,
+            db,
+            message=message,
+            test_email_target=test_email_target,
+            test_email_subject=test_email_subject,
+            broadcast_form=broadcast_form,
+        ),
+    )
+
+
+def _resolve_single_user(db: Session, raw_identifier: str) -> User | None:
+    identifier = (raw_identifier or "").strip()
+    if not identifier:
+        return None
+
+    if identifier.isdigit():
+        user = db.get(User, int(identifier))
+        if user and user.email:
+            return user
+
+    normalized = identifier.casefold()
+    for user in db.query(User).all():
+        if not user.email:
+            continue
+        if (user.email or "").strip().casefold() == normalized:
+            return user
+        if (user.username or "").strip().casefold() == normalized:
+            return user
+    return None
+
+
+def _select_broadcast_users(db: Session, audience: str, recipient_query: str) -> list[User]:
+    users = [user for user in db.query(User).order_by(User.created_at.desc()).all() if user.email]
+
+    if audience == "all":
+        return users
+    if audience == "active":
+        return [user for user in users if user.is_active]
+    if audience == "inactive":
+        return [user for user in users if not user.is_active]
+    if audience == "approved":
+        return [user for user in users if user.moderation_status == "approved"]
+    if audience == "pending":
+        return [user for user in users if user.moderation_status == "pending"]
+    if audience == "single":
+        user = _resolve_single_user(db, recipient_query)
+        return [user] if user else []
+    return []
+
+
 @router.get("/")
 def admin_index(
     request: Request,
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
 ):
-    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
-
-    return templates.TemplateResponse(
-        "admin.html",
-        {
-            "request": request,
-            "page_title": "MixIn Admin",
-            "users_count": users_count,
-            "matches_count": matches_count,
-            "message": None,
-            "recent_users": recent_users,
-            "recent_matches": recent_matches,
-            "pending_review_users": pending_review_users,
-            "activity": activity,
-            "matching_settings": matching_settings,
-            "matching_frequency_options": MATCHING_FREQUENCIES,
-            "email_status": _get_email_status(),
-        },
-    )
+    return _render_admin(request, db)
 
 
 @router.post("/")
@@ -175,25 +254,7 @@ def admin_run_round(
             cooldown_skips=result["cooldown_skips"],
         )
 
-    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
-
-    return templates.TemplateResponse(
-        "admin.html",
-        {
-            "request": request,
-            "page_title": "MixIn Admin",
-            "users_count": users_count,
-            "matches_count": matches_count,
-            "message": message,
-            "recent_users": recent_users,
-            "recent_matches": recent_matches,
-            "pending_review_users": pending_review_users,
-            "activity": activity,
-            "matching_settings": matching_settings,
-            "matching_frequency_options": MATCHING_FREQUENCIES,
-            "email_status": _get_email_status(),
-        },
-    )
+    return _render_admin(request, db, message=message)
 
 
 @router.post("/settings/schedule")
@@ -222,24 +283,7 @@ def admin_update_schedule(
 
     db.commit()
 
-    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
-    return templates.TemplateResponse(
-        "admin.html",
-        {
-            "request": request,
-            "page_title": "MixIn Admin",
-            "users_count": users_count,
-            "matches_count": matches_count,
-            "message": _tr(request, "admin.settings.saved"),
-            "recent_users": recent_users,
-            "recent_matches": recent_matches,
-            "pending_review_users": pending_review_users,
-            "activity": activity,
-            "matching_settings": matching_settings,
-            "matching_frequency_options": MATCHING_FREQUENCIES,
-            "email_status": _get_email_status(),
-        },
-    )
+    return _render_admin(request, db, message=_tr(request, "admin.settings.saved"))
 
 
 @router.post("/settings/threshold")
@@ -255,24 +299,115 @@ def admin_update_threshold(
     matching_settings.min_active_users = max(2, min_active_users)
     db.commit()
 
-    users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
-    return templates.TemplateResponse(
-        "admin.html",
-        {
-            "request": request,
-            "page_title": "MixIn Admin",
-            "users_count": users_count,
-            "matches_count": matches_count,
-            "message": _tr(request, "admin.threshold.saved"),
-            "recent_users": recent_users,
-            "recent_matches": recent_matches,
-            "pending_review_users": pending_review_users,
-            "activity": activity,
-            "matching_settings": matching_settings,
-            "matching_frequency_options": MATCHING_FREQUENCIES,
-            "email_status": _get_email_status(),
-        },
+    return _render_admin(request, db, message=_tr(request, "admin.threshold.saved"))
+
+
+@router.post("/email/test")
+def admin_send_test_email(
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+    target_email: str = Form(""),
+    subject: str = Form("BlendIn SMTP test"),
+):
+    target_email = target_email.strip()
+    subject = subject.strip() or "BlendIn SMTP test"
+
+    if not target_email:
+        return _render_admin(
+            request,
+            db,
+            message="Enter a recipient email for the test.",
+            test_email_target=target_email,
+            test_email_subject=subject,
+        )
+
+    try:
+        sent = send_email(
+            to_email=target_email,
+            subject=subject,
+            text_body=(
+                "This is a direct test email from BlendIn.\n\n"
+                "If you received it, SMTP delivery is working.\n"
+            ),
+        )
+    except Exception:
+        return _render_admin(
+            request,
+            db,
+            message=f"Test email to {target_email} failed. Check server logs for the SMTP error.",
+            test_email_target=target_email,
+            test_email_subject=subject,
+        )
+
+    message = (
+        f"Test email sent to {target_email}."
+        if sent
+        else "SMTP is not configured yet. Fill in SMTP settings and try again."
     )
+    return _render_admin(
+        request,
+        db,
+        message=message,
+        test_email_target=target_email,
+        test_email_subject=subject,
+    )
+
+
+@router.post("/email/broadcast")
+def admin_send_broadcast(
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+    audience: str = Form("active"),
+    recipient_query: str = Form(""),
+    subject: str = Form(""),
+    body: str = Form(""),
+):
+    subject = subject.strip()
+    body = body.strip()
+    recipient_query = recipient_query.strip()
+    broadcast_form = {
+        "audience": audience,
+        "recipient_query": recipient_query,
+        "subject": subject,
+        "body": body,
+    }
+
+    if not subject or not body:
+        return _render_admin(
+            request,
+            db,
+            message="Broadcast subject and message text are required.",
+            broadcast_form=broadcast_form,
+        )
+
+    recipients = _select_broadcast_users(db, audience, recipient_query)
+    if not recipients:
+        return _render_admin(
+            request,
+            db,
+            message="No recipients matched this broadcast filter.",
+            broadcast_form=broadcast_form,
+        )
+
+    create_bulk_notifications(
+        db,
+        user_ids=[user.id for user in recipients],
+        type="broadcast",
+        title=subject,
+        body=body,
+        link="/cabinet",
+    )
+    db.commit()
+
+    sent_count = 0
+    for user in recipients:
+        if send_user_email_notification(user, subject=subject, body=body):
+            sent_count += 1
+
+    message = f"Broadcast sent to {sent_count} of {len(recipients)} selected users."
+    return _render_admin(request, db, message=message, broadcast_form={"audience": audience, "recipient_query": "", "subject": "", "body": ""})
 
 
 @router.post("/users/{user_id}/approve")

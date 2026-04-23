@@ -11,7 +11,7 @@
         </div>
 
         {% if message %}
-        <div class="rounded-3xl border border-emerald-400/45 bg-emerald-950/35 px-5 py-4 text-sm text-emerald-100" data-aos="fade-up">
+        <div class="rounded-3xl border border-emerald-300/40 bg-emerald-50/90 px-5 py-4 text-sm text-emerald-800" data-aos="fade-up">
             {{ message }}
         </div>
         {% endif %}
@@ -335,6 +335,114 @@
                 Email reminders are disabled until both <code>SMTP_HOST</code> and <code>SMTP_FROM_EMAIL</code> are filled in the server <code>.env</code>.
             </div>
             {% endif %}
+        </div>
+
+        <div class="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+            <div class="panel rounded-[2rem] p-6" data-aos="fade-up">
+                <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <p class="section-eyebrow">Delivery tools</p>
+                        <h2 class="mt-2 text-lg font-semibold text-slate-900">Send test email</h2>
+                    </div>
+                    <span class="soft-pill {% if email_status.enabled %}soft-pill-cool{% else %}soft-pill-neutral{% endif %}">
+                        {% if email_status.enabled %}Ready to test{% else %}SMTP required{% endif %}
+                    </span>
+                </div>
+
+                <form method="post" action="/admin/email/test" class="mt-5 grid gap-4">
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">Recipient email</label>
+                        <input
+                            type="email"
+                            name="target_email"
+                            value="{{ test_email_target }}"
+                            placeholder="you@example.com"
+                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                        >
+                    </div>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">Subject</label>
+                        <input
+                            type="text"
+                            name="subject"
+                            value="{{ test_email_subject }}"
+                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                        >
+                    </div>
+                    <p class="text-xs leading-6 text-slate-500">
+                        Sends one direct email through the current SMTP settings so you can check delivery without waiting for a product event.
+                    </p>
+                    <button type="submit"
+                        class="inline-flex items-center justify-center rounded-2xl bg-amber-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-200">
+                        Send test email
+                    </button>
+                </form>
+            </div>
+
+            <div class="panel rounded-[2rem] p-6" data-aos="fade-up" data-aos-delay="60">
+                <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <p class="section-eyebrow">Manual outreach</p>
+                        <h2 class="mt-2 text-lg font-semibold text-slate-900">Broadcast email to registered users</h2>
+                    </div>
+                    <span class="soft-pill soft-pill-warm">Email + in-app</span>
+                </div>
+
+                <form method="post" action="/admin/email/broadcast" class="mt-5 grid gap-4">
+                    <div class="grid gap-4 md:grid-cols-[0.72fr_1.28fr]">
+                        <div>
+                            <label class="mb-2 block text-sm font-medium text-slate-700">Audience</label>
+                            <select name="audience" class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none">
+                                <option value="all" {% if broadcast_form.audience == "all" %}selected{% endif %}>All users with email</option>
+                                <option value="active" {% if broadcast_form.audience == "active" %}selected{% endif %}>Active users</option>
+                                <option value="inactive" {% if broadcast_form.audience == "inactive" %}selected{% endif %}>Inactive users</option>
+                                <option value="approved" {% if broadcast_form.audience == "approved" %}selected{% endif %}>Approved users</option>
+                                <option value="pending" {% if broadcast_form.audience == "pending" %}selected{% endif %}>Pending review</option>
+                                <option value="single" {% if broadcast_form.audience == "single" %}selected{% endif %}>One user</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-2 block text-sm font-medium text-slate-700">User selector</label>
+                            <input
+                                type="text"
+                                name="recipient_query"
+                                value="{{ broadcast_form.recipient_query }}"
+                                placeholder="Only for 'One user': email, username, or numeric id"
+                                class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                            >
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">Subject</label>
+                        <input
+                            type="text"
+                            name="subject"
+                            value="{{ broadcast_form.subject }}"
+                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">Message</label>
+                        <textarea
+                            name="body"
+                            rows="7"
+                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                            placeholder="Write the message that should go out to the selected users."
+                        >{{ broadcast_form.body }}</textarea>
+                    </div>
+
+                    <p class="text-xs leading-6 text-slate-500">
+                        The selected users receive both an in-app notification and an email. For a single person, enter their email, username, or id.
+                    </p>
+
+                    <button type="submit"
+                        class="inline-flex items-center justify-center rounded-2xl border border-slate-700 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white">
+                        Send broadcast
+                    </button>
+                </form>
+            </div>
         </div>
 
         <div class="panel rounded-[2rem] p-6" data-aos="fade-up">

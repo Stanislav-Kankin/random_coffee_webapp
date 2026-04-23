@@ -163,7 +163,7 @@ class Settings:
         default_factory=lambda: os.getenv("SMTP_FROM_EMAIL", "").strip()
     )
     SMTP_FROM_NAME: str = field(
-        default_factory=lambda: os.getenv("SMTP_FROM_NAME", "MixIn").strip()
+        default_factory=lambda: os.getenv("SMTP_FROM_NAME", "BlendIn").strip()
     )
     SMTP_USE_TLS: bool = field(
         default_factory=lambda: _get_env_bool("SMTP_USE_TLS", True)
