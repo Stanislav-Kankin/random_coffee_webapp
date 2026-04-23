@@ -15,10 +15,49 @@
 {% set field_shell_missing = "w-full rounded-2xl border border-amber-300/55 bg-amber-300/10 px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" %}
 
 <style>
+    .register-shell {
+        max-width: 980px;
+    }
+
+    .register-shell .text-slate-50,
+    .register-shell .text-slate-100,
+    .register-shell .text-slate-200 {
+        color: #16253e !important;
+    }
+
+    .register-shell .text-slate-300 {
+        color: #5e6e83 !important;
+    }
+
+    .register-shell .text-slate-400,
+    .register-shell .text-slate-500 {
+        color: #7a8898 !important;
+    }
+
+    .register-shell .bg-slate-950\/40,
+    .register-shell .bg-slate-950\/45,
+    .register-shell .bg-slate-950\/55,
+    .register-shell .bg-slate-950\/70,
+    .register-shell .bg-slate-900,
+    .register-shell .bg-slate-900\/65 {
+        background: rgba(255, 255, 255, 0.88) !important;
+    }
+
+    .register-shell .border-slate-700,
+    .register-shell .border-slate-800\/80,
+    .register-shell .border-slate-700\/70 {
+        border-color: rgba(210, 198, 178, 0.45) !important;
+    }
+
+    .register-shell .text-amber-100,
+    .register-shell .text-amber-200 {
+        color: #c66a47 !important;
+    }
+
     .wizard-chip input:checked + .wizard-chip-card {
         border-color: rgba(232, 114, 74, 0.4);
-        background: linear-gradient(180deg, rgba(232, 114, 74, 0.12), rgba(107, 138, 232, 0.08));
-        box-shadow: 0 16px 38px rgba(107, 138, 232, 0.08);
+        background: linear-gradient(180deg, rgba(232, 114, 74, 0.11), rgba(107, 138, 232, 0.08));
+        box-shadow: 0 16px 38px rgba(107, 138, 232, 0.06);
         transform: translateY(-2px);
     }
 
@@ -38,22 +77,36 @@
 
     .profile-photo-shell {
         background:
-            radial-gradient(circle at top, rgba(232, 114, 74, 0.12), transparent 58%),
-            linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(244, 249, 255, 0.96));
+            radial-gradient(circle at top, rgba(232, 114, 74, 0.08), transparent 58%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(245, 242, 236, 0.94));
     }
 
     .register-modal {
         background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(244, 249, 255, 0.97)),
-            radial-gradient(circle at top, rgba(107, 138, 232, 0.08), transparent 55%);
+            linear-gradient(180deg, rgba(255, 254, 251, 0.96), rgba(248, 244, 237, 0.97)),
+            radial-gradient(circle at top right, rgba(107, 138, 232, 0.08), transparent 48%),
+            radial-gradient(circle at top left, rgba(232, 114, 74, 0.06), transparent 38%);
         backdrop-filter: blur(18px);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .register-modal::after {
+        content: "";
+        position: absolute;
+        left: 2rem;
+        right: 2rem;
+        top: 0;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(232, 114, 74, 0.3), rgba(107, 138, 232, 0.16), transparent 75%);
+        pointer-events: none;
     }
 
     .password-focus-shell {
         background:
             linear-gradient(180deg, rgba(232, 114, 74, 0.08), rgba(255, 255, 255, 0.94)),
-            radial-gradient(circle at top right, rgba(107, 138, 232, 0.1), transparent 48%);
-        box-shadow: 0 22px 60px rgba(107, 138, 232, 0.08);
+            radial-gradient(circle at top right, rgba(107, 138, 232, 0.07), transparent 48%);
+        box-shadow: 0 20px 48px rgba(98, 90, 79, 0.08);
     }
 
     .step-pill-active {
@@ -62,10 +115,40 @@
         color: #c86442;
         box-shadow: 0 14px 28px rgba(232, 114, 74, 0.1);
     }
+
+    [data-step-indicator] {
+        background: rgba(243, 238, 231, 0.78);
+        border-color: rgba(151, 138, 119, 0.18);
+        color: #6f6457;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    [data-step-indicator][aria-current="step"] {
+        background: rgba(253, 243, 234, 0.95);
+        border-color: rgba(232, 114, 74, 0.28);
+        color: #c86442;
+        box-shadow: 0 10px 22px rgba(201, 107, 43, 0.12);
+    }
+
+    [data-step-indicator]:hover {
+        border-color: rgba(201, 107, 43, 0.28);
+        background: rgba(255, 255, 255, 0.9);
+    }
+
+    .wizard-chip-card {
+        background: rgba(255, 255, 255, 0.78) !important;
+        border-color: rgba(151, 138, 119, 0.16) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .wizard-chip-card:hover {
+        border-color: rgba(201, 107, 43, 0.22) !important;
+        background: rgba(253, 243, 234, 0.8) !important;
+    }
 </style>
 
 {% if show_linkedin_gate %}
-<section class="mx-auto flex min-h-[70vh] max-w-3xl items-center px-4 py-12">
+<section class="register-shell mx-auto flex min-h-[70vh] max-w-3xl items-center px-4 py-12">
     <div class="register-modal mx-auto w-full rounded-[2.2rem] border border-slate-800/80 p-8 shadow-[0_24px_80px_rgba(94,126,170,0.12)] md:p-10" data-aos="zoom-in">
         <div class="text-center">
             <p class="text-xs uppercase tracking-[0.32em] text-amber-200">{{ t("register.linkedin.eyebrow") }}</p>
@@ -101,14 +184,14 @@
 
         <div class="mt-8 text-center">
             <a href="/"
-                class="inline-flex items-center text-sm font-semibold text-slate-400 transition hover:text-slate-200">
+                class="inline-flex items-center text-sm font-semibold text-slate-500 transition hover:text-slate-700">
                 {{ t("register.back_home") }}
             </a>
         </div>
     </div>
 </section>
 {% else %}
-<section class="mx-auto max-w-4xl px-4 py-10 md:py-14">
+<section class="register-shell mx-auto px-4 py-8 md:py-12">
     <div class="space-y-6">
         {% if errors and errors|length > 0 %}
         <div class="rounded-3xl border border-red-400/45 bg-red-950/40 p-5 text-sm text-red-100" data-aos="fade-up">

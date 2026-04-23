@@ -214,3 +214,4 @@ app/static/uploads/*
 !app/static/uploads/.gitkeep
 app/static/uploads/avatars/*
 !app/static/uploads/avatars/.gitkeep
+new_ver.txt

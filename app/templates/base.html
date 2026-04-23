@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Lora:ital,wght@0,500;0,600;1,500;1,600&display=swap"
         rel="stylesheet">
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,18 +23,21 @@
     <style>
         :root {
             color-scheme: light;
-            --bg-1: #f7fbff;
-            --bg-2: #ffffff;
-            --panel-top: rgba(255, 255, 255, 0.94);
-            --panel-bottom: rgba(248, 251, 255, 0.96);
-            --line: rgba(130, 158, 194, 0.22);
-            --ink: #141413;
+            --bg-1: #faf8f4;
+            --bg-2: #fffdf9;
+            --bg-3: #f3eee7;
+            --panel-top: rgba(255, 253, 249, 0.96);
+            --panel-bottom: rgba(251, 249, 245, 0.98);
+            --line: rgba(151, 138, 119, 0.18);
+            --line-strong: rgba(132, 117, 95, 0.24);
+            --ink: #171411;
+            --ink-soft: #5f584f;
             --accent-warm: #e8724a;
-            --accent-warm-soft: rgba(232, 114, 74, 0.16);
+            --accent-warm-soft: rgba(232, 114, 74, 0.12);
             --accent-cool: #6b8ae8;
-            --accent-cool-soft: rgba(107, 138, 232, 0.12);
-            --accent-blend: #9b6bd4;
-            --accent-blend-soft: rgba(155, 107, 212, 0.16);
+            --accent-cool-soft: rgba(107, 138, 232, 0.1);
+            --accent-blend: #be8759;
+            --accent-blend-soft: rgba(190, 135, 89, 0.12);
         }
 
         html {
@@ -42,34 +45,35 @@
         }
 
         body {
-            font-family: "Space Grotesk", sans-serif;
+            font-family: "DM Sans", sans-serif;
             background:
-                radial-gradient(circle at top left, rgba(232, 114, 74, 0.16), transparent 28%),
-                radial-gradient(circle at top right, rgba(107, 138, 232, 0.16), transparent 26%),
-                radial-gradient(circle at 50% 0%, rgba(155, 107, 212, 0.08), transparent 24%),
-                linear-gradient(180deg, var(--bg-2) 0%, #f6fbff 52%, #eef6ff 100%);
+                radial-gradient(circle at top left, rgba(232, 114, 74, 0.11), transparent 26%),
+                radial-gradient(circle at top right, rgba(107, 138, 232, 0.11), transparent 24%),
+                radial-gradient(circle at 50% 0%, rgba(190, 135, 89, 0.08), transparent 22%),
+                linear-gradient(180deg, var(--bg-2) 0%, #faf6f0 58%, #f3f7fc 100%);
             min-height: 100vh;
+            color: var(--ink);
         }
 
         .ambient-photo {
             background-image:
-                linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(247, 251, 255, 0.18)),
+                linear-gradient(180deg, rgba(255, 252, 247, 0.12), rgba(250, 248, 244, 0.16)),
                 url("/static/images/coworking-coffee-bg-v1.png");
             background-size: cover;
             background-position: center;
-            filter: saturate(0.94) contrast(1.02) brightness(1.02);
-            opacity: 0.6;
+            filter: saturate(0.92) contrast(0.99) brightness(1.04);
+            opacity: 0.55;
         }
 
         .display-font {
-            font-family: "Fraunces", serif;
+            font-family: "Lora", serif;
         }
 
         .panel {
             background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
             border: 1px solid var(--line);
             box-shadow:
-                0 16px 38px rgba(94, 126, 170, 0.10),
+                0 18px 44px rgba(98, 90, 79, 0.08),
                 inset 0 1px 0 rgba(255, 255, 255, 0.8);
             position: relative;
             overflow: hidden;
@@ -81,7 +85,7 @@
             inset: 0 auto auto 0;
             width: 100%;
             height: 1px;
-            background: linear-gradient(90deg, rgba(232, 114, 74, 0.22), rgba(107, 138, 232, 0.2), transparent 72%);
+            background: linear-gradient(90deg, rgba(232, 114, 74, 0.2), rgba(107, 138, 232, 0.14), transparent 70%);
             pointer-events: none;
         }
 
@@ -95,16 +99,16 @@
         .panel-hover:hover {
             transform: translateY(-2px);
             box-shadow:
-                0 24px 48px rgba(94, 126, 170, 0.12),
+                0 24px 54px rgba(98, 90, 79, 0.1),
                 inset 0 1px 0 rgba(255, 255, 255, 0.85);
-            border-color: rgba(107, 138, 232, 0.24);
+            border-color: rgba(107, 138, 232, 0.2);
         }
 
         .brand-shell {
             background:
-                linear-gradient(135deg, rgba(232, 114, 74, 0.08), rgba(107, 138, 232, 0.14)),
-                rgba(255, 250, 247, 0.96);
-            box-shadow: 0 16px 34px rgba(89, 116, 160, 0.1);
+                linear-gradient(135deg, rgba(232, 114, 74, 0.08), rgba(107, 138, 232, 0.11)),
+                rgba(255, 252, 247, 0.98);
+            box-shadow: 0 16px 34px rgba(89, 78, 60, 0.1);
         }
 
         .bg-sky-300 {
@@ -178,27 +182,27 @@
 
         .text-slate-50,
         .text-slate-100 {
-            color: #142033 !important;
+            color: #1b1a18 !important;
         }
 
         .text-slate-200 {
-            color: #27384d !important;
+            color: #3e3932 !important;
         }
 
         .text-slate-300 {
-            color: #4a5d76 !important;
+            color: #61574c !important;
         }
 
         .text-slate-400 {
-            color: #63768e !important;
+            color: #786e63 !important;
         }
 
         .text-slate-500 {
-            color: #7d8ea4 !important;
+            color: #91867a !important;
         }
 
         .text-slate-950 {
-            color: #142033 !important;
+            color: #171411 !important;
         }
 
         .hover\:bg-slate-800:hover,
@@ -227,8 +231,8 @@
         }
 
         .surface-muted {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(244, 249, 255, 0.94));
-            border: 1px solid rgba(130, 158, 194, 0.18);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(247, 242, 236, 0.92));
+            border: 1px solid rgba(151, 138, 119, 0.14);
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
         }
 
@@ -266,7 +270,37 @@
             font-weight: 700;
             letter-spacing: 0.22em;
             text-transform: uppercase;
-            color: #7d8ea4;
+            color: #91867a;
+        }
+
+        .editorial-stat {
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid var(--line);
+            border-radius: 1.4rem;
+            padding: 1rem 1.1rem;
+            box-shadow: 0 10px 22px rgba(98, 90, 79, 0.05);
+        }
+
+        .editorial-stat-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: #91867a;
+        }
+
+        .editorial-stat-value {
+            margin-top: 0.65rem;
+            font-family: "Lora", serif;
+            font-size: 1.12rem;
+            font-weight: 600;
+            color: #171411;
+            line-height: 1.35;
+        }
+
+        .hero-divider {
+            height: 1px;
+            background: linear-gradient(90deg, rgba(151, 138, 119, 0.28), rgba(151, 138, 119, 0.08), transparent);
         }
 
         details summary::-webkit-details-marker {
@@ -286,14 +320,14 @@
 
     {% set current_path = request.url.path %}
 
-    <header class="z-40 border-b border-slate-800/80 bg-slate-950/55 shadow-[0_10px_30px_rgba(94,126,170,0.05)] backdrop-blur-xl md:sticky md:top-0">
+    <header class="z-40 border-b border-slate-800/80 bg-slate-950/55 shadow-[0_10px_26px_rgba(98,90,79,0.05)] backdrop-blur-xl md:sticky md:top-0">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 md:gap-4 md:px-4 md:py-4">
             <a href="/" class="flex items-center gap-3 md:gap-4">
                 <span class="brand-shell inline-flex rounded-[1.35rem] border border-slate-700/70 p-2 shadow-lg md:rounded-[1.5rem] md:p-2.5">
                     <img src="/static/brand/mixin-mark.svg?v=2" alt="{{ t('brand.name') }}" class="h-8 w-8 md:h-10 md:w-10">
                 </span>
                 <div class="min-w-0">
-                    <p class="text-xl font-semibold tracking-[-0.03em] text-slate-100 md:text-2xl">{{ t("brand.name") }}</p>
+                    <p class="display-font text-xl font-semibold tracking-[-0.03em] text-slate-100 md:text-[2rem]">{{ t("brand.name") }}</p>
                     <p class="mt-0.5 text-[0.58rem] uppercase tracking-[0.18em] text-slate-500 md:text-[0.68rem] md:tracking-[0.24em]">{{ t("brand.tagline") }}</p>
                 </div>
             </a>

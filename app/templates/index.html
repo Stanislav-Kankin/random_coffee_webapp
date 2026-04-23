@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="mx-auto max-w-6xl px-4 py-14 md:py-20">
-    <div class="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr]">
+<section class="mx-auto max-w-6xl px-4 py-10 md:py-14">
+    <div class="grid items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-14">
         <div class="space-y-8" data-aos="fade-right">
-            <div class="space-y-5">
-                <div class="panel panel-hover inline-flex items-center gap-3 rounded-[1.6rem] px-4 py-3">
+            <div class="space-y-6">
+                <div class="panel panel-hover inline-flex items-center gap-3 rounded-[1.7rem] px-4 py-3">
                     <span class="brand-shell inline-flex rounded-[1rem] border border-slate-700/70 p-2">
                         <img src="/static/brand/mixin-mark.svg?v=2" alt="{{ t('brand.name') }}" class="h-8 w-8">
                     </span>
                     <div>
-                        <p class="text-xl font-semibold tracking-[-0.03em] text-slate-900">{{ t("brand.name") }}</p>
+                        <p class="display-font text-2xl font-semibold tracking-[-0.03em] text-slate-900">{{ t("brand.name") }}</p>
                         <p class="text-[0.68rem] uppercase tracking-[0.22em] text-slate-500">{{ t("brand.tagline") }}</p>
                     </div>
                 </div>
@@ -18,47 +18,34 @@
                     {{ t("home.eyebrow") }}
                 </span>
 
-                <h1 class="max-w-3xl text-4xl font-semibold leading-tight text-slate-900 md:text-6xl">
+                <h1 class="max-w-3xl text-4xl font-semibold leading-[1.08] text-slate-900 md:text-[4.15rem]">
                     {{ t("home.title.line1") }}
-                    <span class="display-font block italic text-[color:#d96845]">{{ t("home.title.highlight") }}</span>
+                    <span class="display-font block italic text-[color:#c96b2b]">{{ t("home.title.highlight") }}</span>
                     <span class="block">{{ t("home.title.line2") }}</span>
                 </h1>
 
-                <p class="max-w-2xl text-lg leading-8 text-slate-600">
+                <p class="max-w-2xl text-[1.08rem] leading-8 text-slate-600">
                     {{ t("home.description") }}
                 </p>
             </div>
 
-            <div class="flex flex-wrap gap-3">
+            <div class="flex flex-wrap gap-3 pt-1">
                 <a href="/cabinet/register"
-                    class="inline-flex items-center rounded-2xl bg-amber-300 px-6 py-3 text-base font-semibold text-slate-950 shadow-[0_14px_35px_rgba(251,191,36,0.22)] transition hover:-translate-y-0.5 hover:bg-amber-200">
+                    class="inline-flex items-center rounded-[1.1rem] bg-amber-300 px-6 py-3 text-base font-semibold text-slate-950 shadow-[0_14px_35px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-amber-200">
                     {{ t("home.cta.register") }}
                 </a>
                 <a href="/cabinet"
-                    class="inline-flex items-center rounded-2xl border border-sky-200 bg-white/88 px-6 py-3 text-base font-semibold text-slate-800 transition hover:border-sky-300 hover:bg-white">
+                    class="inline-flex items-center rounded-[1.1rem] border border-sky-200 bg-white/88 px-6 py-3 text-base font-semibold text-slate-800 transition hover:border-sky-300 hover:bg-white">
                     {{ t("home.cta.signin") }}
                 </a>
             </div>
 
-            <div class="grid gap-3 sm:grid-cols-3">
-                <div class="panel panel-hover rounded-3xl p-4">
-                    <p class="text-xs uppercase tracking-[0.22em] text-slate-500">01</p>
-                    <p class="mt-3 text-sm font-semibold text-slate-800">{{ t("home.card.step1.title") }}</p>
-                </div>
-                <div class="panel panel-hover rounded-3xl p-4">
-                    <p class="text-xs uppercase tracking-[0.22em] text-slate-500">02</p>
-                    <p class="mt-3 text-sm font-semibold text-slate-800">{{ t("home.card.step2.title") }}</p>
-                </div>
-                <div class="panel panel-hover rounded-3xl p-4">
-                    <p class="text-xs uppercase tracking-[0.22em] text-slate-500">03</p>
-                    <p class="mt-3 text-sm font-semibold text-slate-800">{{ t("home.card.step3.title") }}</p>
-                </div>
-            </div>
+            <div class="hero-divider max-w-3xl"></div>
         </div>
 
         <div class="relative" data-aos="fade-left">
-            <div class="absolute -inset-4 rounded-[2rem] bg-amber-300/10 blur-2xl"></div>
-            <div class="panel panel-hover relative overflow-hidden rounded-[2rem] p-6 md:p-8">
+            <div class="absolute -inset-5 rounded-[2rem] bg-amber-300/10 blur-2xl"></div>
+            <div class="panel panel-hover relative overflow-hidden rounded-[2.1rem] p-6 md:p-8">
                 <div class="absolute right-6 top-6 h-20 w-20 rounded-full border border-amber-200/15 bg-amber-300/8 blur-2xl"></div>
                 <div class="absolute bottom-6 left-6 h-24 w-24 rounded-full bg-[rgba(107,138,232,0.14)] blur-2xl"></div>
 
@@ -73,36 +60,73 @@
                 </div>
 
                 <div class="space-y-4">
-                    <div class="surface-muted rounded-3xl p-5">
+                    <div class="surface-muted rounded-[1.4rem] p-5">
                         <div class="flex items-start gap-4">
-                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-300 text-sm font-bold text-slate-950">1</span>
+                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-amber-300 text-sm font-bold text-slate-950">1</span>
                             <div>
-                                <h2 class="text-lg font-semibold text-slate-900">{{ t("home.card.step1.title") }}</h2>
+                                <h2 class="display-font text-[1.22rem] font-semibold text-slate-900">{{ t("home.card.step1.title") }}</h2>
                                 <p class="mt-2 text-sm leading-7 text-slate-600">{{ t("home.card.step1.body") }}</p>
                             </div>
                         </div>
                     </div>
 
-                    <div class="surface-muted rounded-3xl p-5">
+                    <div class="surface-muted rounded-[1.4rem] p-5">
                         <div class="flex items-start gap-4">
-                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(107,138,232,0.9)] text-sm font-bold text-slate-950">2</span>
+                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-[rgba(107,138,232,0.9)] text-sm font-bold text-slate-950">2</span>
                             <div>
-                                <h2 class="text-lg font-semibold text-slate-900">{{ t("home.card.step2.title") }}</h2>
+                                <h2 class="display-font text-[1.22rem] font-semibold text-slate-900">{{ t("home.card.step2.title") }}</h2>
                                 <p class="mt-2 text-sm leading-7 text-slate-600">{{ t("home.card.step2.body") }}</p>
                             </div>
                         </div>
                     </div>
 
-                    <div class="surface-muted rounded-3xl p-5">
+                    <div class="surface-muted rounded-[1.4rem] p-5">
                         <div class="flex items-start gap-4">
-                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[rgba(155,107,212,0.92)] text-sm font-bold text-slate-950">3</span>
+                            <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-[rgba(190,135,89,0.88)] text-sm font-bold text-slate-950">3</span>
                             <div>
-                                <h2 class="text-lg font-semibold text-slate-900">{{ t("home.card.step3.title") }}</h2>
+                                <h2 class="display-font text-[1.22rem] font-semibold text-slate-900">{{ t("home.card.step3.title") }}</h2>
                                 <p class="mt-2 text-sm leading-7 text-slate-600">{{ t("home.card.step3.body") }}</p>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+            <div class="panel mt-8 overflow-hidden rounded-[2rem] px-4 py-5 md:mt-10 md:px-8 md:py-7" data-aos="fade-up">
+        <div class="grid gap-5 md:grid-cols-4 md:gap-0">
+            <div class="md:pr-8 md:border-r md:border-[color:rgba(151,138,119,0.18)]">
+                <p class="display-font text-4xl font-semibold leading-none text-slate-900 md:text-[3.25rem]">{{ home_stats.professionals_matched }}</p>
+                <p class="mt-3 text-lg leading-8 text-slate-600">
+                    {% if current_lang == 'ru' %}Профессионалов
+                    познакомили{% else %}Professionals
+                    matched{% endif %}
+                </p>
+            </div>
+            <div class="md:px-8 md:border-r md:border-[color:rgba(151,138,119,0.18)]">
+                <p class="display-font text-4xl font-semibold leading-none text-slate-900 md:text-[3.25rem]">{{ home_stats.acceptance_rate }}</p>
+                <p class="mt-3 text-lg leading-8 text-slate-600">
+                    {% if current_lang == 'ru' %}Доля успешных
+                    ответов{% else %}Acceptance
+                    rate{% endif %}
+                </p>
+            </div>
+            <div class="md:px-8 md:border-r md:border-[color:rgba(151,138,119,0.18)]">
+                <p class="display-font text-4xl font-semibold leading-none text-slate-900 md:text-[3.25rem]">{{ home_stats.active_cities }}</p>
+                <p class="mt-3 text-lg leading-8 text-slate-600">
+                    {% if current_lang == 'ru' %}городов
+                    активны сейчас{% else %}cities
+                    currently active{% endif %}
+                </p>
+            </div>
+            <div class="md:pl-8">
+                <p class="display-font text-4xl font-semibold leading-none text-slate-900 md:text-[3.25rem]">{{ home_stats.weekly_matches }}</p>
+                <p class="mt-3 text-lg leading-8 text-slate-600">
+                    {% if current_lang == 'ru' %}новых мэтчей
+                    за 7 дней{% else %}New matches
+                    in 7 days{% endif %}
+                </p>
             </div>
         </div>
     </div>
