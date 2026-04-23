@@ -16,8 +16,15 @@ from app.core.i18n import get_language_from_request, translate
 from app.core.db import get_db
 from app.core.templating import render_fragment, templates
 from app.models import Match, MatchMessage, MatchParticipantState, MatchRequest, User, UserNotification
-from app.services.matching import cancel_match_request_queue, get_user_pending_request, is_profile_ready, join_match_request_queue
+from app.services.matching import (
+    cancel_match_request_queue,
+    get_matching_settings,
+    get_user_pending_request,
+    is_profile_ready,
+    join_match_request_queue,
+)
 from app.services.notifications import create_notification, send_user_email_notification
+from app.utils.email_delivery import send_email
 from app.utils.linkedin_oauth import (
     build_authorization_url,
     build_state_token,
@@ -247,6 +254,56 @@ def _submit_user_for_moderation(user: User) -> bool:
     user.moderation_note = None
     user.is_active = False
     return True
+
+
+def _send_profile_submitted_email(user: User) -> None:
+    if not (user.email or "").strip():
+        return
+    send_user_email_notification(
+        user,
+        subject="Your profile was submitted for review",
+        body=(
+            f"Hello {user.name or 'there'},\n\n"
+            "Thank you for completing your BlendIn profile. It has been sent to moderation.\n"
+            "After the admin team reviews it, you will receive an email with the result.\n\n"
+            f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+        ),
+    )
+
+
+def _notify_admins_about_candidate(db: Session, user: User) -> None:
+    matching_settings = get_matching_settings(db)
+    raw_emails = getattr(matching_settings, "admin_notification_emails", "") or ""
+    recipients = []
+    seen = set()
+    for chunk in re.split(r"[\s,;]+", raw_emails):
+        email = chunk.strip()
+        if not email or "@" not in email:
+            continue
+        lowered = email.casefold()
+        if lowered in seen:
+            continue
+        seen.add(lowered)
+        recipients.append(email)
+
+    if not recipients:
+        recipients = ["stanislav.kankin@gmail.com"]
+
+    for admin_email in recipients:
+        send_email(
+            to_email=admin_email,
+            subject="New candidate waiting for review",
+            text_body=(
+                "A new BlendIn profile reached 100% completion and is waiting for moderation.\n\n"
+                f"Name: {user.name}\n"
+                f"Email: {user.email or '-'}\n"
+                f"Username: {user.username or '-'}\n"
+                f"City: {user.city or '-'}\n"
+                f"Role: {user.profession or '-'}\n"
+                f"LinkedIn: {user.linkedin_url or '-'}\n\n"
+                f"Review now: {settings.PUBLIC_BASE_URL}/admin\n"
+            ),
+        )
 
 
 def _normalize_username(raw: str) -> str:
@@ -1318,6 +1375,8 @@ def cabinet_register_post(
     _maybe_queue_profile_nudge(request, user)
     if moderation_submitted:
         request.session[MODERATION_SUBMITTED_SESSION_KEY] = True
+        _send_profile_submitted_email(user)
+        _notify_admins_about_candidate(db, user)
     return _redirect_to_cabinet()
 
 
@@ -1405,6 +1464,9 @@ def cabinet_submit_for_moderation(
     user.moderation_note = None
     user.is_active = False
     db.commit()
+    request.session[MODERATION_SUBMITTED_SESSION_KEY] = True
+    _send_profile_submitted_email(user)
+    _notify_admins_about_candidate(db, user)
     return _redirect_to_cabinet()
 
 

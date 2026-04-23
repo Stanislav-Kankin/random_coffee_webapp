@@ -180,6 +180,11 @@ class MatchingSettings(Base):
     threshold_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     threshold_last_run_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     threshold_last_result: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    admin_notification_emails: Mapped[Optional[str]] = mapped_column(
+        Text,
+        default="stanislav.kankin@gmail.com",
+        nullable=True,
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

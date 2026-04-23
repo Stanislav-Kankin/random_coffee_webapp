@@ -1,3 +1,4 @@
+import re
 import secrets
 from datetime import datetime, timezone
 from typing import Optional
@@ -24,10 +25,37 @@ from app.utils.email_delivery import send_email
 
 router = APIRouter()
 security = HTTPBasic()
+DEFAULT_ADMIN_NOTIFICATION_EMAILS = ("stanislav.kankin@gmail.com",)
 
 
 def _tr(request: Request, key: str, **kwargs) -> str:
     return translate(get_language_from_request(request), key, **kwargs)
+
+
+def _parse_email_list(raw: str | None) -> list[str]:
+    emails: list[str] = []
+    seen: set[str] = set()
+    for chunk in re.split(r"[\s,;]+", raw or ""):
+        email = chunk.strip()
+        if not email or "@" not in email:
+            continue
+        lowered = email.casefold()
+        if lowered in seen:
+            continue
+        seen.add(lowered)
+        emails.append(email)
+    return emails
+
+
+def _emails_to_text(emails: list[str]) -> str:
+    return "\n".join(emails)
+
+
+def _get_admin_notification_emails_text(matching_settings) -> str:
+    emails = _parse_email_list(getattr(matching_settings, "admin_notification_emails", ""))
+    if not emails:
+        emails = list(DEFAULT_ADMIN_NOTIFICATION_EMAILS)
+    return _emails_to_text(emails)
 
 
 def _send_moderation_email(user: User, *, approved: bool) -> None:
@@ -115,6 +143,16 @@ def _get_email_status() -> dict[str, object]:
     }
 
 
+def _list_broadcast_users(db: Session) -> list[User]:
+    users = (
+        db.query(User)
+        .filter(User.email.is_not(None))
+        .order_by(User.created_at.desc(), User.id.desc())
+        .all()
+    )
+    return [user for user in users if (user.email or "").strip()]
+
+
 def _dashboard_context(
     request: Request,
     db: Session,
@@ -122,11 +160,13 @@ def _dashboard_context(
     message: str | None = None,
     test_email_target: str = "",
     test_email_subject: str = "BlendIn SMTP test",
-    broadcast_form: Optional[dict[str, str]] = None,
+    broadcast_form: Optional[dict[str, object]] = None,
+    admin_notification_emails_text: str | None = None,
 ) -> dict[str, object]:
     users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
     free_ready_users = int(activity.get("available_ready_users", 0))
     can_run_matching = free_ready_users >= 2
+    broadcast_users = _list_broadcast_users(db)
     return {
         "request": request,
         "page_title": "BlendIn Admin",
@@ -148,9 +188,11 @@ def _dashboard_context(
         "email_status": _get_email_status(),
         "test_email_target": test_email_target,
         "test_email_subject": test_email_subject,
+        "broadcast_users": broadcast_users,
+        "admin_notification_emails_text": admin_notification_emails_text or _get_admin_notification_emails_text(matching_settings),
         "broadcast_form": broadcast_form or {
-            "audience": "active",
-            "recipient_query": "",
+            "audience": "all",
+            "selected_user_ids": [],
             "subject": "",
             "body": "",
         },
@@ -164,7 +206,8 @@ def _render_admin(
     message: str | None = None,
     test_email_target: str = "",
     test_email_subject: str = "BlendIn SMTP test",
-    broadcast_form: Optional[dict[str, str]] = None,
+    broadcast_form: Optional[dict[str, object]] = None,
+    admin_notification_emails_text: str | None = None,
 ):
     return templates.TemplateResponse(
         "admin.html",
@@ -175,33 +218,32 @@ def _render_admin(
             test_email_target=test_email_target,
             test_email_subject=test_email_subject,
             broadcast_form=broadcast_form,
+            admin_notification_emails_text=admin_notification_emails_text,
         ),
     )
 
 
-def _resolve_single_user(db: Session, raw_identifier: str) -> User | None:
-    identifier = (raw_identifier or "").strip()
-    if not identifier:
-        return None
-
-    if identifier.isdigit():
-        user = db.get(User, int(identifier))
-        if user and user.email:
-            return user
-
-    normalized = identifier.casefold()
-    for user in db.query(User).all():
-        if not user.email:
+def _normalize_selected_user_ids(raw_values: list[str]) -> list[int]:
+    selected_user_ids: list[int] = []
+    seen: set[int] = set()
+    for raw in raw_values:
+        value = (raw or "").strip()
+        if not value or not value.isdigit():
             continue
-        if (user.email or "").strip().casefold() == normalized:
-            return user
-        if (user.username or "").strip().casefold() == normalized:
-            return user
-    return None
+        user_id = int(value)
+        if user_id in seen:
+            continue
+        seen.add(user_id)
+        selected_user_ids.append(user_id)
+    return selected_user_ids
 
 
-def _select_broadcast_users(db: Session, audience: str, recipient_query: str) -> list[User]:
-    users = [user for user in db.query(User).order_by(User.created_at.desc()).all() if user.email]
+def _select_broadcast_users(db: Session, audience: str, selected_user_ids: list[int]) -> list[User]:
+    users = _list_broadcast_users(db)
+
+    if selected_user_ids:
+        lookup = {user.id: user for user in users}
+        return [lookup[user_id] for user_id in selected_user_ids if user_id in lookup]
 
     if audience == "all":
         return users
@@ -209,13 +251,6 @@ def _select_broadcast_users(db: Session, audience: str, recipient_query: str) ->
         return [user for user in users if user.is_active]
     if audience == "inactive":
         return [user for user in users if not user.is_active]
-    if audience == "approved":
-        return [user for user in users if user.moderation_status == "approved"]
-    if audience == "pending":
-        return [user for user in users if user.moderation_status == "pending"]
-    if audience == "single":
-        user = _resolve_single_user(db, recipient_query)
-        return [user] if user else []
     return []
 
 
@@ -376,17 +411,17 @@ def admin_send_broadcast(
     request: Request,
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
-    audience: str = Form("active"),
-    recipient_query: str = Form(""),
+    audience: str = Form("all"),
+    selected_user_ids: list[str] = Form([]),
     subject: str = Form(""),
     body: str = Form(""),
 ):
     subject = subject.strip()
     body = body.strip()
-    recipient_query = recipient_query.strip()
+    normalized_selected_ids = _normalize_selected_user_ids(selected_user_ids)
     broadcast_form = {
         "audience": audience,
-        "recipient_query": recipient_query,
+        "selected_user_ids": normalized_selected_ids,
         "subject": subject,
         "body": body,
     }
@@ -399,7 +434,7 @@ def admin_send_broadcast(
             broadcast_form=broadcast_form,
         )
 
-    recipients = _select_broadcast_users(db, audience, recipient_query)
+    recipients = _select_broadcast_users(db, audience, normalized_selected_ids)
     if not recipients:
         return _render_admin(
             request,
@@ -431,7 +466,16 @@ def admin_send_broadcast(
         recipient_preview += f" and {len(sent_recipients) - 5} more"
 
     if sent_count:
-        message = f"Broadcast sent to {sent_count} of {len(recipients)} selected users."
+        target_label = (
+            f"{len(normalized_selected_ids)} manually selected users"
+            if normalized_selected_ids
+            else {
+                "all": "all users with email",
+                "active": "active users",
+                "inactive": "inactive users",
+            }.get(audience, "selected users")
+        )
+        message = f"Broadcast sent to {sent_count} of {len(recipients)} recipients in {target_label}."
         if recipient_preview:
             message += f" Recipients: {recipient_preview}."
         if skipped_count:
@@ -439,7 +483,33 @@ def admin_send_broadcast(
     else:
         message = "Broadcast did not send any emails. Check SMTP settings, recipient addresses, or server logs."
 
-    return _render_admin(request, db, message=message, broadcast_form={"audience": audience, "recipient_query": "", "subject": "", "body": ""})
+    return _render_admin(
+        request,
+        db,
+        message=message,
+        broadcast_form={"audience": audience, "selected_user_ids": [], "subject": "", "body": ""},
+    )
+
+
+@router.post("/settings/admin-emails")
+def admin_save_admin_emails(
+    request: Request,
+    db: Session = Depends(get_db),
+    admin: str = Depends(get_current_admin),
+    admin_notification_emails: str = Form(""),
+):
+    matching_settings = get_matching_settings(db)
+    emails = _parse_email_list(admin_notification_emails)
+    if not emails:
+        emails = list(DEFAULT_ADMIN_NOTIFICATION_EMAILS)
+    matching_settings.admin_notification_emails = _emails_to_text(emails)
+    db.commit()
+    return _render_admin(
+        request,
+        db,
+        message=f"Saved {len(emails)} admin notification email(s).",
+        admin_notification_emails_text=matching_settings.admin_notification_emails,
+    )
 
 
 @router.post("/users/{user_id}/approve")

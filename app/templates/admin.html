@@ -426,27 +426,57 @@
                 </div>
 
                 <form method="post" action="/admin/email/broadcast" class="mt-5 grid gap-4">
-                    <div class="grid gap-4 md:grid-cols-[0.72fr_1.28fr]">
-                        <div>
-                            <label class="mb-2 block text-sm font-medium text-slate-700">Audience</label>
-                            <select name="audience" class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none">
-                                <option value="all" {% if broadcast_form.audience == "all" %}selected{% endif %}>All users with email</option>
-                                <option value="active" {% if broadcast_form.audience == "active" %}selected{% endif %}>Active users</option>
-                                <option value="inactive" {% if broadcast_form.audience == "inactive" %}selected{% endif %}>Inactive users</option>
-                                <option value="approved" {% if broadcast_form.audience == "approved" %}selected{% endif %}>Approved users</option>
-                                <option value="pending" {% if broadcast_form.audience == "pending" %}selected{% endif %}>Pending review</option>
-                                <option value="single" {% if broadcast_form.audience == "single" %}selected{% endif %}>One user</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="mb-2 block text-sm font-medium text-slate-700">User selector</label>
+                    <div>
+                        <label class="mb-2 block text-sm font-medium text-slate-700">Audience</label>
+                        <select name="audience" class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none">
+                            <option value="all" {% if broadcast_form.audience == "all" %}selected{% endif %}>Everyone in the database with email</option>
+                            <option value="active" {% if broadcast_form.audience == "active" %}selected{% endif %}>All active users</option>
+                            <option value="inactive" {% if broadcast_form.audience == "inactive" %}selected{% endif %}>All inactive users</option>
+                        </select>
+                    </div>
+
+                    <div class="rounded-[1.5rem] border border-slate-200 bg-white/80 p-4">
+                        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700">Or choose users manually</label>
+                                <p class="mt-1 text-xs leading-5 text-slate-500">
+                                    If you tick users below, this selection overrides the audience filter above.
+                                </p>
+                            </div>
                             <input
-                                type="text"
-                                name="recipient_query"
-                                value="{{ broadcast_form.recipient_query }}"
-                                placeholder="Only for 'One user': email, username, or numeric id"
-                                class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                                type="search"
+                                id="broadcast-user-search"
+                                placeholder="Search by name, username, email, or city"
+                                class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 focus:border-amber-300 focus:outline-none md:max-w-sm"
                             >
+                        </div>
+
+                        <div id="broadcast-user-list" class="mt-4 grid max-h-72 gap-2 overflow-y-auto pr-1">
+                            {% for user in broadcast_users %}
+                            <label
+                                class="broadcast-user-row flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 transition hover:border-amber-200 hover:bg-amber-50/40"
+                                data-search="{{ (user.name ~ ' ' ~ (user.username or '') ~ ' ' ~ (user.email or '') ~ ' ' ~ (user.city or ''))|lower }}"
+                            >
+                                <input
+                                    type="checkbox"
+                                    name="selected_user_ids"
+                                    value="{{ user.id }}"
+                                    {% if user.id in broadcast_form.selected_user_ids %}checked{% endif %}
+                                    class="mt-1 h-4 w-4 rounded border-slate-300 text-amber-400 focus:ring-amber-300"
+                                >
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-slate-900">{{ user.name }}</span>
+                                    <span class="mt-1 block text-xs leading-5 text-slate-500">
+                                        {{ user.email }}
+                                        {% if user.username %} · @{{ user.username }}{% endif %}
+                                        {% if user.city %} · {{ user.city }}{% endif %}
+                                    </span>
+                                </span>
+                                <span class="soft-pill {% if user.is_active %}soft-pill-cool{% else %}soft-pill-neutral{% endif %}">
+                                    {% if user.is_active %}Active{% else %}Inactive{% endif %}
+                                </span>
+                            </label>
+                            {% endfor %}
                         </div>
                     </div>
 
@@ -471,7 +501,7 @@
                     </div>
 
                     <p class="text-xs leading-6 text-slate-500">
-                        The selected users receive both an in-app notification and an email. For a single person, enter their email, username, or id.
+                        Broadcasts send both an email and an in-app notification to the matched recipients.
                     </p>
 
                     <button type="submit"
@@ -483,8 +513,54 @@
         </div>
 
         <div class="panel rounded-[2rem] p-6" data-aos="fade-up">
+            <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <p class="section-eyebrow">Candidate review alerts</p>
+                    <h2 class="mt-2 text-lg font-semibold text-slate-900">Admin emails for new candidates</h2>
+                </div>
+                <span class="soft-pill soft-pill-cool">Default: stanislav.kankin@gmail.com</span>
+            </div>
+
+            <form method="post" action="/admin/settings/admin-emails" class="mt-5 grid gap-4">
+                <div>
+                    <label class="mb-2 block text-sm font-medium text-slate-700">Admin recipient emails</label>
+                    <textarea
+                        name="admin_notification_emails"
+                        rows="4"
+                        class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                        placeholder="One email per line or separated by commas"
+                    >{{ admin_notification_emails_text }}</textarea>
+                </div>
+
+                <p class="text-xs leading-6 text-slate-500">
+                    When a profile reaches 100% and is sent to moderation, these addresses receive an email with the candidate details and a link to the admin panel.
+                </p>
+
+                <button type="submit"
+                    class="inline-flex items-center justify-center rounded-2xl border border-slate-700 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white">
+                    Save admin emails
+                </button>
+            </form>
+        </div>
+
+        <div class="panel rounded-[2rem] p-6" data-aos="fade-up">
             <p class="max-w-3xl text-sm leading-7 text-slate-300">{{ t("admin.note") }}</p>
         </div>
     </div>
 </section>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const searchInput = document.getElementById("broadcast-user-search");
+    const userRows = Array.from(document.querySelectorAll(".broadcast-user-row"));
+    if (!searchInput || !userRows.length) return;
+
+    searchInput.addEventListener("input", () => {
+        const query = searchInput.value.trim().toLowerCase();
+        userRows.forEach((row) => {
+            const haystack = row.dataset.search || "";
+            row.style.display = !query || haystack.includes(query) ? "" : "none";
+        });
+    });
+});
+</script>
 {% endblock %}

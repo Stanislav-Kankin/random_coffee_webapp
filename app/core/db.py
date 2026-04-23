@@ -97,6 +97,20 @@ def _ensure_schema_updates() -> None:
                 connection.execute(text("ALTER TABLE matching_settings ADD COLUMN threshold_last_run_at TIMESTAMP NULL"))
             if "threshold_last_result" not in settings_columns:
                 connection.execute(text("ALTER TABLE matching_settings ADD COLUMN threshold_last_result TEXT"))
+            if "admin_notification_emails" not in settings_columns:
+                connection.execute(
+                    text(
+                        "ALTER TABLE matching_settings "
+                        "ADD COLUMN admin_notification_emails TEXT DEFAULT 'stanislav.kankin@gmail.com'"
+                    )
+                )
+            connection.execute(
+                text(
+                    "UPDATE matching_settings "
+                    "SET admin_notification_emails = 'stanislav.kankin@gmail.com' "
+                    "WHERE admin_notification_emails IS NULL OR TRIM(admin_notification_emails) = ''"
+                )
+            )
 
 
 def init_db() -> None:
