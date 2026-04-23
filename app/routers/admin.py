@@ -125,6 +125,8 @@ def _dashboard_context(
     broadcast_form: Optional[dict[str, str]] = None,
 ) -> dict[str, object]:
     users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, matching_settings = _get_dashboard_data(db)
+    free_ready_users = int(activity.get("available_ready_users", 0))
+    can_run_matching = free_ready_users >= 2
     return {
         "request": request,
         "page_title": "BlendIn Admin",
@@ -135,6 +137,12 @@ def _dashboard_context(
         "recent_matches": recent_matches,
         "pending_review_users": pending_review_users,
         "activity": activity,
+        "can_run_matching": can_run_matching,
+        "matching_run_hint": (
+            None
+            if can_run_matching
+            else f"You need at least 2 free ready active users to start a round. Right now: {free_ready_users}."
+        ),
         "matching_settings": matching_settings,
         "matching_frequency_options": MATCHING_FREQUENCIES,
         "email_status": _get_email_status(),
@@ -226,6 +234,15 @@ def admin_run_round(
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
 ):
+    activity = count_user_activity(db)
+    free_ready_users = int(activity.get("available_ready_users", 0))
+    if free_ready_users < 2:
+        return _render_admin(
+            request,
+            db,
+            message=f"Matching round was not started. You need at least 2 free ready active users, but right now there {'is' if free_ready_users == 1 else 'are'} {free_ready_users}.",
+        )
+
     result = run_matching_round(db, source="manual")
     matching_settings = get_matching_settings(db)
     now = datetime.now(timezone.utc)
@@ -402,11 +419,26 @@ def admin_send_broadcast(
     db.commit()
 
     sent_count = 0
+    sent_recipients: list[str] = []
     for user in recipients:
         if send_user_email_notification(user, subject=subject, body=body):
             sent_count += 1
+            sent_recipients.append(user.email)
 
-    message = f"Broadcast sent to {sent_count} of {len(recipients)} selected users."
+    skipped_count = len(recipients) - sent_count
+    recipient_preview = ", ".join(sent_recipients[:5])
+    if len(sent_recipients) > 5:
+        recipient_preview += f" and {len(sent_recipients) - 5} more"
+
+    if sent_count:
+        message = f"Broadcast sent to {sent_count} of {len(recipients)} selected users."
+        if recipient_preview:
+            message += f" Recipients: {recipient_preview}."
+        if skipped_count:
+            message += f" Skipped: {skipped_count}."
+    else:
+        message = "Broadcast did not send any emails. Check SMTP settings, recipient addresses, or server logs."
+
     return _render_admin(request, db, message=message, broadcast_form={"audience": audience, "recipient_query": "", "subject": "", "body": ""})
 
 
