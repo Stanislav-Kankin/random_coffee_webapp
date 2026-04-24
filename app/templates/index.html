@@ -79,7 +79,8 @@ nav {
   text-decoration: none;
   letter-spacing: -0.02em;
 }
-.nav-logo span { color: var(--warm); }
+.nav-logo .wordmark { color: var(--ink); }
+.nav-logo .wordmark .accent { color: var(--warm); }
 .nav-logo img { width: 34px; height: 34px; }
 
 .nav-links {
@@ -1100,7 +1101,7 @@ footer {
 
 <!-- NAV -->
 <nav>
-  <a href="/" class="nav-logo"><img src="/static/brand/mixin-mark.svg?v=2" alt="BlendIn"><span>Blend<span>In</span></span></a>
+  <a href="/" class="nav-logo"><img src="/static/brand/mixin-mark.svg?v=2" alt="BlendIn"><span class="wordmark">Blend<span class="accent">In</span></span></a>
   <div class="nav-links">
     <a href="#how">How it works</a>
     <a href="#principles">Principles</a>
