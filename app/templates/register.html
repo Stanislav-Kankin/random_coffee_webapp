@@ -19,14 +19,26 @@
         max-width: 980px;
     }
 
-    .wizard-chip input:checked + .wizard-chip-card {
+    .wizard-chip input:checked + .wizard-chip-card,
+    .wizard-chip-card.is-selected {
         border-color: #C96B2B !important;
         background: #FDF3EA !important;
         box-shadow: 0 8px 24px rgba(201,107,43,0.10);
         transform: translateY(-2px);
     }
 
-    .wizard-chip input:checked + .wizard-chip-card .wizard-chip-dot {
+    .wizard-chip-dot {
+        width: 0.875rem !important;
+        height: 0.875rem !important;
+        min-width: 0.875rem !important;
+        min-height: 0.875rem !important;
+        flex: 0 0 0.875rem !important;
+        aspect-ratio: 1 / 1;
+        border-radius: 9999px;
+    }
+
+    .wizard-chip input:checked + .wizard-chip-card .wizard-chip-dot,
+    .wizard-chip-card.is-selected .wizard-chip-dot {
         background: #C96B2B !important;
         box-shadow: 0 0 0 6px rgba(201,107,43,0.12);
     }
@@ -368,7 +380,7 @@
                                         <p class="text-xs uppercase tracking-[0.24em] text-[#9A9088]">{{ "%02d"|format(loop.index) }}</p>
                                         <h3 class="mt-3 text-lg font-semibold text-[#18160F]">{{ t("register.goal." ~ item.value) }}</h3>
                                     </div>
-                                    <span class="wizard-chip-dot mt-1 inline-flex h-3.5 w-3.5 rounded-full bg-[rgba(160,145,125,0.35)] transition"></span>
+                                    <span class="wizard-chip-dot mt-1 inline-flex h-3.5 w-3.5 shrink-0 rounded-full bg-[rgba(160,145,125,0.35)] transition"></span>
                                 </div>
                             </div>
                         </label>
@@ -394,7 +406,7 @@
                             <div class="wizard-chip-card h-full rounded-[1.5rem] border border-[rgba(160,145,125,0.18)] bg-white px-5 py-4 transition duration-200">
                                 <div class="flex items-center justify-between gap-4">
                                     <span class="text-base font-semibold text-[#18160F]">{{ item.value }}</span>
-                                    <span class="wizard-chip-dot inline-flex h-3.5 w-3.5 rounded-full bg-[rgba(160,145,125,0.35)] transition"></span>
+                                    <span class="wizard-chip-dot inline-flex h-3.5 w-3.5 shrink-0 rounded-full bg-[rgba(160,145,125,0.35)] transition"></span>
                                 </div>
                             </div>
                         </label>
@@ -495,8 +507,16 @@
 </section>
 {% endif %}
 
+<script type="application/json" id="register-copy">{
+    "stepLabelTemplate": {{ t("register.step_label", current="__CURRENT__", total="__TOTAL__")|tojson }},
+    "privacyRequired": {{ t("register.error.privacy_required")|tojson }},
+    "goalsRequired": {{ t("register.error.goals_required")|tojson }},
+    "interestsRequired": {{ t("register.error.interests_required")|tojson }}
+}</script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+        const registerCopyNode = document.getElementById("register-copy");
+        const registerCopy = registerCopyNode ? JSON.parse(registerCopyNode.textContent || "{}") : {};
         const form = document.querySelector("[data-onboarding-form]");
         const toggleButton = document.querySelector("[data-password-toggle]");
         const passwordInputs = document.querySelectorAll("[data-password-input]");
@@ -568,6 +588,23 @@
             return;
         }
 
+        function syncWizardChipState(root) {
+            const scope = root || document;
+            scope.querySelectorAll(".wizard-chip").forEach(function (chip) {
+                const input = chip.querySelector("input[type='checkbox']");
+                const card = chip.querySelector(".wizard-chip-card");
+                if (!input || !card) return;
+                card.classList.toggle("is-selected", input.checked);
+            });
+        }
+
+        document.querySelectorAll(".wizard-chip input[type='checkbox']").forEach(function (input) {
+            input.addEventListener("change", function () {
+                syncWizardChipState(input.closest(".wizard-chip") || document);
+            });
+        });
+        syncWizardChipState(document);
+
         const totalSteps = Number(form.dataset.totalSteps || 3);
         let currentStep = Number(form.dataset.initialStep || 1);
         const panels = form.querySelectorAll("[data-step-panel]");
@@ -577,7 +614,7 @@
         const backButton = form.querySelector("[data-step-back]");
         const nextButton = form.querySelector("[data-step-next]");
         const submitButton = form.querySelector("[data-step-submit]");
-        const stepLabelTemplate = {{ t("register.step_label", current="__CURRENT__", total="__TOTAL__")|tojson }};
+        const stepLabelTemplate = registerCopy.stepLabelTemplate || "Step __CURRENT__ / __TOTAL__";
 
         function focusFirstField(step) {
             const panel = form.querySelector('[data-step-panel="' + step + '"]');
@@ -605,7 +642,7 @@
             if (step === 1) {
                 const privacyCheckbox = panel.querySelector("input[name='consent_privacy']");
                 if (privacyCheckbox && !privacyCheckbox.checked) {
-                    alert({{ t("register.error.privacy_required")|tojson }});
+                    alert(registerCopy.privacyRequired || "Please confirm privacy policy");
                     return false;
                 }
             }
@@ -613,7 +650,7 @@
             if (step === 2) {
                 const checkedGoals = panel.querySelectorAll("input[name='goals']:checked");
                 if (checkedGoals.length === 0) {
-                    alert({{ t("register.error.goals_required")|tojson }});
+                    alert(registerCopy.goalsRequired || "Please choose at least one goal");
                     return false;
                 }
             }
@@ -623,7 +660,7 @@
                 const customInterests = form.querySelector("#interests_custom");
                 const customValue = customInterests ? customInterests.value.trim() : "";
                 if (checkedInterests.length === 0 && !customValue) {
-                    alert({{ t("register.error.interests_required")|tojson }});
+                    alert(registerCopy.interestsRequired || "Please choose at least one interest");
                     return false;
                 }
             }
@@ -676,6 +713,7 @@
             }
             currentStep = targetStep;
             renderStep();
+        syncWizardChipState(form);
             focusFirstField(currentStep);
         }
 
@@ -724,6 +762,7 @@
         });
 
         renderStep();
+        syncWizardChipState(form);
     });
 </script>
 {% endblock %}

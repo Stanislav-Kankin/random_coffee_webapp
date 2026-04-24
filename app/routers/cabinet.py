@@ -524,15 +524,19 @@ def _message_file_path(attachment_path: Optional[str]) -> Optional[Path]:
     if not filename:
         return None
 
-    resolved = (_message_storage_dir() / filename).resolve()
-    upload_root = _message_storage_dir().resolve()
+    for root in (settings.MESSAGE_UPLOAD_DIR, settings.LEGACY_MESSAGE_UPLOAD_DIR):
+        resolved = (root / filename).resolve()
+        upload_root = root.resolve()
 
-    try:
-        resolved.relative_to(upload_root)
-    except ValueError:
-        return None
+        try:
+            resolved.relative_to(upload_root)
+        except ValueError:
+            continue
 
-    return resolved
+        if resolved.exists():
+            return resolved
+
+    return None
 
 
 def _status_meta(request: Request, is_active: bool) -> Dict[str, str]:
@@ -587,7 +591,7 @@ def _save_message_attachment(match_id: int, payload: bytes, suffix: str) -> str:
     filename = f"match-{match_id}-{secrets.token_hex(8)}{suffix}"
     target = _message_storage_dir() / filename
     target.write_bytes(payload)
-    return f"{settings.MESSAGE_UPLOAD_WEB_PREFIX}/{filename}"
+    return filename
 
 
 def _prepare_avatar_upload(
@@ -715,7 +719,7 @@ def _build_messages_list(match: Match, user: User) -> List[Dict]:
             "is_self": msg.author_id == user.id,
             "text": msg.text,
             "attachment_name": msg.attachment_name,
-            "attachment_url": msg.attachment_path,
+            "attachment_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
             "attachment_download_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
             "attachment_size": msg.attachment_size,
             "attachment_content_type": msg.attachment_content_type,
@@ -1001,14 +1005,15 @@ def cabinet_login_post(
         .filter(or_(User.email == identifier_clean, User.username == identifier_clean))
         .first()
     )
+    invalid_login_message = _tr(request, "login.error.invalid_password")
     if not user:
-        return _login_error(request, _tr(request, "login.error.user_not_found"), identifier_clean)
+        return _login_error(request, invalid_login_message, identifier_clean)
 
     if not user.password_hash:
-        return _login_error(request, _tr(request, "login.error.no_password_set"), identifier_clean)
+        return _login_error(request, invalid_login_message, identifier_clean)
 
     if not verify_password(password, user.password_hash):
-        return _login_error(request, _tr(request, "login.error.invalid_password"), identifier_clean)
+        return _login_error(request, invalid_login_message, identifier_clean)
 
     request.session.clear()
     request.session["user_id"] = user.id
@@ -1083,6 +1088,9 @@ def cabinet_linkedin_callback(
 
 @router.get("/auth/linkedin/test")
 def cabinet_linkedin_test(request: Request):
+    if settings.ENV == "prod":
+        raise HTTPException(status_code=404, detail="Not found")
+
     if not settings.test_onboarding_enabled:
         return RedirectResponse(url="/cabinet/register?linkedin=unavailable", status_code=303)
 
@@ -1944,7 +1952,7 @@ def cabinet_match_messages_json(
                 "is_self": msg.author_id == user.id,
                 "text": msg.text,
                 "attachment_name": msg.attachment_name,
-                "attachment_url": msg.attachment_path,
+                "attachment_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
                 "attachment_download_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
                 "attachment_size": msg.attachment_size,
                 "attachment_content_type": msg.attachment_content_type,

@@ -53,6 +53,10 @@ def _static_root() -> Path:
     return _project_root() / "app" / "static"
 
 
+def _data_root() -> Path:
+    return _project_root() / "data"
+
+
 def _normalize_database_url(raw: str) -> str:
     value = (raw or "").strip()
     if not value:
@@ -86,10 +90,11 @@ def _get_env_int(name: str, default: int) -> int:
 class Settings:
     PROJECT_ROOT: Path = field(default_factory=_project_root)
     STATIC_ROOT: Path = field(default_factory=_static_root)
+    DATA_ROOT: Path = field(default_factory=_data_root)
     AVATAR_UPLOAD_DIR: Path = field(default_factory=lambda: _static_root() / "uploads" / "avatars")
     AVATAR_UPLOAD_WEB_PREFIX: str = field(default="/static/uploads/avatars")
-    MESSAGE_UPLOAD_DIR: Path = field(default_factory=lambda: _static_root() / "uploads" / "messages")
-    MESSAGE_UPLOAD_WEB_PREFIX: str = field(default="/static/uploads/messages")
+    MESSAGE_UPLOAD_DIR: Path = field(default_factory=lambda: _data_root() / "private_uploads" / "messages")
+    LEGACY_MESSAGE_UPLOAD_DIR: Path = field(default_factory=lambda: _static_root() / "uploads" / "messages")
     MAX_AVATAR_SIZE_BYTES: int = field(
         default_factory=lambda: _get_env_int("MAX_AVATAR_SIZE_BYTES", 5 * 1024 * 1024)
     )
@@ -207,7 +212,11 @@ class Settings:
 
     @property
     def test_onboarding_enabled(self) -> bool:
-        return bool(self.TEST_ONBOARDING_TOKEN)
+        return self.ENV != "prod" and bool(self.TEST_ONBOARDING_TOKEN)
+
+    def __post_init__(self) -> None:
+        if self.ENV == "prod" and self.SECRET_KEY == "super-secret-dev-key":
+            raise ValueError("SECRET_KEY must be set in production.")
 
 
 settings = Settings()

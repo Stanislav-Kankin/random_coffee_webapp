@@ -26,6 +26,7 @@ from app.utils.email_delivery import send_email
 router = APIRouter()
 security = HTTPBasic()
 DEFAULT_ADMIN_NOTIFICATION_EMAILS = ("stanislav.kankin@gmail.com",)
+ADMIN_CSRF_SESSION_KEY = "admin_csrf_token"
 
 
 def _tr(request: Request, key: str, **kwargs) -> str:
@@ -131,6 +132,21 @@ def _get_dashboard_data(db: Session):
     return users_count, matches_count, recent_users, recent_matches, pending_review_users, activity, settings
 
 
+def _get_admin_csrf_token(request: Request) -> str:
+    token = request.session.get(ADMIN_CSRF_SESSION_KEY)
+    if not token:
+        token = secrets.token_urlsafe(32)
+        request.session[ADMIN_CSRF_SESSION_KEY] = token
+    return token
+
+
+def _ensure_admin_csrf(request: Request, csrf_token: str) -> None:
+    expected = _get_admin_csrf_token(request)
+    provided = (csrf_token or "").strip()
+    if not provided or not secrets.compare_digest(provided, expected):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid CSRF token")
+
+
 def _get_email_status() -> dict[str, object]:
     return {
         "enabled": settings.smtp_enabled,
@@ -169,6 +185,7 @@ def _dashboard_context(
     broadcast_users = _list_broadcast_users(db)
     return {
         "request": request,
+        "admin_csrf_token": _get_admin_csrf_token(request),
         "page_title": "BlendIn Admin",
         "users_count": users_count,
         "matches_count": matches_count,
@@ -266,9 +283,11 @@ def admin_index(
 @router.post("/")
 def admin_run_round(
     request: Request,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
 ):
+    _ensure_admin_csrf(request, csrf_token)
     activity = count_user_activity(db)
     free_ready_users = int(activity.get("available_ready_users", 0))
     if free_ready_users < 2:
@@ -312,12 +331,14 @@ def admin_run_round(
 @router.post("/settings/schedule")
 def admin_update_schedule(
     request: Request,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
     schedule_enabled: Optional[str] = Form(default=None),
     frequency: str = Form("weekly"),
     start_at: str = Form(""),
 ):
+    _ensure_admin_csrf(request, csrf_token)
     matching_settings = get_matching_settings(db)
     matching_settings.auto_enabled = bool(schedule_enabled)
     matching_settings.frequency = frequency if frequency in MATCHING_FREQUENCIES else "weekly"
@@ -341,11 +362,13 @@ def admin_update_schedule(
 @router.post("/settings/threshold")
 def admin_update_threshold(
     request: Request,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
     threshold_enabled: Optional[str] = Form(default=None),
     min_active_users: int = Form(10),
 ):
+    _ensure_admin_csrf(request, csrf_token)
     matching_settings = get_matching_settings(db)
     matching_settings.threshold_enabled = bool(threshold_enabled)
     matching_settings.min_active_users = max(2, min_active_users)
@@ -357,11 +380,13 @@ def admin_update_threshold(
 @router.post("/email/test")
 def admin_send_test_email(
     request: Request,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
     target_email: str = Form(""),
     subject: str = Form("BlendIn SMTP test"),
 ):
+    _ensure_admin_csrf(request, csrf_token)
     target_email = target_email.strip()
     subject = subject.strip() or "BlendIn SMTP test"
 
@@ -409,6 +434,7 @@ def admin_send_test_email(
 @router.post("/email/broadcast")
 def admin_send_broadcast(
     request: Request,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
     audience: str = Form("all"),
@@ -416,6 +442,7 @@ def admin_send_broadcast(
     subject: str = Form(""),
     body: str = Form(""),
 ):
+    _ensure_admin_csrf(request, csrf_token)
     subject = subject.strip()
     body = body.strip()
     normalized_selected_ids = _normalize_selected_user_ids(selected_user_ids)
@@ -494,10 +521,12 @@ def admin_send_broadcast(
 @router.post("/settings/admin-emails")
 def admin_save_admin_emails(
     request: Request,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
     admin_notification_emails: str = Form(""),
 ):
+    _ensure_admin_csrf(request, csrf_token)
     matching_settings = get_matching_settings(db)
     emails = _parse_email_list(admin_notification_emails)
     if not emails:
@@ -516,9 +545,11 @@ def admin_save_admin_emails(
 def admin_approve_user(
     user_id: int,
     request: Request,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
 ):
+    _ensure_admin_csrf(request, csrf_token)
     user = db.get(User, user_id)
     if user:
         user.moderation_status = "approved"
@@ -542,9 +573,11 @@ def admin_approve_user(
 def admin_reject_user(
     user_id: int,
     request: Request,
+    csrf_token: str = Form(""),
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
 ):
+    _ensure_admin_csrf(request, csrf_token)
     user = db.get(User, user_id)
     if user:
         user.moderation_status = "rejected"
