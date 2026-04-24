@@ -5,13 +5,13 @@
 {% set other_accept = m.other_accepted %}
 
 {% if status == "accepted" %}
-{% set status_class = "border-emerald-300/45 bg-emerald-300/14 text-emerald-700" %}
+{% set status_class = "border-[#A0D4BE] bg-[#EAF5F0] text-[#1D7A52]" %}
 {% set status_text = t("cabinet.match.status.accepted") %}
 {% elif status == "rejected" %}
-{% set status_class = "border-red-300/45 bg-red-200/20 text-red-700" %}
+{% set status_class = "border-[#F5C0C0] bg-[#FDF0F0] text-[#B83232]" %}
 {% set status_text = t("cabinet.match.status.rejected") %}
 {% else %}
-{% set status_class = "border-amber-300/45 bg-amber-300/14 text-amber-700" %}
+{% set status_class = "border-[#F5DAAB] bg-[#FDF3EA] text-[#C96B2B]" %}
 {% set status_text = t("cabinet.match.status.pending") %}
 {% endif %}
 
@@ -25,10 +25,10 @@
                 <img
                     src="{{ av.image_url }}"
                     alt="{{ p.name or t('cabinet.chat.partner') }}"
-                    class="h-14 w-14 rounded-[1.25rem] border border-slate-700/70 object-cover shadow-lg">
+                    class="h-14 w-14 rounded-[1.25rem] border border-[rgba(160,145,125,0.18)] object-cover shadow-lg">
                 {% else %}
                 <div class="flex h-14 w-14 items-center justify-center rounded-[1.25rem] shadow-lg" style="background-color: {{ av.color }}">
-                    <span class="text-lg font-bold text-slate-950">{{ av.initials }}</span>
+                    <span class="text-lg font-bold text-[#18160F]">{{ av.initials }}</span>
                 </div>
                 {% endif %}
                 <span class="absolute -bottom-1 -right-1 inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-white shadow-sm {{ m.partner_status.dot_class }}">
@@ -41,20 +41,20 @@
                     {{ status_text }}
                 </div>
 
-                <h3 class="mt-4 text-xl font-semibold text-slate-900">
+                <h3 class="mt-4 font-['Lora'] italic text-xl font-semibold text-[#18160F]">
                     {{ p.name or t("cabinet.chat.partner") }}
                 </h3>
 
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                     {% if p.username %}
-                    <p class="text-sm text-slate-400">@{{ p.username }}</p>
+                    <p class="text-sm text-[#9A9088]">@{{ p.username }}</p>
                     {% endif %}
                     <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold {{ m.partner_status.chip_class }}">
                         <span class="h-2.5 w-2.5 rounded-full {{ m.partner_status.dot_class }}"></span>
                         {{ m.partner_status.label }}
                     </span>
                     {% if p.linkedin_sub or p.auth_provider == "linkedin" %}
-                    <span class="inline-flex items-center gap-2 rounded-full border border-sky-300/45 bg-sky-300/16 px-3 py-1 text-xs font-semibold text-sky-700">
+                    <span class="inline-flex items-center gap-2 rounded-full border border-[#B8CAEF] bg-[#EDF2FD] px-3 py-1 text-xs font-semibold text-[#2B5FC9]">
                         <span class="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_10px_rgba(125,211,252,0.45)]"></span>
                         {{ t("cabinet.match.linkedin_verified") }}
                     </span>
@@ -64,13 +64,13 @@
                 {% if p.linkedin_url %}
                 <div class="mt-3">
                     <a href="{{ p.linkedin_url }}" target="_blank" rel="noreferrer"
-                        class="inline-flex items-center gap-2 rounded-2xl border border-sky-300/45 bg-sky-300/16 px-3.5 py-2 text-sm font-semibold text-sky-700 transition hover:border-sky-400/55 hover:bg-sky-300/24 hover:text-sky-800">
+                        class="inline-flex items-center gap-2 rounded-2xl border border-[#B8CAEF] bg-[#EDF2FD] px-3.5 py-2 text-sm font-semibold text-[#2B5FC9] transition hover:border-[#B8CAEF]/55 hover:bg-[#EDF2FD] hover:text-[#2B5FC9]">
                         <span>{{ t("cabinet.match.linkedin_open") }}</span>
                     </a>
                 </div>
                 {% endif %}
 
-                <p class="mt-2 text-sm text-slate-500">
+                <p class="mt-2 text-sm text-[#9A9088]">
                     {% if p.city %}{{ p.city }}{% endif %}
                     {% if p.city and p.profession %} &middot; {% endif %}
                     {% if p.profession %}{{ p.profession }}{% endif %}
@@ -79,12 +79,12 @@
                 {% if status != "accepted" and (m.partner_goal_tags or m.partner_interest_tags) %}
                 <div class="mt-4 flex flex-wrap gap-2">
                     {% for goal in m.partner_goal_tags[:2] %}
-                    <span class="rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-xs font-medium text-amber-200">
+                    <span class="rounded-full border border-[#F5DAAB] bg-[#FDF3EA] px-3 py-1 text-xs font-medium text-[#C96B2B]">
                         {{ t("register.goal." ~ goal) }}
                     </span>
                     {% endfor %}
                     {% for tag in m.partner_interest_tags[:3] %}
-                    <span class="rounded-full border border-sky-300/30 bg-sky-300/10 px-3 py-1 text-xs font-medium text-sky-700">
+                    <span class="rounded-full border border-[#B8CAEF]/30 bg-[#EDF2FD] px-3 py-1 text-xs font-medium text-[#2B5FC9]">
                         {{ tag.name }}
                     </span>
                     {% endfor %}
@@ -94,26 +94,26 @@
         </div>
 
         <div class="flex flex-col items-end gap-3">
-            <div class="rounded-2xl border border-sky-200/80 bg-white/88 px-4 py-3 text-sm shadow-sm">
-                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.match.score") }}</p>
-                <p class="mt-2 text-xl font-semibold text-slate-800">{{ m.score }}</p>
+            <div class="rounded-2xl border border-[#B8CAEF] bg-white px-4 py-3 text-sm shadow-sm">
+                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.match.score") }}</p>
+                <p class="mt-2 font-['Lora'] italic text-xl font-semibold text-[#18160F]">{{ m.score }}</p>
             </div>
             <div class="flex flex-wrap justify-end gap-2">
                 <form method="post" action="/cabinet/match/{{ m.id }}/pin">
                     <button type="submit"
-                        class="inline-flex items-center rounded-2xl border border-amber-300/45 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-300/18">
+                        class="inline-flex items-center rounded-2xl border border-[#F5DAAB] bg-[#FDF3EA] px-3 py-2 text-xs font-semibold text-[#C96B2B] transition hover:bg-[#FDF3EA]">
                         {% if m.is_pinned %}{{ t("cabinet.match.unpin") }}{% else %}{{ t("cabinet.match.pin") }}{% endif %}
                     </button>
                 </form>
                 <form method="post" action="/cabinet/match/{{ m.id }}/hide">
                     <button type="submit"
-                        class="inline-flex items-center rounded-2xl border border-slate-200/80 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-white">
+                        class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-white px-3 py-2 text-xs font-semibold text-[#3D3830] transition hover:bg-white">
                         {% if m.is_hidden %}{{ t("cabinet.match.unhide") }}{% else %}{{ t("cabinet.match.hide") }}{% endif %}
                     </button>
                 </form>
                 <form method="post" action="/cabinet/match/{{ m.id }}/delete">
                     <button type="submit"
-                        class="inline-flex items-center rounded-2xl border border-red-200/80 bg-red-50/90 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100">
+                        class="inline-flex items-center rounded-2xl border border-[#F5C0C0] bg-[#FDF0F0] px-3 py-2 text-xs font-semibold text-[#B83232] transition hover:bg-[#FDF0F0]">
                         {{ t("cabinet.match.delete") }}
                     </button>
                 </form>
@@ -122,22 +122,22 @@
     </div>
 
     {% if status == "accepted" %}
-    <div class="mt-6 rounded-[1.6rem] border border-emerald-300/35 bg-emerald-300/8 p-5">
-        <p class="text-sm font-semibold text-emerald-700">{{ t("cabinet.match.contacts_ready") }}</p>
+    <div class="mt-6 rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[#F3EFE9] p-4">
+        <p class="text-sm font-semibold text-[#1D7A52]">{{ t("cabinet.match.contacts_ready") }}</p>
 
         <div class="mt-4 grid gap-3 md:grid-cols-2">
             {% if m.channels.email and p.email %}
-            <div class="rounded-2xl border border-sky-200/80 bg-white/88 px-4 py-3 text-sm text-slate-700">
-                <span class="text-slate-400">{{ t("cabinet.match.email") }}:</span>
+            <div class="rounded-2xl border border-[#B8CAEF] bg-white px-4 py-3 text-sm text-[#3D3830]">
+                <span class="text-[#9A9088]">{{ t("cabinet.match.email") }}:</span>
                 <span class="ml-2 font-semibold">{{ p.email }}</span>
             </div>
             {% endif %}
 
             {% if m.channels.whatsapp and p.whatsapp_contact %}
-            <div class="rounded-2xl border border-sky-200/80 bg-white/88 px-4 py-3 text-sm text-slate-700">
-                <span class="text-slate-400">{{ t("cabinet.match.whatsapp") }}:</span>
+            <div class="rounded-2xl border border-[#B8CAEF] bg-white px-4 py-3 text-sm text-[#3D3830]">
+                <span class="text-[#9A9088]">{{ t("cabinet.match.whatsapp") }}:</span>
                 <button type="button"
-                    class="ml-2 rounded-full border border-emerald-300/60 px-3 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-300/10"
+                    class="ml-2 rounded-full border border-[#A0D4BE] px-3 py-1 text-xs font-semibold text-[#1D7A52] transition hover:bg-[#EAF5F0]"
                     data-reveal-btn data-target-id="wa-{{ m.id }}">
                     {{ t("cabinet.match.reveal") }}
                 </button>
@@ -146,10 +146,10 @@
             {% endif %}
 
             {% if m.channels.telegram and p.telegram_contact %}
-            <div class="rounded-2xl border border-sky-200/80 bg-white/88 px-4 py-3 text-sm text-slate-700">
-                <span class="text-slate-400">{{ t("cabinet.match.telegram") }}:</span>
+            <div class="rounded-2xl border border-[#B8CAEF] bg-white px-4 py-3 text-sm text-[#3D3830]">
+                <span class="text-[#9A9088]">{{ t("cabinet.match.telegram") }}:</span>
                 <button type="button"
-                    class="ml-2 rounded-full border border-sky-300/60 px-3 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-300/10"
+                    class="ml-2 rounded-full border border-[#B8CAEF] px-3 py-1 text-xs font-semibold text-[#2B5FC9] transition hover:bg-[#EDF2FD]"
                     data-reveal-btn data-target-id="tg-{{ m.id }}">
                     {{ t("cabinet.match.reveal") }}
                 </button>
@@ -158,10 +158,10 @@
             {% endif %}
 
             {% if m.channels.video and p.video_platform %}
-            <div class="rounded-2xl border border-sky-200/80 bg-white/88 px-4 py-3 text-sm text-slate-700">
-                <span class="text-slate-400">{{ t("cabinet.match.video") }}:</span>
+            <div class="rounded-2xl border border-[#B8CAEF] bg-white px-4 py-3 text-sm text-[#3D3830]">
+                <span class="text-[#9A9088]">{{ t("cabinet.match.video") }}:</span>
                 <button type="button"
-                    class="ml-2 rounded-full border border-amber-300/60 px-3 py-1 text-xs font-semibold text-amber-700 transition hover:bg-amber-300/10"
+                    class="ml-2 rounded-full border border-[#F5DAAB] px-3 py-1 text-xs font-semibold text-[#C96B2B] transition hover:bg-[#FDF3EA]"
                     data-reveal-btn data-target-id="vd-{{ m.id }}">
                     {{ t("cabinet.match.reveal") }}
                 </button>
@@ -170,26 +170,26 @@
             {% endif %}
 
             {% if m.channels.in_person %}
-            <div class="rounded-2xl border border-sky-200/80 bg-white/88 px-4 py-3 text-sm text-slate-700">
+            <div class="rounded-2xl border border-[#B8CAEF] bg-white px-4 py-3 text-sm text-[#3D3830]">
                 {{ t("cabinet.match.in_person") }}
             </div>
             {% endif %}
         </div>
 
-        <p class="mt-4 text-sm text-slate-400">{{ t("cabinet.match.contacts_hint") }}</p>
+        <p class="mt-4 text-sm text-[#9A9088]">{{ t("cabinet.match.contacts_hint") }}</p>
     </div>
 
-    <div class="mt-5 rounded-[1.6rem] border border-slate-200 bg-white/86 p-5 shadow-sm">
+    <div class="mt-5 rounded-[2rem] border border-[rgba(160,145,125,0.18)] bg-[#F3EFE9] p-5 shadow-sm">
         <div class="flex items-center justify-between gap-4">
             <div>
-                <h4 class="text-base font-semibold text-slate-900">{{ t("cabinet.chat.title") }}</h4>
-                <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <h4 class="text-base font-semibold text-[#18160F]">{{ t("cabinet.chat.title") }}</h4>
+                <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#9A9088]">
                     <span>{{ t("cabinet.chat.caption") }}</span>
-                    <span class="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2.5 py-1 text-emerald-700">
-                        <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(74,222,128,0.35)]"></span>
+                    <span class="inline-flex items-center gap-2 rounded-full border border-[#A0D4BE] bg-[#EAF5F0] px-2.5 py-1 text-[#1D7A52]">
+                        <span class="h-2 w-2 rounded-full bg-[#EAF5F0] border border-[#A0D4BE] shadow-[0_0_10px_rgba(74,222,128,0.35)]"></span>
                         {{ t("cabinet.chat.live") }}
                     </span>
-                    <span class="hidden rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-1 text-amber-100"
+                    <span class="hidden rounded-full border border-[#F5DAAB] bg-[#FDF3EA] px-2.5 py-1 text-[#C96B2B]"
                         data-chat-badge data-match-id="{{ m.id }}">
                         {{ t("cabinet.chat.new_messages") }}
                     </span>
@@ -197,7 +197,7 @@
             </div>
 
             <button type="button"
-                class="hidden items-center rounded-2xl border border-slate-200 bg-white/88 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-white"
+                class="hidden items-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-white px-3 py-2 text-xs font-semibold text-[#3D3830] transition hover:border-[#B8CAEF] hover:bg-white"
                 data-chat-jump-btn data-match-id="{{ m.id }}">
                 {{ t("cabinet.chat.jump_latest") }}
             </button>
@@ -218,7 +218,7 @@
                 data-message-created-at="{{ msg.created_at.isoformat() if msg.created_at else '' }}"
                 data-message-read-at="{{ msg.read_at.isoformat() if msg.read_at else '' }}"
                 data-message-is-self="{{ 'true' if msg.is_self else 'false' }}">
-                <div class="max-w-[85%] rounded-3xl border px-3 py-2 text-sm shadow-sm {% if msg.is_self %}rounded-br-lg border-emerald-300/45 bg-emerald-300/88 text-slate-900{% else %}rounded-bl-lg border-sky-200/90 bg-sky-50/92 text-slate-800{% endif %}">
+                <div class="max-w-[85%] rounded-3xl border px-3 py-2 text-sm shadow-sm {% if msg.is_self %}rounded-br-lg border-[#A0D4BE] bg-[#C96B2B] text-white{% else %}rounded-bl-lg border-[#B8CAEF] bg-white text-[#18160F]{% endif %}">
                     {% if msg.text %}
                     <p class="whitespace-pre-wrap break-words">{{ msg.text }}</p>
                     {% endif %}
@@ -236,7 +236,7 @@
                         <span class="truncate">{{ msg.attachment_name or t("cabinet.chat.attachment_generic") }}</span>
                     </a>
                     {% endif %}
-                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] {% if msg.is_self %}text-slate-700/80{% else %}text-slate-500{% endif %}">
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] {% if msg.is_self %}text-[#3D3830]/80{% else %}text-[#9A9088]{% endif %}">
                         <span class="font-medium">{% if msg.is_self %}{{ t("cabinet.chat.you") }}{% else %}{{ t("cabinet.chat.partner") }}{% endif %}</span>
                         <div class="flex items-center gap-2">
                             <span>{{ msg.created_at.strftime("%H:%M") if msg.created_at else "" }}</span>
@@ -249,7 +249,7 @@
             </div>
             {% endfor %}
             {% else %}
-            <p class="text-sm text-slate-500">{{ t("cabinet.chat.empty") }}</p>
+            <p class="text-sm text-[#9A9088]">{{ t("cabinet.chat.empty") }}</p>
             {% endif %}
         </div>
 
@@ -257,58 +257,58 @@
             <div class="flex flex-col gap-3 sm:flex-row">
                 <input name="message_text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                     placeholder="{{ t('cabinet.chat.placeholder') }}"
-                    class="flex-1 rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-sm text-slate-800 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                    class="flex-1 rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-sm text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" />
 
                 <div class="flex gap-3 sm:w-auto">
-                    <label class="inline-flex cursor-pointer items-center justify-center rounded-2xl border border-slate-700 bg-white/70 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-white">
+                    <label class="inline-flex cursor-pointer items-center justify-center rounded-2xl border border-[rgba(160,145,125,0.3)] bg-white px-4 py-3 text-sm font-semibold text-[#3D3830] transition hover:border-[rgba(160,145,125,0.28)] hover:bg-white">
                         {{ t("cabinet.chat.attach") }}
                         <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.csv" class="hidden" data-chat-attachment-input data-match-id="{{ m.id }}">
                     </label>
                     <button type="submit"
-                        class="inline-flex items-center justify-center rounded-2xl bg-amber-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-200">
+                        class="inline-flex items-center justify-center rounded-2xl bg-[#C96B2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#b86025]">
                         {{ t("cabinet.chat.send") }}
                     </button>
                 </div>
             </div>
-            <div class="flex min-h-[1.5rem] flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <div class="flex min-h-[1.5rem] flex-wrap items-center justify-between gap-2 text-xs text-[#9A9088]">
                 <span data-chat-attachment-name data-match-id="{{ m.id }}"></span>
                 <span>{{ t("cabinet.chat.attachment_hint") }}</span>
             </div>
-            <p class="hidden text-sm text-red-500" data-chat-error data-match-id="{{ m.id }}"></p>
+            <p class="hidden text-sm text-[#B83232]" data-chat-error data-match-id="{{ m.id }}"></p>
         </form>
     </div>
 
         {% else %}
-        <div class="mt-6 space-y-3 text-sm leading-7 text-slate-300">
+        <div class="mt-6 space-y-3 text-sm leading-7 text-[#6B6358]">
             {% if status == "rejected" %}
-            <p class="text-red-200">{{ t("cabinet.match.rejected.copy") }}</p>
-            <p class="text-slate-500">{{ t("cabinet.match.rejected.next") }}</p>
+            <p class="text-[#B83232]">{{ t("cabinet.match.rejected.copy") }}</p>
+            <p class="text-[#9A9088]">{{ t("cabinet.match.rejected.next") }}</p>
 
             {% else %}
         {% if user_accept and not other_accept %}
-        <p class="text-amber-200">{{ t("cabinet.match.pending.waiting") }}</p>
-        <p class="text-slate-500">{{ t("cabinet.match.pending.waiting_hint") }}</p>
+        <p class="text-[#C96B2B]">{{ t("cabinet.match.pending.waiting") }}</p>
+        <p class="text-[#9A9088]">{{ t("cabinet.match.pending.waiting_hint") }}</p>
         {% elif other_accept and not user_accept %}
         <p>{{ t("cabinet.match.pending.partner_ready") }}</p>
-        <p class="text-amber-200">{{ t("cabinet.match.pending.decide") }}</p>
+        <p class="text-[#C96B2B]">{{ t("cabinet.match.pending.decide") }}</p>
         {% else %}
         <p>{{ t("cabinet.match.pending.prompt") }}</p>
         {% endif %}
 
             {% if not user.is_active %}
-            <p class="text-slate-500">{{ t("cabinet.status.inactive_hint") }}</p>
+            <p class="text-[#9A9088]">{{ t("cabinet.status.inactive_hint") }}</p>
             {% elif not user_accept %}
             <div class="flex flex-wrap gap-3 pt-1">
                 <form method="post" action="/cabinet/match/{{ m.id }}/accept" data-match-action-form data-match-id="{{ m.id }}">
                     <button type="submit"
-                        class="inline-flex items-center rounded-2xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+                        class="inline-flex items-center rounded-2xl bg-[#EAF5F0] border border-[#A0D4BE] px-4 py-2.5 text-sm font-semibold text-[#1D7A52] transition hover:bg-[#d4eddf]">
                         {{ t("cabinet.match.accept") }}
                     </button>
             </form>
 
             <form method="post" action="/cabinet/match/{{ m.id }}/reject" data-match-action-form data-match-id="{{ m.id }}">
                     <button type="submit"
-                        class="inline-flex items-center rounded-2xl border border-slate-200 bg-white/92 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-white">
+                        class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-2.5 text-sm font-semibold text-[#3D3830] transition hover:border-[#B8CAEF] hover:bg-white">
                         {{ t("cabinet.match.reject") }}
                     </button>
                 </form>
@@ -318,7 +318,7 @@
         </div>
     {% endif %}
 
-    <p class="mt-5 text-xs uppercase tracking-[0.18em] text-slate-500">
+    <p class="mt-5 text-xs uppercase tracking-[0.18em] text-[#9A9088]">
         {{ t("cabinet.match.created") }}:
         {{ m.created_at.strftime("%Y-%m-%d %H:%M") if m.created_at else "-" }}
     </p>

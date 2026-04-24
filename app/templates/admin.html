@@ -1,132 +1,100 @@
 {% extends "base.html" %}
 
 {% block content %}
-<style>
-    .admin-shell .text-slate-50,
-    .admin-shell .text-slate-100,
-    .admin-shell .text-slate-200 {
-        color: #182740 !important;
-    }
 
-    .admin-shell .text-slate-300 {
-        color: #617186 !important;
-    }
-
-    .admin-shell .text-slate-400,
-    .admin-shell .text-slate-500 {
-        color: #7a8897 !important;
-    }
-
-    .admin-shell .border-slate-700 {
-        border-color: rgba(210, 198, 178, 0.45) !important;
-    }
-
-    .admin-shell .surface-muted {
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(247, 242, 235, 0.94)),
-            radial-gradient(circle at top right, rgba(107, 138, 232, 0.05), transparent 48%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.76);
-    }
-
-    .admin-shell .panel {
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 242, 235, 0.94)),
-            radial-gradient(circle at top right, rgba(107, 138, 232, 0.05), transparent 48%);
-    }
-</style>
 <section class="admin-shell mx-auto max-w-6xl px-4 py-10 md:py-14">
     <div class="space-y-6">
         <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between" data-aos="fade-right">
             <div>
-                <p class="text-xs uppercase tracking-[0.24em] text-slate-500">{{ t("nav.admin") }}</p>
-                <h1 class="mt-3 text-3xl font-semibold text-slate-900 md:text-4xl">{{ t("admin.title") }}</h1>
+                <p class="text-xs uppercase tracking-[0.24em] text-[#9A9088]">{{ t("nav.admin") }}</p>
+                <h1 class="mt-3 font-['Lora'] italic text-3xl font-semibold text-[#18160F] md:text-4xl">{{ t("admin.title") }}</h1>
             </div>
         </div>
 
         {% if message %}
-        <div class="rounded-3xl border border-emerald-300/40 bg-emerald-50/90 px-5 py-4 text-sm text-emerald-800" data-aos="fade-up">
+        <div class="rounded-3xl border border-[#A0D4BE] bg-[#EAF5F0] px-5 py-4 text-sm text-[#1D7A52]" data-aos="fade-up">
             {{ message }}
         </div>
         {% endif %}
 
         <div class="grid gap-4 md:grid-cols-3">
-            <div class="panel panel-hover rounded-[1.6rem] p-5" data-aos="fade-up">
-                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.stats.users") }}</p>
-                <p class="mt-3 text-4xl font-semibold text-slate-900">{{ users_count }}</p>
+            <div class="panel panel-hover rounded-[2rem] p-5" data-aos="fade-up">
+                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("admin.stats.users") }}</p>
+                <p class="mt-3 text-4xl font-semibold text-[#18160F]">{{ users_count }}</p>
             </div>
 
-            <div class="panel panel-hover rounded-[1.6rem] p-5" data-aos="fade-up" data-aos-delay="60">
-                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.stats.matches") }}</p>
-                <p class="mt-3 text-4xl font-semibold text-slate-900">{{ matches_count }}</p>
+            <div class="panel panel-hover rounded-[2rem] p-5" data-aos="fade-up" data-aos-delay="60">
+                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("admin.stats.matches") }}</p>
+                <p class="mt-3 text-4xl font-semibold text-[#18160F]">{{ matches_count }}</p>
             </div>
 
-            <div class="panel panel-hover rounded-[1.6rem] p-5 text-sm leading-7 text-slate-300" data-aos="fade-up" data-aos-delay="120">
+            <div class="panel panel-hover rounded-[2rem] p-5 text-sm leading-7 text-[#6B6358]" data-aos="fade-up" data-aos-delay="120">
                 {{ t("admin.stats.note") }}
             </div>
         </div>
 
         <div class="grid gap-4 md:grid-cols-4">
-            <div class="panel panel-hover rounded-[1.6rem] p-5" data-aos="fade-up">
-                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.activity.active") }}</p>
-                <p class="mt-3 text-3xl font-semibold text-emerald-700">{{ activity.active_users }}</p>
+            <div class="panel panel-hover rounded-[2rem] p-5" data-aos="fade-up">
+                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("admin.activity.active") }}</p>
+                <p class="mt-3 text-3xl font-semibold text-[#1D7A52]">{{ activity.active_users }}</p>
             </div>
-            <div class="panel panel-hover rounded-[1.6rem] p-5" data-aos="fade-up" data-aos-delay="60">
-                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.activity.inactive") }}</p>
-                <p class="mt-3 text-3xl font-semibold text-slate-600">{{ activity.inactive_users }}</p>
+            <div class="panel panel-hover rounded-[2rem] p-5" data-aos="fade-up" data-aos-delay="60">
+                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("admin.activity.inactive") }}</p>
+                <p class="mt-3 text-3xl font-semibold text-[#6B6358]">{{ activity.inactive_users }}</p>
             </div>
-            <div class="panel panel-hover rounded-[1.6rem] p-5" data-aos="fade-up" data-aos-delay="120">
-                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.activity.ready") }}</p>
-                <p class="mt-3 text-3xl font-semibold text-sky-700">{{ activity.ready_active_users }}</p>
+            <div class="panel panel-hover rounded-[2rem] p-5" data-aos="fade-up" data-aos-delay="120">
+                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("admin.activity.ready") }}</p>
+                <p class="mt-3 text-3xl font-semibold text-[#2B5FC9]">{{ activity.ready_active_users }}</p>
             </div>
-            <div class="panel panel-hover rounded-[1.6rem] p-5" data-aos="fade-up" data-aos-delay="180">
-                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("admin.activity.available") }}</p>
-                <p class="mt-3 text-3xl font-semibold text-amber-700">{{ activity.available_ready_users }}</p>
+            <div class="panel panel-hover rounded-[2rem] p-5" data-aos="fade-up" data-aos-delay="180">
+                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("admin.activity.available") }}</p>
+                <p class="mt-3 text-3xl font-semibold text-[#C96B2B]">{{ activity.available_ready_users }}</p>
             </div>
         </div>
 
         <div class="grid gap-6 xl:grid-cols-[1fr_1fr_0.9fr]">
             <div class="panel rounded-[2rem] p-6" data-aos="fade-up">
                 <div class="mb-5 flex items-center justify-between gap-4">
-                    <h2 class="text-lg font-semibold text-slate-900">{{ t("admin.schedule.title") }}</h2>
+                    <h2 class="text-lg font-semibold text-[#18160F]">{{ t("admin.schedule.title") }}</h2>
                     <span class="soft-pill {% if matching_settings.auto_enabled %}soft-pill-cool{% else %}soft-pill-neutral{% endif %}">
                         {{ t("admin.schedule.auto_on") if matching_settings.auto_enabled else t("admin.schedule.auto_off") }}
                     </span>
                 </div>
 
                 <form method="post" action="/admin/settings/schedule" class="grid gap-4">
-                    <label class="surface-muted rounded-2xl px-4 py-4 text-sm text-slate-200 md:col-span-2">
+                    <label class="surface-muted rounded-2xl px-4 py-4 text-sm text-[#3D3830] md:col-span-2">
                         <span class="flex items-center gap-3">
                             <input type="checkbox" name="schedule_enabled" value="1" {% if matching_settings.auto_enabled %}checked{% endif %}
-                                class="h-4 w-4 rounded border-slate-300 bg-white text-amber-300 focus:ring-amber-300">
+                                class="h-4 w-4 rounded border-[rgba(160,145,125,0.28)] bg-white text-[#C96B2B] focus:ring-[#C96B2B]">
                             <span>{{ t("admin.schedule.enable") }}</span>
                         </span>
                     </label>
 
                     <div class="grid gap-4 md:grid-cols-2">
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">{{ t("admin.schedule.frequency") }}</label>
-                        <select name="frequency" class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none">
+                        <label class="mb-2 block text-sm font-medium text-[#3D3830]">{{ t("admin.schedule.frequency") }}</label>
+                        <select name="frequency" class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none">
                             {% for option in matching_frequency_options %}
                             <option value="{{ option }}" {% if matching_settings.frequency == option %}selected{% endif %}>{{ t("admin.schedule.frequency." ~ option) }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">{{ t("admin.schedule.start_at") }}</label>
+                        <label class="mb-2 block text-sm font-medium text-[#3D3830]">{{ t("admin.schedule.start_at") }}</label>
                         <input type="datetime-local" name="start_at"
                             value="{{ matching_settings.next_run_at.strftime('%Y-%m-%dT%H:%M') if matching_settings.next_run_at else '' }}"
-                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none">
+                            class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none">
                     </div>
                     </div>
-                    <p class="text-xs leading-6 text-slate-500">{{ t("admin.schedule.help") }}</p>
+                    <p class="text-xs leading-6 text-[#9A9088]">{{ t("admin.schedule.help") }}</p>
 
-                    <div class="surface-muted flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-4 text-sm text-slate-300">
+                    <div class="surface-muted flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-4 text-sm text-[#6B6358]">
                         <div class="space-y-1">
                             <p>{{ t("admin.schedule.next_run") }}: {{ matching_settings.next_run_at.strftime("%Y-%m-%d %H:%M") if matching_settings.next_run_at else t("admin.schedule.not_set") }}</p>
                             <p>{{ t("admin.schedule.last_run") }}: {{ matching_settings.last_run_at.strftime("%Y-%m-%d %H:%M") if matching_settings.last_run_at else t("admin.schedule.not_set") }}</p>
                         </div>
                         <button type="submit"
-                            class="inline-flex items-center justify-center rounded-2xl border border-slate-700 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white">
+                            class="inline-flex items-center justify-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-white px-5 py-3 text-sm font-semibold text-[#18160F] transition hover:bg-white">
                             {{ t("admin.schedule.save") }}
                         </button>
                     </div>
@@ -135,54 +103,54 @@
 
             <div class="panel rounded-[2rem] p-6" data-aos="fade-up" data-aos-delay="80">
                 <div class="mb-5 flex items-center justify-between gap-4">
-                    <h2 class="text-lg font-semibold text-slate-900">{{ t("admin.threshold.title") }}</h2>
+                    <h2 class="text-lg font-semibold text-[#18160F]">{{ t("admin.threshold.title") }}</h2>
                     <span class="soft-pill {% if matching_settings.threshold_enabled %}soft-pill-warm{% else %}soft-pill-neutral{% endif %}">
                         {{ t("admin.threshold.auto_on") if matching_settings.threshold_enabled else t("admin.threshold.auto_off") }}
                     </span>
                 </div>
                 <form method="post" action="/admin/settings/threshold" class="grid gap-4">
-                    <label class="surface-muted rounded-2xl px-4 py-4 text-sm text-slate-200">
+                    <label class="surface-muted rounded-2xl px-4 py-4 text-sm text-[#3D3830]">
                         <span class="flex items-center gap-3">
                             <input type="checkbox" name="threshold_enabled" value="1" {% if matching_settings.threshold_enabled %}checked{% endif %}
-                                class="h-4 w-4 rounded border-slate-300 bg-white text-amber-300 focus:ring-amber-300">
+                                class="h-4 w-4 rounded border-[rgba(160,145,125,0.28)] bg-white text-[#C96B2B] focus:ring-[#C96B2B]">
                             <span>{{ t("admin.threshold.enable") }}</span>
                         </span>
                     </label>
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">{{ t("admin.threshold.count") }}</label>
+                        <label class="mb-2 block text-sm font-medium text-[#3D3830]">{{ t("admin.threshold.count") }}</label>
                         <input type="number" min="2" step="1" name="min_active_users" value="{{ matching_settings.min_active_users }}"
-                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none">
-                        <p class="mt-2 text-xs leading-6 text-slate-500">{{ t("admin.threshold.help") }}</p>
+                            class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none">
+                        <p class="mt-2 text-xs leading-6 text-[#9A9088]">{{ t("admin.threshold.help") }}</p>
                     </div>
-                    <div class="surface-muted rounded-2xl px-4 py-4 text-sm text-slate-300">
+                    <div class="surface-muted rounded-2xl px-4 py-4 text-sm text-[#6B6358]">
                         <p>{{ t("admin.threshold.last_run") }}: {{ matching_settings.threshold_last_run_at.strftime("%Y-%m-%d %H:%M") if matching_settings.threshold_last_run_at else t("admin.schedule.not_set") }}</p>
                         {% if matching_settings.threshold_last_result %}
                         <p class="mt-2 break-words">{{ matching_settings.threshold_last_result }}</p>
                         {% endif %}
                     </div>
                     <button type="submit"
-                        class="inline-flex items-center justify-center rounded-2xl border border-slate-700 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white">
+                        class="inline-flex items-center justify-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-white px-5 py-3 text-sm font-semibold text-[#18160F] transition hover:bg-white">
                         {{ t("admin.threshold.save") }}
                     </button>
                 </form>
             </div>
 
             <div class="panel rounded-[2rem] p-6" data-aos="fade-up" data-aos-delay="120">
-                <h2 class="text-lg font-semibold text-slate-900">{{ t("admin.manual.title") }}</h2>
-                <p class="mt-3 text-sm leading-7 text-slate-600">{{ t("admin.manual.body") }}</p>
+                <h2 class="text-lg font-semibold text-[#18160F]">{{ t("admin.manual.title") }}</h2>
+                <p class="mt-3 text-sm leading-7 text-[#6B6358]">{{ t("admin.manual.body") }}</p>
                 <form method="post" action="/admin/" class="mt-5">
                     <button type="submit"
                         {% if not can_run_matching %}disabled{% endif %}
-                        class="inline-flex items-center justify-center rounded-2xl bg-amber-300 px-6 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50">
+                        class="inline-flex items-center justify-center rounded-2xl bg-[#C96B2B] px-6 py-3 text-sm font-semibold text-[#18160F] transition hover:bg-[#b86025] disabled:cursor-not-allowed disabled:opacity-50">
                         {{ t("admin.button.run") }}
                     </button>
                 </form>
                 {% if matching_run_hint %}
-                <p class="mt-4 text-sm leading-7 text-slate-500">{{ matching_run_hint }}</p>
+                <p class="mt-4 text-sm leading-7 text-[#9A9088]">{{ matching_run_hint }}</p>
                 {% endif %}
                 {% if matching_settings.last_result %}
-                <div class="surface-muted mt-5 rounded-2xl px-4 py-4 text-sm text-slate-300">
-                    <p class="text-xs uppercase tracking-[0.18em] text-slate-500">{{ t("admin.schedule.last_result") }}</p>
+                <div class="surface-muted mt-5 rounded-2xl px-4 py-4 text-sm text-[#6B6358]">
+                    <p class="text-xs uppercase tracking-[0.18em] text-[#9A9088]">{{ t("admin.schedule.last_result") }}</p>
                     <p class="mt-2 break-words">{{ matching_settings.last_result }}</p>
                 </div>
                 {% endif %}
@@ -194,7 +162,7 @@
                 <div class="mb-5 flex items-center justify-between gap-4">
                     <div>
                         <p class="section-eyebrow">Moderation</p>
-                        <h2 class="mt-2 text-lg font-semibold text-slate-900">Profiles awaiting review</h2>
+                        <h2 class="mt-2 text-lg font-semibold text-[#18160F]">Profiles awaiting review</h2>
                     </div>
                     <span class="soft-pill {% if pending_review_users %}soft-pill-warm{% else %}soft-pill-neutral{% endif %}">
                         {{ pending_review_users|length }} pending
@@ -208,12 +176,12 @@
                         <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <p class="text-sm font-semibold text-slate-900">{{ u.name }}</p>
+                                    <p class="text-sm font-semibold text-[#18160F]">{{ u.name }}</p>
                                     {% if u.username %}
-                                    <span class="text-xs text-slate-500">@{{ u.username }}</span>
+                                    <span class="text-xs text-[#9A9088]">@{{ u.username }}</span>
                                     {% endif %}
                                 </div>
-                                <p class="mt-2 text-sm text-slate-600">
+                                <p class="mt-2 text-sm text-[#6B6358]">
                                     {% if u.city %}{{ u.city }}{% endif %}
                                     {% if u.city and u.profession %} &middot; {% endif %}
                                     {% if u.profession %}{{ u.profession }}{% endif %}
@@ -221,12 +189,12 @@
                                 <div class="mt-3 flex flex-wrap gap-2">
                                     {% if u.linkedin_url %}
                                     <a href="{{ u.linkedin_url }}" target="_blank" rel="noreferrer"
-                                        class="inline-flex items-center rounded-2xl border border-sky-300/40 bg-sky-300/10 px-3 py-2 text-xs font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-300/18">
+                                        class="inline-flex items-center rounded-2xl border border-[#B8CAEF]/40 bg-[#EDF2FD] px-3 py-2 text-xs font-semibold text-[#2B5FC9] transition hover:border-[#B8CAEF] hover:bg-[#EDF2FD]">
                                         Open LinkedIn
                                     </a>
                                     {% endif %}
                                     {% if u.moderation_submitted_at %}
-                                    <span class="inline-flex items-center rounded-2xl border border-slate-200 bg-white/92 px-3 py-2 text-xs font-semibold text-slate-600">
+                                    <span class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-3 py-2 text-xs font-semibold text-[#6B6358]">
                                         Submitted {{ u.moderation_submitted_at.strftime("%Y-%m-%d %H:%M") }}
                                     </span>
                                     {% endif %}
@@ -235,13 +203,13 @@
                             <div class="flex flex-wrap gap-2">
                                 <form method="post" action="/admin/users/{{ u.id }}/approve">
                                     <button type="submit"
-                                        class="inline-flex items-center rounded-2xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+                                        class="inline-flex items-center rounded-2xl bg-[#EAF5F0] border border-[#A0D4BE] px-4 py-2 text-sm font-semibold text-[#18160F] transition hover:bg-[#d4eddf]">
                                         Approve
                                     </button>
                                 </form>
                                 <form method="post" action="/admin/users/{{ u.id }}/reject">
                                     <button type="submit"
-                                        class="inline-flex items-center rounded-2xl border border-red-200/80 bg-red-50/90 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100">
+                                        class="inline-flex items-center rounded-2xl border border-[#F5C0C0] bg-[#FDF0F0] px-4 py-2 text-sm font-semibold text-[#B83232] transition hover:bg-[#FDF0F0]">
                                         Reject
                                     </button>
                                 </form>
@@ -251,14 +219,14 @@
                     {% endfor %}
                 </div>
                 {% else %}
-                <p class="text-sm text-slate-500">No profiles are waiting for manual review right now.</p>
+                <p class="text-sm text-[#9A9088]">No profiles are waiting for manual review right now.</p>
                 {% endif %}
             </div>
 
             <div class="panel rounded-[2rem] p-6" data-aos="fade-up">
                 <div class="mb-5 flex items-center justify-between gap-4">
-                    <h2 class="text-lg font-semibold text-slate-900">{{ t("admin.recent_users") }}</h2>
-                    <span class="text-xs uppercase tracking-[0.18em] text-slate-500">{{ t("admin.limit_note") }}</span>
+                    <h2 class="text-lg font-semibold text-[#18160F]">{{ t("admin.recent_users") }}</h2>
+                    <span class="text-xs uppercase tracking-[0.18em] text-[#9A9088]">{{ t("admin.limit_note") }}</span>
                 </div>
 
                 {% if recent_users %}
@@ -268,25 +236,25 @@
                         <div class="flex items-start justify-between gap-4">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <p class="truncate text-sm font-semibold text-slate-900">{{ u.name }}</p>
-                                    <span class="rounded-full border px-2.5 py-1 text-[11px] font-semibold {% if u.is_active %}border-emerald-300/35 bg-emerald-300/12 text-emerald-700{% else %}border-slate-300/60 bg-white/80 text-slate-600{% endif %}">
+                                    <p class="truncate text-sm font-semibold text-[#18160F]">{{ u.name }}</p>
+                                    <span class="rounded-full border px-2.5 py-1 text-[11px] font-semibold {% if u.is_active %}border-[#A0D4BE] bg-[#EAF5F0] text-[#1D7A52]{% else %}border-[rgba(160,145,125,0.28)]/60 bg-white text-[#6B6358]{% endif %}">
                                         {{ t("admin.activity.active") if u.is_active else t("admin.activity.inactive") }}
                                     </span>
                                 </div>
-                                <p class="mt-1 text-xs text-slate-500">
+                                <p class="mt-1 text-xs text-[#9A9088]">
                                     {% if u.city %}{{ u.city }}{% endif %}
                                     {% if u.city and u.profession %} &middot; {% endif %}
                                     {% if u.profession %}{{ u.profession }}{% endif %}
                                 </p>
                                 {% if u.username %}
-                                <p class="mt-2 text-xs text-slate-400">@{{ u.username }}</p>
+                                <p class="mt-2 text-xs text-[#9A9088]">@{{ u.username }}</p>
                                 {% endif %}
                                 {% if u.interests %}
-                                <p class="mt-3 line-clamp-2 text-sm leading-6 text-slate-300">{{ u.interests }}</p>
+                                <p class="mt-3 line-clamp-2 text-sm leading-6 text-[#6B6358]">{{ u.interests }}</p>
                                 {% endif %}
                             </div>
 
-                            <p class="whitespace-nowrap text-xs uppercase tracking-[0.18em] text-slate-500">
+                            <p class="whitespace-nowrap text-xs uppercase tracking-[0.18em] text-[#9A9088]">
                                 {% if u.created_at %}
                                 {{ u.created_at.strftime("%Y-%m-%d") }}
                                 {% endif %}
@@ -296,27 +264,27 @@
                     {% endfor %}
                 </div>
                 {% else %}
-                <p class="text-sm text-slate-500">{{ t("admin.empty.users") }}</p>
+                <p class="text-sm text-[#9A9088]">{{ t("admin.empty.users") }}</p>
                 {% endif %}
             </div>
 
             <div class="panel rounded-[2rem] p-6" data-aos="fade-up" data-aos-delay="60">
                 <div class="mb-5 flex items-center justify-between gap-4">
-                    <h2 class="text-lg font-semibold text-slate-900">{{ t("admin.recent_matches") }}</h2>
-                    <span class="text-xs uppercase tracking-[0.18em] text-slate-500">{{ t("admin.limit_note") }}</span>
+                    <h2 class="text-lg font-semibold text-[#18160F]">{{ t("admin.recent_matches") }}</h2>
+                    <span class="text-xs uppercase tracking-[0.18em] text-[#9A9088]">{{ t("admin.limit_note") }}</span>
                 </div>
 
                 {% if recent_matches %}
                 <div class="space-y-4">
                     {% for m in recent_matches %}
                     <div class="surface-muted rounded-2xl px-4 py-4">
-                        <p class="text-sm font-semibold text-slate-900">
+                        <p class="text-sm font-semibold text-[#18160F]">
                             {{ m.user1.name if m.user1 else "?" }} &harr; {{ m.user2.name if m.user2 else "?" }}
                         </p>
-                        <p class="mt-2 text-xs text-slate-400">
+                        <p class="mt-2 text-xs text-[#9A9088]">
                             {{ t("admin.status_label") }}: {{ m.status }} &middot; {{ t("admin.score_label") }}: {{ m.match_score }}
                         </p>
-                        <p class="mt-3 text-xs uppercase tracking-[0.18em] text-slate-500">
+                        <p class="mt-3 text-xs uppercase tracking-[0.18em] text-[#9A9088]">
                             {% if m.created_at %}
                             {{ m.created_at.strftime("%Y-%m-%d") }}
                             {% endif %}
@@ -325,7 +293,7 @@
                     {% endfor %}
                 </div>
                 {% else %}
-                <p class="text-sm text-slate-500">{{ t("admin.empty.matches") }}</p>
+                <p class="text-sm text-[#9A9088]">{{ t("admin.empty.matches") }}</p>
                 {% endif %}
             </div>
         </div>
@@ -334,7 +302,7 @@
             <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
                     <p class="section-eyebrow">Delivery diagnostics</p>
-                    <h2 class="mt-2 text-lg font-semibold text-slate-900">Email reminders</h2>
+                    <h2 class="mt-2 text-lg font-semibold text-[#18160F]">Email reminders</h2>
                 </div>
                 <span class="soft-pill {% if email_status.enabled %}soft-pill-cool{% else %}soft-pill-warm{% endif %}">
                     {% if email_status.enabled %}SMTP enabled{% else %}SMTP not configured{% endif %}
@@ -344,19 +312,19 @@
             <div class="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <div class="surface-muted rounded-2xl px-4 py-4">
                     <p class="section-eyebrow">Host</p>
-                    <p class="mt-2 text-sm font-semibold text-slate-800">{{ email_status.host or "not set" }}</p>
+                    <p class="mt-2 text-sm font-semibold text-[#18160F]">{{ email_status.host or "not set" }}</p>
                 </div>
                 <div class="surface-muted rounded-2xl px-4 py-4">
                     <p class="section-eyebrow">From email</p>
-                    <p class="mt-2 text-sm font-semibold text-slate-800">{{ email_status.from_email or "not set" }}</p>
+                    <p class="mt-2 text-sm font-semibold text-[#18160F]">{{ email_status.from_email or "not set" }}</p>
                 </div>
                 <div class="surface-muted rounded-2xl px-4 py-4">
                     <p class="section-eyebrow">Reminder delay</p>
-                    <p class="mt-2 text-sm font-semibold text-slate-800">{{ email_status.delay_seconds }} sec</p>
+                    <p class="mt-2 text-sm font-semibold text-[#18160F]">{{ email_status.delay_seconds }} sec</p>
                 </div>
                 <div class="surface-muted rounded-2xl px-4 py-4">
                     <p class="section-eyebrow">Worker poll</p>
-                    <p class="mt-2 text-sm font-semibold text-slate-800">
+                    <p class="mt-2 text-sm font-semibold text-[#18160F]">
                         {{ email_status.poll_seconds }} sec
                         {% if email_status.uses_ssl %}
                         · SSL
@@ -368,7 +336,7 @@
             </div>
 
             {% if not email_status.enabled %}
-            <div class="mt-5 rounded-2xl border border-amber-300/35 bg-amber-300/10 px-4 py-4 text-sm leading-7 text-amber-700">
+            <div class="mt-5 rounded-2xl border border-[#F5DAAB] bg-[#FDF3EA] px-4 py-4 text-sm leading-7 text-[#C96B2B]">
                 Email reminders are disabled until both <code>SMTP_HOST</code> and <code>SMTP_FROM_EMAIL</code> are filled in the server <code>.env</code>.
             </div>
             {% endif %}
@@ -379,7 +347,7 @@
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div>
                         <p class="section-eyebrow">Delivery tools</p>
-                        <h2 class="mt-2 text-lg font-semibold text-slate-900">Send test email</h2>
+                        <h2 class="mt-2 text-lg font-semibold text-[#18160F]">Send test email</h2>
                     </div>
                     <span class="soft-pill {% if email_status.enabled %}soft-pill-cool{% else %}soft-pill-neutral{% endif %}">
                         {% if email_status.enabled %}Ready to test{% else %}SMTP required{% endif %}
@@ -388,29 +356,29 @@
 
                 <form method="post" action="/admin/email/test" class="mt-5 grid gap-4">
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">Recipient email</label>
+                        <label class="mb-2 block text-sm font-medium text-[#3D3830]">Recipient email</label>
                         <input
                             type="email"
                             name="target_email"
                             value="{{ test_email_target }}"
                             placeholder="you@example.com"
-                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                            class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none"
                         >
                     </div>
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">Subject</label>
+                        <label class="mb-2 block text-sm font-medium text-[#3D3830]">Subject</label>
                         <input
                             type="text"
                             name="subject"
                             value="{{ test_email_subject }}"
-                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                            class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none"
                         >
                     </div>
-                    <p class="text-xs leading-6 text-slate-500">
+                    <p class="text-xs leading-6 text-[#9A9088]">
                         Sends one direct email through the current SMTP settings so you can check delivery without waiting for a product event.
                     </p>
                     <button type="submit"
-                        class="inline-flex items-center justify-center rounded-2xl bg-amber-300 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-amber-200">
+                        class="inline-flex items-center justify-center rounded-2xl bg-[#C96B2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#b86025]">
                         Send test email
                     </button>
                 </form>
@@ -420,26 +388,26 @@
                 <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div>
                         <p class="section-eyebrow">Manual outreach</p>
-                        <h2 class="mt-2 text-lg font-semibold text-slate-900">Broadcast email to registered users</h2>
+                        <h2 class="mt-2 text-lg font-semibold text-[#18160F]">Broadcast email to registered users</h2>
                     </div>
                     <span class="soft-pill soft-pill-warm">Email + in-app</span>
                 </div>
 
                 <form method="post" action="/admin/email/broadcast" class="mt-5 grid gap-4">
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">Audience</label>
-                        <select name="audience" class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none">
+                        <label class="mb-2 block text-sm font-medium text-[#3D3830]">Audience</label>
+                        <select name="audience" class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none">
                             <option value="all" {% if broadcast_form.audience == "all" %}selected{% endif %}>Everyone in the database with email</option>
                             <option value="active" {% if broadcast_form.audience == "active" %}selected{% endif %}>All active users</option>
                             <option value="inactive" {% if broadcast_form.audience == "inactive" %}selected{% endif %}>All inactive users</option>
                         </select>
                     </div>
 
-                    <div class="rounded-[1.5rem] border border-slate-200 bg-white/80 p-4">
+                    <div class="rounded-[1.5rem] border border-[rgba(160,145,125,0.18)] bg-white p-4">
                         <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                             <div>
-                                <label class="block text-sm font-medium text-slate-700">Or choose users manually</label>
-                                <p class="mt-1 text-xs leading-5 text-slate-500">
+                                <label class="block text-sm font-medium text-[#3D3830]">Or choose users manually</label>
+                                <p class="mt-1 text-xs leading-5 text-[#9A9088]">
                                     If you tick users below, this selection overrides the audience filter above.
                                 </p>
                             </div>
@@ -447,14 +415,14 @@
                                 type="search"
                                 id="broadcast-user-search"
                                 placeholder="Search by name, username, email, or city"
-                                class="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 focus:border-amber-300 focus:outline-none md:max-w-sm"
+                                class="w-full rounded-2xl border border-[rgba(160,145,125,0.3)] bg-white px-4 py-3 text-sm text-[#18160F] focus:border-[#C96B2B] focus:outline-none md:max-w-sm"
                             >
                         </div>
 
                         <div id="broadcast-user-list" class="mt-4 grid max-h-72 gap-2 overflow-y-auto pr-1">
                             {% for user in broadcast_users %}
                             <label
-                                class="broadcast-user-row flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 transition hover:border-amber-200 hover:bg-amber-50/40"
+                                class="broadcast-user-row flex cursor-pointer items-start gap-3 rounded-2xl border border-[rgba(160,145,125,0.3)] bg-white px-4 py-3 transition hover:border-[#F5DAAB] hover:bg-amber-50/40"
                                 data-search="{{ (user.name ~ ' ' ~ (user.username or '') ~ ' ' ~ (user.email or '') ~ ' ' ~ (user.city or ''))|lower }}"
                             >
                                 <input
@@ -462,11 +430,11 @@
                                     name="selected_user_ids"
                                     value="{{ user.id }}"
                                     {% if user.id in broadcast_form.selected_user_ids %}checked{% endif %}
-                                    class="mt-1 h-4 w-4 rounded border-slate-300 text-amber-400 focus:ring-amber-300"
+                                    class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.28)] text-amber-400 focus:ring-[#C96B2B]"
                                 >
                                 <span class="min-w-0 flex-1">
-                                    <span class="block text-sm font-semibold text-slate-900">{{ user.name }}</span>
-                                    <span class="mt-1 block text-xs leading-5 text-slate-500">
+                                    <span class="block text-sm font-semibold text-[#18160F]">{{ user.name }}</span>
+                                    <span class="mt-1 block text-xs leading-5 text-[#9A9088]">
                                         {{ user.email }}
                                         {% if user.username %} · @{{ user.username }}{% endif %}
                                         {% if user.city %} · {{ user.city }}{% endif %}
@@ -481,31 +449,31 @@
                     </div>
 
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">Subject</label>
+                        <label class="mb-2 block text-sm font-medium text-[#3D3830]">Subject</label>
                         <input
                             type="text"
                             name="subject"
                             value="{{ broadcast_form.subject }}"
-                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                            class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none"
                         >
                     </div>
 
                     <div>
-                        <label class="mb-2 block text-sm font-medium text-slate-700">Message</label>
+                        <label class="mb-2 block text-sm font-medium text-[#3D3830]">Message</label>
                         <textarea
                             name="body"
                             rows="7"
-                            class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                            class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none"
                             placeholder="Write the message that should go out to the selected users."
                         >{{ broadcast_form.body }}</textarea>
                     </div>
 
-                    <p class="text-xs leading-6 text-slate-500">
+                    <p class="text-xs leading-6 text-[#9A9088]">
                         Broadcasts send both an email and an in-app notification to the matched recipients.
                     </p>
 
                     <button type="submit"
-                        class="inline-flex items-center justify-center rounded-2xl border border-slate-700 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white">
+                        class="inline-flex items-center justify-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-white px-5 py-3 text-sm font-semibold text-[#18160F] transition hover:bg-white">
                         Send broadcast
                     </button>
                 </form>
@@ -516,35 +484,35 @@
             <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
                     <p class="section-eyebrow">Candidate review alerts</p>
-                    <h2 class="mt-2 text-lg font-semibold text-slate-900">Admin emails for new candidates</h2>
+                    <h2 class="mt-2 text-lg font-semibold text-[#18160F]">Admin emails for new candidates</h2>
                 </div>
                 <span class="soft-pill soft-pill-cool">Default: stanislav.kankin@gmail.com</span>
             </div>
 
             <form method="post" action="/admin/settings/admin-emails" class="mt-5 grid gap-4">
                 <div>
-                    <label class="mb-2 block text-sm font-medium text-slate-700">Admin recipient emails</label>
+                    <label class="mb-2 block text-sm font-medium text-[#3D3830]">Admin recipient emails</label>
                     <textarea
                         name="admin_notification_emails"
                         rows="4"
-                        class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 focus:border-amber-300 focus:outline-none"
+                        class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] focus:border-[#C96B2B] focus:outline-none"
                         placeholder="One email per line or separated by commas"
                     >{{ admin_notification_emails_text }}</textarea>
                 </div>
 
-                <p class="text-xs leading-6 text-slate-500">
+                <p class="text-xs leading-6 text-[#9A9088]">
                     When a profile reaches 100% and is sent to moderation, these addresses receive an email with the candidate details and a link to the admin panel.
                 </p>
 
                 <button type="submit"
-                    class="inline-flex items-center justify-center rounded-2xl border border-slate-700 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-white">
+                    class="inline-flex items-center justify-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-white px-5 py-3 text-sm font-semibold text-[#18160F] transition hover:bg-white">
                     Save admin emails
                 </button>
             </form>
         </div>
 
         <div class="panel rounded-[2rem] p-6" data-aos="fade-up">
-            <p class="max-w-3xl text-sm leading-7 text-slate-300">{{ t("admin.note") }}</p>
+            <p class="max-w-3xl text-sm leading-7 text-[#6B6358]">{{ t("admin.note") }}</p>
         </div>
     </div>
 </section>

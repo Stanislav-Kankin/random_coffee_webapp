@@ -1,103 +1,39 @@
 {% extends "base.html" %}
 
 {% block content %}
-<style>
-    .cabinet-shell .text-slate-50,
-    .cabinet-shell .text-slate-100,
-    .cabinet-shell .text-slate-200 {
-        color: #182740 !important;
-    }
 
-    .cabinet-shell .text-slate-300 {
-        color: #617186 !important;
-    }
-
-    .cabinet-shell .text-slate-400,
-    .cabinet-shell .text-slate-500 {
-        color: #7a8897 !important;
-    }
-
-    .cabinet-shell .bg-slate-950\/25,
-    .cabinet-shell .bg-slate-950\/40,
-    .cabinet-shell .bg-red-950\/40,
-    .cabinet-shell .bg-slate-900,
-    .cabinet-shell .bg-slate-900\/65 {
-        background: rgba(255, 255, 255, 0.9) !important;
-    }
-
-    .cabinet-shell .border-slate-700,
-    .cabinet-shell .border-slate-700\/70,
-    .cabinet-shell .border-white\/15,
-    .cabinet-shell .border-amber-200\/20 {
-        border-color: rgba(210, 198, 178, 0.45) !important;
-    }
-
-    .cabinet-shell .surface-muted {
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(247, 242, 235, 0.94)),
-            radial-gradient(circle at top right, rgba(107, 138, 232, 0.05), transparent 48%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.76);
-    }
-
-    .cabinet-shell .panel {
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 242, 235, 0.94)),
-            radial-gradient(circle at top right, rgba(107, 138, 232, 0.05), transparent 48%);
-    }
-
-    .cabinet-shell .match-chat-bubble-in {
-        background: rgba(243, 238, 231, 0.96) !important;
-        color: #182740 !important;
-        border-color: rgba(210, 198, 178, 0.58) !important;
-    }
-
-    .cabinet-shell .match-chat-bubble-out {
-        background: linear-gradient(180deg, rgba(232, 114, 74, 0.92), rgba(224, 132, 91, 0.94)) !important;
-        color: #182740 !important;
-        border-color: rgba(232, 114, 74, 0.3) !important;
-    }
-
-    .cabinet-shell [data-profile-nudge-close] {
-        font-size: 0 !important;
-    }
-
-    .cabinet-shell [data-profile-nudge-close]::before {
-        content: "×";
-        font-size: 1.125rem;
-    }
-</style>
 <section class="cabinet-shell mx-auto max-w-6xl px-4 py-10 md:py-14">
     {% if not user %}
     <div class="grid gap-6 lg:grid-cols-[1.04fr_0.96fr]">
             <div class="panel panel-hover rounded-[2rem] p-6 md:p-8" data-aos="fade-right">
-            <span class="inline-flex rounded-full border border-amber-200/20 bg-amber-300/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-amber-200">
+            <span class="inline-flex rounded-full border border-[#F5DAAB] bg-[#FDF3EA] px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#C96B2B]">
                 {{ t("cabinet.guest.title") }}
             </span>
-            <h1 class="mt-5 max-w-2xl text-3xl font-semibold text-slate-50 md:text-4xl">
+            <h1 class="mt-5 max-w-2xl font-['Lora'] italic text-3xl font-semibold text-[#18160F] md:text-4xl">
                 {{ t("cabinet.guest.title") }}
             </h1>
-            <p class="mt-4 max-w-2xl text-base leading-8 text-slate-300">
+            <p class="mt-4 max-w-2xl text-base leading-8 text-[#6B6358]">
                 {{ t("cabinet.guest.description") }}
             </p>
 
             <div class="mt-8 flex flex-wrap gap-3">
                 <a href="/cabinet/register"
-                    class="inline-flex items-center rounded-2xl bg-amber-300 px-6 py-3 text-base font-semibold text-slate-950 shadow-[0_14px_35px_rgba(251,191,36,0.22)] transition hover:-translate-y-0.5 hover:bg-amber-200">
+                    class="inline-flex items-center rounded-2xl bg-[#C96B2B] px-6 py-3 text-base font-semibold text-white shadow-[0_14px_35px_rgba(251,191,36,0.22)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
                     {{ t("cabinet.guest.register") }}
                 </a>
                 <a href="/"
-                    class="inline-flex items-center rounded-2xl border border-slate-200 bg-white/92 px-6 py-3 text-base font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-white">
+                    class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-6 py-3 text-base font-semibold text-[#3D3830] transition hover:border-[#B8CAEF] hover:bg-white">
                     {{ t("cabinet.guest.home") }}
                 </a>
             </div>
         </div>
 
             <div class="panel panel-hover rounded-[2rem] p-6 md:p-8" data-aos="fade-left">
-            <h2 class="text-xl font-semibold text-slate-900">{{ t("cabinet.auth.submit") }}</h2>
-            <p class="mt-3 text-sm leading-7 text-slate-600">{{ t("cabinet.auth.prompt") }}</p>
+            <h2 class="text-xl font-semibold text-[#18160F]">{{ t("cabinet.auth.submit") }}</h2>
+            <p class="mt-3 text-sm leading-7 text-[#6B6358]">{{ t("cabinet.auth.prompt") }}</p>
 
             {% if login_error %}
-            <div class="mt-5 rounded-2xl border border-red-300/45 bg-red-50/92 px-4 py-3 text-sm text-red-700">
+            <div class="mt-5 rounded-2xl border border-[#F5C0C0] bg-[#FDF0F0] px-4 py-3 text-sm text-[#B83232]">
                 {{ login_error }}
             </div>
             {% endif %}
@@ -106,17 +42,17 @@
                 <div>
                     <input type="text" name="identifier" value="{{ login_identifier or '' }}" required autocomplete="username"
                         placeholder="{{ t('cabinet.auth.identifier_placeholder') }}"
-                        class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                        class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" />
                 </div>
 
                 <div>
                     <input type="password" name="password" required autocomplete="current-password"
                         placeholder="{{ t('cabinet.auth.password_placeholder') }}"
-                        class="w-full rounded-2xl border border-slate-200 bg-white/92 px-4 py-3 text-slate-800 placeholder:text-slate-500 focus:border-amber-300 focus:outline-none" />
+                        class="w-full rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" />
                 </div>
 
                 <button type="submit"
-                    class="inline-flex w-full items-center justify-center rounded-2xl bg-slate-100 px-6 py-3 text-base font-semibold text-slate-950 transition hover:bg-white">
+                    class="inline-flex w-full items-center justify-center rounded-2xl bg-[#F3EFE9] px-6 py-3 text-base font-semibold text-[#18160F] transition hover:bg-white">
                     {{ t("cabinet.auth.submit") }}
                 </button>
             </form>
@@ -126,36 +62,36 @@
     {% else %}
     {% if show_profile_nudge and profile_completion and profile_completion.missing_labels %}
     {% if profile_completion.tone == "green" %}
-        {% set nudge_border = "border-sky-300/40 bg-sky-300/10 text-sky-700" %}
+        {% set nudge_border = "border-[#B8CAEF]/40 bg-[#EDF2FD] text-[#2B5FC9]" %}
     {% elif profile_completion.tone == "amber" %}
-        {% set nudge_border = "border-amber-300/40 bg-amber-300/10 text-amber-100" %}
+        {% set nudge_border = "border-[#F5DAAB] bg-[#FDF3EA] text-[#C96B2B]" %}
     {% else %}
-        {% set nudge_border = "border-amber-300/40 bg-amber-300/10 text-amber-100" %}
+        {% set nudge_border = "border-[#F5DAAB] bg-[#FDF3EA] text-[#C96B2B]" %}
     {% endif %}
     <div class="fixed right-4 top-24 z-40 w-[min(460px,calc(100vw-2rem))]" data-profile-nudge>
-        <div class="rounded-[1.6rem] border px-5 py-4 shadow-[0_24px_70px_rgba(2,6,23,0.45)] backdrop-blur-xl {{ nudge_border }}">
+        <div class="rounded-[2rem] border px-5 py-4 shadow-[0_24px_70px_rgba(2,6,23,0.45)] backdrop-blur-xl {{ nudge_border }}">
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-sm font-semibold">{{ t("cabinet.profile.progress") }} — {{ profile_completion.percent }}%</p>
                     <p class="mt-2 text-sm leading-7">{{ t("cabinet.profile.progress.tip", items=profile_completion.missing_labels[:4]|join(", ")) }}</p>
                 </div>
                 <button type="button"
-                    class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-slate-950/25 text-lg font-semibold text-current transition hover:bg-slate-950/40"
+                    class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white text-lg font-semibold text-current transition hover:bg-white"
                     data-profile-nudge-close>
                     ×
                 </button>
             </div>
             <a href="/cabinet/profile/edit"
-                class="mt-4 inline-flex items-center rounded-2xl border border-white/15 bg-slate-950/25 px-4 py-2.5 text-sm font-semibold text-current transition hover:bg-slate-950/40">
+                class="mt-4 inline-flex items-center rounded-2xl border border-white/15 bg-white px-4 py-2.5 text-sm font-semibold text-current transition hover:bg-white">
                 {{ t("cabinet.profile.progress.cta") }}
             </a>
         </div>
     </div>
     {% endif %}
     {% if show_moderation_submitted %}
-    <div class="mb-6 rounded-[1.6rem] border border-sky-200 bg-sky-50/92 px-5 py-4 text-sky-900 shadow-[0_18px_45px_rgba(125,211,252,0.18)]">
+    <div class="mb-6 rounded-[2rem] border border-sky-200 bg-white px-5 py-4 text-sky-900 shadow-[0_18px_45px_rgba(125,211,252,0.18)]">
         <p class="text-sm font-semibold">{{ t("cabinet.moderation.sent_title") }}</p>
-        <p class="mt-2 text-sm leading-7 text-slate-600">{{ t("cabinet.moderation.sent_body") }}</p>
+        <p class="mt-2 text-sm leading-7 text-[#6B6358]">{{ t("cabinet.moderation.sent_body") }}</p>
     </div>
     {% endif %}
     <div class="grid gap-6 xl:grid-cols-[340px_1fr]">
@@ -167,10 +103,10 @@
                         <img
                             src="{{ avatar.image_url }}"
                             alt="{{ user.name or t('cabinet.profile.no_name') }}"
-                            class="h-16 w-16 rounded-[1.4rem] border border-slate-700/70 object-cover shadow-lg">
+                            class="h-16 w-16 rounded-[1.4rem] border border-[rgba(160,145,125,0.18)] object-cover shadow-lg">
                         {% else %}
                         <div class="flex h-16 w-16 items-center justify-center rounded-[1.4rem] shadow-lg" style="background-color: {{ avatar.color }}">
-                            <span class="text-xl font-bold text-slate-950">{{ avatar.initials }}</span>
+                            <span class="text-xl font-bold text-[#18160F]">{{ avatar.initials }}</span>
                         </div>
                         {% endif %}
                         <span class="absolute -bottom-1 -right-1 inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-white shadow-sm {{ user_status.dot_class }}">
@@ -179,13 +115,13 @@
                     </div>
 
                     <div class="min-w-0">
-                        <h1 class="truncate text-2xl font-semibold text-slate-900">
+                        <h1 class="truncate font-['Lora'] italic text-2xl font-semibold text-[#18160F]">
                             {{ user.name or t("cabinet.profile.no_name") }}
                         </h1>
                         {% if user.username %}
-                        <p class="mt-1 text-sm text-slate-400">@{{ user.username }}</p>
+                        <p class="mt-1 text-sm text-[#9A9088]">@{{ user.username }}</p>
                         {% endif %}
-                        <p class="mt-2 text-sm text-slate-500">
+                        <p class="mt-2 text-sm text-[#9A9088]">
                             {% if user.city %}{{ user.city }}{% endif %}
                             {% if user.city and user.profession %} &middot; {% endif %}
                             {% if user.profession %}{{ user.profession }}{% endif %}
@@ -200,36 +136,36 @@
                 </div>
 
                 <div class="mt-6 space-y-5">
-                    <div class="surface-muted rounded-[1.6rem] px-4 py-4">
+                    <div class="surface-muted rounded-[2rem] px-4 py-4">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.status.title") }}</p>
-                                <p class="mt-2 text-sm leading-7 text-slate-300">{{ t("cabinet.status.caption") }}</p>
+                                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.status.title") }}</p>
+                                <p class="mt-2 text-sm leading-7 text-[#6B6358]">{{ t("cabinet.status.caption") }}</p>
                             </div>
                             <form method="post" action="/cabinet/status" class="flex flex-wrap gap-2">
                                 <button type="submit" name="status_value" value="active"
-                                    class="inline-flex items-center rounded-2xl border px-4 py-2 text-sm font-semibold transition {% if user.is_active %}border-emerald-300/35 bg-emerald-300/12 text-emerald-700{% else %}border-slate-300/60 bg-white/70 text-slate-600 hover:border-emerald-300/35 hover:bg-emerald-300/10 hover:text-emerald-700{% endif %} {% if not moderation_state.is_approved %}cursor-not-allowed opacity-60{% endif %}"
+                                    class="inline-flex items-center rounded-2xl border px-4 py-2 text-sm font-semibold transition {% if user.is_active %}border-[#A0D4BE] bg-[#EAF5F0] text-[#1D7A52]{% else %}border-[rgba(160,145,125,0.28)]/60 bg-white text-[#6B6358] hover:border-[#A0D4BE] hover:bg-[#EAF5F0] hover:text-[#1D7A52]{% endif %} {% if not moderation_state.is_approved %}cursor-not-allowed opacity-60{% endif %}"
                                     {% if not moderation_state.is_approved %}disabled{% endif %}>
                                     {{ t("cabinet.status.active") }}
                                 </button>
                                 <button type="submit" name="status_value" value="inactive"
-                                    class="inline-flex items-center rounded-2xl border px-4 py-2 text-sm font-semibold transition {% if not user.is_active %}border-slate-300/60 bg-slate-200/70 text-slate-700{% else %}border-slate-300/60 bg-white/70 text-slate-600 hover:bg-slate-100{% endif %}">
+                                    class="inline-flex items-center rounded-2xl border px-4 py-2 text-sm font-semibold transition {% if not user.is_active %}border-[rgba(160,145,125,0.28)]/60 bg-[#F3EFE9] text-[#3D3830]{% else %}border-[rgba(160,145,125,0.28)]/60 bg-white text-[#6B6358] hover:bg-[#F3EFE9]{% endif %}">
                                     {{ t("cabinet.status.inactive") }}
                                 </button>
                             </form>
                         </div>
                         {% if not moderation_state.is_approved %}
-                        <p class="mt-3 text-sm leading-7 text-slate-500">{{ moderation_state.hint }}</p>
+                        <p class="mt-3 text-sm leading-7 text-[#9A9088]">{{ moderation_state.hint }}</p>
                         {% elif not user.is_active %}
-                        <p class="mt-3 text-sm leading-7 text-slate-500">{{ t("cabinet.status.inactive_hint") }}</p>
+                        <p class="mt-3 text-sm leading-7 text-[#9A9088]">{{ t("cabinet.status.inactive_hint") }}</p>
                         {% endif %}
                     </div>
 
-                    <div class="surface-muted rounded-[1.6rem] px-4 py-4">
+                    <div class="surface-muted rounded-[2rem] px-4 py-4">
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.moderation.title") }}</p>
-                                <p class="mt-2 text-sm leading-7 text-slate-300">{{ moderation_state.hint }}</p>
+                                <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.moderation.title") }}</p>
+                                <p class="mt-2 text-sm leading-7 text-[#6B6358]">{{ moderation_state.hint }}</p>
                                 {% if moderation_state.note %}
                                 <p class="mt-3 text-sm leading-7 text-red-600">{{ moderation_state.note }}</p>
                                 {% endif %}
@@ -241,7 +177,7 @@
                         <div class="mt-4 flex flex-wrap gap-2">
                             {% if moderation_state.needs_completion %}
                             <a href="/cabinet/profile/edit"
-                                class="inline-flex items-center rounded-2xl border border-sky-200 bg-white/92 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-sky-300 hover:bg-white">
+                                class="inline-flex items-center rounded-2xl border border-sky-200 bg-white/92 px-4 py-2 text-sm font-semibold text-[#3D3830] transition hover:border-[#B8CAEF] hover:bg-white">
                                 {{ t("cabinet.profile.edit") }}
                             </a>
                             {% endif %}
@@ -250,18 +186,18 @@
 
                     {% if profile_completion %}
                     {% if profile_completion.tone == "green" %}
-                        {% set progress_bar = "from-sky-400 via-sky-300 to-sky-200" %}
-                        {% set progress_badge = "border-sky-300/30 bg-sky-300/12 text-sky-700" %}
+                        {% set progress_bar = "bg-[#C96B2B]" %}
+                        {% set progress_badge = "border-[#B8CAEF] bg-[#EDF2FD] text-[#2B5FC9]" %}
                     {% elif profile_completion.tone == "amber" %}
-                        {% set progress_bar = "from-amber-400 via-amber-300 to-amber-200" %}
-                        {% set progress_badge = "border-amber-300/30 bg-amber-300/12 text-amber-100" %}
+                        {% set progress_bar = "bg-[#C96B2B]" %}
+                        {% set progress_badge = "border-[#F5DAAB] bg-[#FDF3EA] text-[#C96B2B]" %}
                     {% else %}
                         {% set progress_bar = "from-amber-500 via-amber-400 to-orange-300" %}
-                        {% set progress_badge = "border-amber-300/30 bg-amber-300/12 text-amber-100" %}
+                        {% set progress_badge = "border-[#F5DAAB] bg-[#FDF3EA] text-[#C96B2B]" %}
                     {% endif %}
-                    <div class="surface-muted rounded-[1.6rem] px-4 py-4">
+                    <div class="surface-muted rounded-[2rem] px-4 py-4">
                         <div class="flex items-center justify-between gap-3">
-                            <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.progress") }}</p>
+                            <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.profile.progress") }}</p>
                             <span class="inline-flex rounded-full border px-3 py-1 text-xs font-semibold {{ progress_badge }}">
                                 {{ profile_completion.percent }}%
                             </span>
@@ -269,7 +205,7 @@
                         <div class="mt-4 h-3 overflow-hidden rounded-full bg-sky-100/80">
                             <div class="h-full rounded-full bg-gradient-to-r {{ progress_bar }}" style="width: {{ profile_completion.percent }}%"></div>
                         </div>
-                        <p class="mt-3 text-sm leading-7 text-slate-300">
+                        <p class="mt-3 text-sm leading-7 text-[#6B6358]">
                             {% if profile_completion.percent == 100 %}
                             {{ t("cabinet.profile.progress.complete") }}
                             {% else %}
@@ -279,11 +215,11 @@
                         <div class="mt-4 grid gap-2 sm:grid-cols-2">
                             {% for item in profile_completion["items"] %}
                             {% if item.done %}
-                                {% set item_shell = "border-sky-300/20 bg-sky-300/10 text-sky-700" %}
-                                {% set item_dot = "bg-sky-300/20 text-sky-700" %}
+                                {% set item_shell = "border-[#B8CAEF] bg-[#EDF2FD] text-[#2B5FC9]" %}
+                                {% set item_dot = "bg-[#EDF2FD] text-[#2B5FC9]" %}
                             {% else %}
-                                {% set item_shell = "border-amber-300/20 bg-amber-300/8 text-slate-700" %}
-                                {% set item_dot = "bg-amber-300/20 text-amber-100" %}
+                                {% set item_shell = "border-[#F5DAAB] bg-[#FDF3EA] text-[#3D3830]" %}
+                                {% set item_dot = "bg-[#C96B2B]/20 text-[#C96B2B]" %}
                             {% endif %}
                             <div class="flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-sm {{ item_shell }}">
                                 <span class="inline-flex h-7 w-7 items-center justify-center rounded-full {{ item_dot }}">
@@ -332,7 +268,7 @@
                             {% endfor %}
                         </div>
                         {% if profile_completion.missing_labels %}
-                        <p class="mt-4 text-sm leading-7 text-slate-300">
+                        <p class="mt-4 text-sm leading-7 text-[#6B6358]">
                             {{ t("cabinet.profile.progress.tip", items=profile_completion.missing_labels[:4]|join(", ")) }}
                         </p>
                         {% endif %}
@@ -341,69 +277,69 @@
 
                     {% if user.username %}
                     <div>
-                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.username") }}</p>
-                        <p class="mt-2 text-sm font-medium text-slate-800">@{{ user.username }}</p>
+                        <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.profile.username") }}</p>
+                        <p class="mt-2 text-sm font-medium text-[#18160F]">@{{ user.username }}</p>
                     </div>
                     {% endif %}
 
                     <div>
-                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.goals") }}</p>
+                        <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.profile.goals") }}</p>
                         <div class="mt-3 flex flex-wrap gap-2">
                             {% for goal in goal_tags %}
-                            <span class="rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-xs font-medium text-amber-200">
+                            <span class="rounded-full border border-[#F5DAAB] bg-[#FDF3EA] px-3 py-1 text-xs font-medium text-[#C96B2B]">
                                 {{ t("register.goal." ~ goal) }}
                             </span>
                             {% endfor %}
                             {% if goal_tags|length == 0 %}
-                            <span class="text-sm text-slate-500">{{ t("cabinet.profile.no_goals") }}</span>
+                            <span class="text-sm text-[#9A9088]">{{ t("cabinet.profile.no_goals") }}</span>
                             {% endif %}
                         </div>
                     </div>
 
                     <div>
-                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.interests") }}</p>
+                        <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.profile.interests") }}</p>
                         <div class="mt-3 flex flex-wrap gap-2">
                             {% for tag in interests_tags %}
-                            <span class="rounded-full border border-sky-300/30 bg-sky-300/10 px-3 py-1 text-xs font-medium text-sky-700">
+                            <span class="rounded-full border border-[#B8CAEF]/30 bg-[#EDF2FD] px-3 py-1 text-xs font-medium text-[#2B5FC9]">
                                 {{ tag.name }}
                             </span>
                             {% endfor %}
                             {% if interests_tags|length == 0 %}
-                            <span class="text-sm text-slate-500">{{ t("cabinet.profile.no_interests") }}</span>
+                            <span class="text-sm text-[#9A9088]">{{ t("cabinet.profile.no_interests") }}</span>
                             {% endif %}
                         </div>
                     </div>
 
                     {% if user.about %}
                     <div>
-                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.about") }}</p>
-                        <p class="mt-2 text-sm leading-7 text-slate-300">{{ user.about }}</p>
+                        <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.profile.about") }}</p>
+                        <p class="mt-2 text-sm leading-7 text-[#6B6358]">{{ user.about }}</p>
                     </div>
                     {% endif %}
 
                     {% if user.linkedin_url %}
                     <div>
-                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.linkedin") }}</p>
+                        <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.profile.linkedin") }}</p>
                         <a href="{{ user.linkedin_url }}" target="_blank" rel="noreferrer"
-                            class="mt-2 block break-all text-sm text-amber-200 transition hover:text-amber-100">
+                            class="mt-2 block break-all text-sm text-[#C96B2B] transition hover:text-[#C96B2B]">
                             {{ user.linkedin_url }}
                         </a>
                     </div>
                     {% endif %}
 
                     <div class="surface-muted rounded-2xl px-4 py-4">
-                        <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("cabinet.profile.matches") }}</p>
-                        <p class="mt-2 text-3xl font-semibold text-slate-50">{{ user.matches_count or 0 }}</p>
+                        <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.profile.matches") }}</p>
+                        <p class="mt-2 font-['Lora'] italic text-3xl font-semibold text-[#18160F]">{{ user.matches_count or 0 }}</p>
                     </div>
                 </div>
 
                 <div class="mt-6 space-y-3">
                     <a href="/cabinet/profile/edit"
-                        class="inline-flex w-full items-center justify-center rounded-2xl bg-amber-300 px-5 py-3 text-sm font-semibold text-slate-950 shadow-[0_12px_28px_rgba(232,114,74,0.18)] transition hover:-translate-y-0.5 hover:bg-amber-200">
+                        class="inline-flex w-full items-center justify-center rounded-2xl bg-[#C96B2B] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(232,114,74,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
                         {{ t("cabinet.profile.edit") }}
                     </a>
                     <a href="/cabinet/logout"
-                        class="inline-flex w-full items-center justify-center rounded-2xl border border-sky-200 bg-white/92 px-5 py-3 text-sm font-semibold text-slate-800 transition hover:border-sky-300 hover:bg-white">
+                        class="inline-flex w-full items-center justify-center rounded-2xl border border-sky-200 bg-white/92 px-5 py-3 text-sm font-semibold text-[#18160F] transition hover:border-[#B8CAEF] hover:bg-white">
                         {{ t("cabinet.profile.logout") }}
                     </a>
                 </div>
@@ -413,14 +349,14 @@
         <div data-aos="fade-left">
             <div class="mb-5 flex items-end justify-between gap-4">
                 <div>
-                    <p class="text-xs uppercase tracking-[0.22em] text-slate-500">{{ t("nav.cabinet") }}</p>
-                    <h2 class="mt-2 text-2xl font-semibold text-slate-900">{{ t("cabinet.matches.title") }}</h2>
+                    <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("nav.cabinet") }}</p>
+                    <h2 class="mt-2 font-['Lora'] italic text-2xl font-semibold text-[#18160F]">{{ t("cabinet.matches.title") }}</h2>
                 </div>
             </div>
 
             {% set visible_matches_count = (match_sections.pinned|length + match_sections.active|length + match_sections.accepted|length) if match_sections else 0 %}
             {% if visible_matches_count == 0 and (not match_sections or match_sections.hidden|length == 0) %}
-            <div class="panel rounded-[2rem] p-6 text-base leading-8 text-slate-600">
+            <div class="panel rounded-[2rem] p-6 text-base leading-8 text-[#6B6358]">
                 {{ t("cabinet.matches.empty") }}
             </div>
             {% else %}
@@ -576,7 +512,7 @@
 
             if (!messages || messages.length === 0) {
                 const emptyNode = document.createElement("p");
-                emptyNode.className = "text-sm text-slate-500";
+                emptyNode.className = "text-sm text-[#9A9088]";
                 emptyNode.textContent = chatCopy.empty;
                 container.appendChild(emptyNode);
                 return;
@@ -595,8 +531,8 @@
                 const bubble = document.createElement("div");
                 bubble.className = "max-w-[85%] rounded-3xl border px-3 py-2 text-sm shadow-sm " + (
                     msg.is_self
-                        ? "rounded-br-lg border-emerald-300/45 bg-emerald-300/88 text-slate-900"
-                        : "rounded-bl-lg border-sky-200/90 bg-sky-50/92 text-slate-800"
+                        ? "rounded-br-lg border-[#A0D4BE] bg-[#C96B2B] text-white"
+                        : "rounded-bl-lg border-[#B8CAEF] bg-white text-[#18160F]"
                 );
 
                 const textNode = document.createElement("p");
@@ -642,7 +578,7 @@
 
                 const metaNode = document.createElement("div");
                 metaNode.className = "mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] " + (
-                    msg.is_self ? "text-slate-700/80" : "text-slate-500"
+                    msg.is_self ? "text-[#3D3830]/80" : "text-[#9A9088]"
                 );
 
                 const authorNode = document.createElement("span");
@@ -836,7 +772,7 @@
             list.innerHTML = "";
             if (!items || items.length === 0) {
                 const emptyNode = document.createElement("p");
-                emptyNode.className = "text-sm text-slate-500";
+                emptyNode.className = "text-sm text-[#9A9088]";
                 emptyNode.textContent = notificationCopy.empty;
                 list.appendChild(emptyNode);
                 return;
@@ -847,8 +783,8 @@
                 link.href = item.link || "/cabinet";
                 link.className = "block rounded-2xl border px-3 py-3 text-sm transition " + (
                     item.is_read
-                        ? "border-slate-200 bg-white/84 text-slate-500"
-                        : "border-sky-300/35 bg-sky-300/10 text-slate-800"
+                        ? "border-[rgba(160,145,125,0.18)] bg-white/84 text-[#9A9088]"
+                        : "border-[#B8CAEF]/35 bg-[#EDF2FD] text-[#18160F]"
                 );
 
                 const title = document.createElement("p");

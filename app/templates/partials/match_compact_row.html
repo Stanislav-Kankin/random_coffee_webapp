@@ -1,5 +1,5 @@
 {% set hidden_mode = hidden_mode|default(false) %}
-<details class="panel panel-hover rounded-[1.8rem] p-5" {% if m.unread_count %}open{% endif %}>
+<details class="bg-white border border-[rgba(160,145,125,0.18)] rounded-2xl px-5 py-4 hover:shadow-[0_2px_12px_rgba(120,100,80,0.07)] transition-shadow cursor-pointer" {% if m.unread_count %}open{% endif %}>
     <summary class="flex cursor-pointer list-none items-center justify-between gap-4">
         <div class="flex min-w-0 items-center gap-4">
             <div class="relative">
@@ -7,10 +7,10 @@
                 <img
                     src="{{ m.partner_avatar.image_url }}"
                     alt="{{ m.partner.name or t('cabinet.chat.partner') }}"
-                    class="h-12 w-12 rounded-[1rem] border border-slate-200/70 object-cover shadow-sm">
+                    class="h-12 w-12 rounded-xl border border-[rgba(160,145,125,0.18)] object-cover shadow-sm">
                 {% else %}
-                <div class="flex h-12 w-12 items-center justify-center rounded-[1rem] shadow-sm" style="background-color: {{ m.partner_avatar.color }}">
-                    <span class="text-base font-bold text-slate-950">{{ m.partner_avatar.initials }}</span>
+                <div class="flex h-12 w-12 items-center justify-center rounded-xl shadow-sm" style="background-color: {{ m.partner_avatar.color }}">
+                    <span class="text-base font-bold text-[#18160F]">{{ m.partner_avatar.initials }}</span>
                 </div>
                 {% endif %}
                 <span class="absolute -bottom-1 -right-1 inline-flex h-4 w-4 rounded-full border-2 border-white {{ m.partner_status.dot_class }}"></span>
@@ -18,7 +18,7 @@
 
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <p class="truncate text-base font-semibold text-slate-900">{{ m.partner.name or t("cabinet.chat.partner") }}</p>
+                    <p class="truncate text-sm font-semibold text-[#18160F]">{{ m.partner.name or t("cabinet.chat.partner") }}</p>
                     <span class="soft-pill soft-pill-cool">
                         {{ t("cabinet.match.status.accepted") }}
                     </span>
@@ -33,7 +33,7 @@
                     </span>
                     {% endif %}
                 </div>
-                <p class="mt-1 text-sm text-slate-500">
+                <p class="mt-1 text-xs text-[#9A9088]">
                     {% if m.partner.username %}@{{ m.partner.username }}{% endif %}
                     {% if m.partner.username and (m.partner.city or m.partner.profession) %} · {% endif %}
                     {% if m.partner.city %}{{ m.partner.city }}{% endif %}
@@ -43,7 +43,7 @@
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+        <div class="flex flex-wrap items-center gap-3 text-xs text-[#9A9088]">
             <span>{{ m.completed_at.strftime("%Y-%m-%d") if m.completed_at else (m.created_at.strftime("%Y-%m-%d") if m.created_at else "-") }}</span>
             <span class="soft-pill soft-pill-neutral">
                 {{ t("cabinet.match.expand") }}
@@ -54,22 +54,22 @@
         </div>
     </summary>
 
-    <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-200/70 pt-4">
+    <div class="mt-4 flex flex-wrap gap-2 border-t border-[rgba(160,145,125,0.18)] pt-4">
         <form method="post" action="/cabinet/match/{{ m.id }}/pin">
             <button type="submit"
-                class="inline-flex items-center rounded-2xl border border-amber-300/45 bg-amber-300/10 px-4 py-2 text-sm font-semibold text-amber-700 transition hover:bg-amber-300/18">
+                class="inline-flex items-center rounded-2xl border border-[#F5DAAB] bg-[#FDF3EA] px-4 py-2 text-sm font-semibold text-[#C96B2B] transition hover:bg-[#FDF3EA]">
                 {% if m.is_pinned %}{{ t("cabinet.match.unpin") }}{% else %}{{ t("cabinet.match.pin") }}{% endif %}
             </button>
         </form>
         <form method="post" action="/cabinet/match/{{ m.id }}/hide">
             <button type="submit"
-                class="inline-flex items-center rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white">
+                class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-white px-4 py-2 text-sm font-semibold text-[#3D3830] transition hover:bg-white">
                 {% if hidden_mode %}{{ t("cabinet.match.unhide") }}{% else %}{{ t("cabinet.match.hide") }}{% endif %}
             </button>
         </form>
         <form method="post" action="/cabinet/match/{{ m.id }}/delete">
             <button type="submit"
-                class="inline-flex items-center rounded-2xl border border-red-200/80 bg-red-50/90 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100">
+                class="inline-flex items-center rounded-2xl border border-[#F5C0C0] bg-[#FDF0F0] px-4 py-2 text-sm font-semibold text-[#B83232] transition hover:bg-[#FDF0F0]">
                 {{ t("cabinet.match.delete") }}
             </button>
         </form>

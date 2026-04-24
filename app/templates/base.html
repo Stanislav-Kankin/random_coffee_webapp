@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Lora:ital,wght@0,500;0,600;1,500;1,600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500;1,600&family=DM+Sans:wght@300;400;500;600&display=swap"
         rel="stylesheet">
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -21,341 +21,75 @@
     <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
 
     <style>
-        :root {
-            color-scheme: light;
-            --bg-1: #faf8f4;
-            --bg-2: #fffdf9;
-            --bg-3: #f3eee7;
-            --panel-top: rgba(255, 253, 249, 0.96);
-            --panel-bottom: rgba(251, 249, 245, 0.98);
-            --line: rgba(151, 138, 119, 0.18);
-            --line-strong: rgba(132, 117, 95, 0.24);
-            --ink: #171411;
-            --ink-soft: #5f584f;
-            --accent-warm: #e8724a;
-            --accent-warm-soft: rgba(232, 114, 74, 0.12);
-            --accent-cool: #6b8ae8;
-            --accent-cool-soft: rgba(107, 138, 232, 0.1);
-            --accent-blend: #be8759;
-            --accent-blend-soft: rgba(190, 135, 89, 0.12);
-        }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            font-family: "DM Sans", sans-serif;
-            background:
-                radial-gradient(circle at top left, rgba(232, 114, 74, 0.11), transparent 26%),
-                radial-gradient(circle at top right, rgba(107, 138, 232, 0.11), transparent 24%),
-                radial-gradient(circle at 50% 0%, rgba(190, 135, 89, 0.08), transparent 22%),
-                linear-gradient(180deg, var(--bg-2) 0%, #faf6f0 58%, #f3f7fc 100%);
-            min-height: 100vh;
-            color: var(--ink);
-        }
-
-        .ambient-photo {
-            background-image:
-                linear-gradient(180deg, rgba(255, 252, 247, 0.12), rgba(250, 248, 244, 0.16)),
-                url("/static/images/coworking-coffee-bg-v1.png");
-            background-size: cover;
-            background-position: center;
-            filter: saturate(0.92) contrast(0.99) brightness(1.04);
-            opacity: 0.55;
-        }
-
-        .display-font {
-            font-family: "Lora", serif;
-        }
-
-        .panel {
-            background: linear-gradient(180deg, var(--panel-top), var(--panel-bottom));
-            border: 1px solid var(--line);
-            box-shadow:
-                0 18px 44px rgba(98, 90, 79, 0.08),
-                inset 0 1px 0 rgba(255, 255, 255, 0.8);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .panel::before {
-            content: "";
-            position: absolute;
-            inset: 0 auto auto 0;
-            width: 100%;
-            height: 1px;
-            background: linear-gradient(90deg, rgba(232, 114, 74, 0.2), rgba(107, 138, 232, 0.14), transparent 70%);
-            pointer-events: none;
-        }
-
-        .panel-hover {
-            transition:
-                transform 180ms ease,
-                box-shadow 180ms ease,
-                border-color 180ms ease;
-        }
-
-        .panel-hover:hover {
-            transform: translateY(-2px);
-            box-shadow:
-                0 24px 54px rgba(98, 90, 79, 0.1),
-                inset 0 1px 0 rgba(255, 255, 255, 0.85);
-            border-color: rgba(107, 138, 232, 0.2);
-        }
-
-        .brand-shell {
-            background:
-                linear-gradient(135deg, rgba(232, 114, 74, 0.08), rgba(107, 138, 232, 0.11)),
-                rgba(255, 252, 247, 0.98);
-            box-shadow: 0 16px 34px rgba(89, 78, 60, 0.1);
-        }
-
-        .bg-sky-300 {
-            background-color: var(--accent-cool) !important;
-        }
-
-        .text-sky-700 {
-            color: #4167d1 !important;
-        }
-
-        .bg-amber-300 {
-            background-color: var(--accent-warm) !important;
-        }
-
-        .bg-amber-300\/10 {
-            background-color: rgba(232, 114, 74, 0.1) !important;
-        }
-
-        .bg-amber-300\/12 {
-            background-color: rgba(232, 114, 74, 0.12) !important;
-        }
-
-        .border-amber-300,
-        .border-amber-300\/30,
-        .border-amber-300\/35,
-        .border-amber-300\/40,
-        .border-amber-300\/55 {
-            border-color: rgba(232, 114, 74, 0.45) !important;
-        }
-
-        .text-amber-100,
-        .text-amber-200 {
-            color: #c75d37 !important;
-        }
-
-        .hover\:bg-amber-200:hover {
-            background-color: #ef8d6c !important;
-        }
-
-        .focus\:border-amber-300:focus,
-        .focus\:ring-amber-300:focus {
-            border-color: var(--accent-warm) !important;
-            --tw-ring-color: rgba(232, 114, 74, 0.45) !important;
-        }
-
-        .bg-slate-950\/62,
-        .bg-slate-950\/55,
-        .bg-slate-950\/45,
-        .bg-slate-950\/35,
-        .bg-slate-950\/30,
-        .bg-slate-950\/70,
-        .bg-slate-950\/25,
-        .bg-slate-950\/40,
-        .bg-slate-900\/52,
-        .bg-slate-900\/45,
-        .bg-slate-900\/55,
-        .bg-slate-900\/65,
-        .bg-slate-900\/70,
-        .bg-slate-900,
-        .bg-slate-900\/90 {
-            background-color: rgba(255, 255, 255, 0.84) !important;
-        }
-
-        .border-slate-800\/80,
-        .border-slate-700,
-        .border-slate-700\/70,
-        .border-slate-700\/80,
-        .border-slate-600 {
-            border-color: rgba(133, 156, 190, 0.24) !important;
-        }
-
-        .text-slate-50,
-        .text-slate-100 {
-            color: #1b1a18 !important;
-        }
-
-        .text-slate-200 {
-            color: #3e3932 !important;
-        }
-
-        .text-slate-300 {
-            color: #61574c !important;
-        }
-
-        .text-slate-400 {
-            color: #786e63 !important;
-        }
-
-        .text-slate-500 {
-            color: #91867a !important;
-        }
-
-        .text-slate-950 {
-            color: #171411 !important;
-        }
-
-        .hover\:bg-slate-800:hover,
-        .hover\:bg-slate-900:hover {
-            background-color: rgba(107, 138, 232, 0.12) !important;
-        }
-
-        .hover\:text-white:hover {
-            color: #1f3148 !important;
-        }
-
-        .hover\:border-slate-500:hover {
-            border-color: rgba(107, 138, 232, 0.34) !important;
-        }
-
-        .placeholder\:text-slate-500::placeholder {
-            color: #91a1b6 !important;
-        }
-
-        .soft-grid {
-            background-image:
-                linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-            background-size: 32px 32px;
-            mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
-        }
-
-        .surface-muted {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(247, 242, 236, 0.92));
-            border: 1px solid rgba(151, 138, 119, 0.14);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-        }
-
-        .soft-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.45rem;
-            border-radius: 999px;
-            padding: 0.4rem 0.85rem;
-            font-size: 0.75rem;
-            font-weight: 600;
-            letter-spacing: 0.02em;
-        }
-
-        .soft-pill-warm {
-            border: 1px solid rgba(232, 114, 74, 0.24);
-            background: rgba(232, 114, 74, 0.09);
-            color: #bf5e3c;
-        }
-
-        .soft-pill-cool {
-            border: 1px solid rgba(107, 138, 232, 0.24);
-            background: rgba(107, 138, 232, 0.09);
-            color: #4d6dd7;
-        }
-
-        .soft-pill-neutral {
-            border: 1px solid rgba(130, 158, 194, 0.22);
-            background: rgba(255, 255, 255, 0.76);
-            color: #5d6f86;
-        }
-
-        .section-eyebrow {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.22em;
-            text-transform: uppercase;
-            color: #91867a;
-        }
-
-        .editorial-stat {
-            background: rgba(255, 255, 255, 0.78);
-            border: 1px solid var(--line);
-            border-radius: 1.4rem;
-            padding: 1rem 1.1rem;
-            box-shadow: 0 10px 22px rgba(98, 90, 79, 0.05);
-        }
-
-        .editorial-stat-label {
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            color: #91867a;
-        }
-
-        .editorial-stat-value {
-            margin-top: 0.65rem;
-            font-family: "Lora", serif;
-            font-size: 1.12rem;
-            font-weight: 600;
-            color: #171411;
-            line-height: 1.35;
-        }
-
-        .hero-divider {
-            height: 1px;
-            background: linear-gradient(90deg, rgba(151, 138, 119, 0.28), rgba(151, 138, 119, 0.08), transparent);
-        }
-
-        details summary::-webkit-details-marker {
-            display: none;
-        }
+        :root { color-scheme: light; --bg-1:#FAF8F5; --bg-2:#FFFFFF; --bg-3:#F3EFE9; --line:rgba(160,145,125,0.18); --line-strong:rgba(140,122,100,0.28); --ink:#18160F; --ink-2:#3D3830; --ink-3:#6B6358; --ink-4:#9A9088; --warm:#C96B2B; --warm-light:#FDF3EA; --warm-mid:#F5DAAB; --cool:#2B5FC9; --cool-light:#EDF2FD; --cool-mid:#B8CAEF; --green:#1D7A52; --green-light:#EAF5F0; --green-mid:#A0D4BE; --red:#B83232; --red-light:#FDF0F0; }
+        html { scroll-behavior: smooth; }
+        body { font-family: "DM Sans", sans-serif; background: linear-gradient(160deg, #FDFBF8 0%, #F7F3EE 60%, #F0EDE8 100%); min-height: 100vh; color: var(--ink); }
+        body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:-9; opacity:.025; background-image:radial-gradient(#18160F .6px, transparent .6px); background-size:18px 18px; }
+        .display-font { font-family:"Lora", serif; font-style:italic; }
+        .panel { background:#FFFFFF; border:1px solid var(--line); border-radius:1.75rem; box-shadow:0 4px 20px rgba(120,100,80,0.06),0 1px 3px rgba(120,100,80,0.04); position:relative; overflow:hidden; }
+        .panel::before { display:none; }
+        .panel-hover { transition:transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+        .panel-hover:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(120,100,80,0.09); border-color:var(--line-strong); }
+        .brand-shell { background:#fff; border:1px solid rgba(160,145,125,.2); border-radius:1.1rem; box-shadow:0 4px 18px rgba(120,100,80,.08); }
+        .surface-muted { background:#F3EFE9; border:1px solid rgba(160,145,125,.18); border-radius:1rem; }
+        .soft-pill { display:inline-flex; align-items:center; gap:.45rem; border-radius:999px; padding:.4rem .85rem; font-size:.75rem; font-weight:600; letter-spacing:.02em; border:1px solid var(--line); }
+        .soft-pill-warm { background:#FDF3EA; border-color:#F5DAAB; color:#C96B2B; }
+        .soft-pill-cool { background:#EDF2FD; border-color:#B8CAEF; color:#2B5FC9; }
+        .soft-pill-green { background:#EAF5F0; border-color:#A0D4BE; color:#1D7A52; }
+        .soft-pill-red { background:#FDF0F0; border-color:#F5C0C0; color:#B83232; }
+        .soft-pill-neutral { background:#F3EFE9; border-color:rgba(160,145,125,.3); color:#6B6358; }
+        .section-eyebrow { font-size:.7rem; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:#9A9088; }
+        .editorial-stat { background:#fff; border:1px solid var(--line); border-radius:1.4rem; padding:1rem 1.1rem; box-shadow:0 4px 18px rgba(120,100,80,.06); }
+        .editorial-stat-label { font-size:.7rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:#9A9088; }
+        .editorial-stat-value { margin-top:.65rem; font-family:"Lora", serif; font-style:italic; font-size:1.12rem; font-weight:600; color:#18160F; line-height:1.35; }
+        .hero-divider { height:1px; background:linear-gradient(90deg, rgba(160,145,125,.28), rgba(160,145,125,.08), transparent); }
+        details summary::-webkit-details-marker { display:none; }
     </style>
 </head>
 
-<body class="text-slate-900 antialiased">
-    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div class="ambient-photo absolute inset-0"></div>
-        <div class="absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-[rgba(232,114,74,0.09)] to-transparent"></div>
-        <div class="absolute left-[8%] top-20 h-[24rem] w-[24rem] rounded-full bg-[rgba(107,138,232,0.08)] blur-3xl"></div>
-        <div class="absolute right-[8%] top-28 h-[24rem] w-[24rem] rounded-full bg-[rgba(155,107,212,0.06)] blur-3xl"></div>
-        <div class="soft-grid absolute inset-0 opacity-35"></div>
+<body class="text-[#18160F] antialiased">
+    <div class="pointer-events-none fixed inset-0 -z-10">
+        <div style="position:absolute; inset:0; background: radial-gradient(ellipse 60% 40% at 10% 0%, rgba(201,107,43,0.07), transparent), radial-gradient(ellipse 50% 50% at 90% 10%, rgba(43,95,201,0.06), transparent), linear-gradient(180deg, #FDFBF8 0%, #F7F3EE 100%);"></div>
     </div>
 
     {% set current_path = request.url.path %}
 
-    <header class="z-40 border-b border-slate-800/80 bg-slate-950/55 shadow-[0_10px_26px_rgba(98,90,79,0.05)] backdrop-blur-xl md:sticky md:top-0">
+    <header style="background: rgba(250,248,245,0.92); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(160,145,125,0.18);" class="z-40 shadow-[0_10px_26px_rgba(120,100,80,0.05)] md:sticky md:top-0">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 md:gap-4 md:px-4 md:py-4">
             <a href="/" class="flex items-center gap-3 md:gap-4">
-                <span class="brand-shell inline-flex rounded-[1.35rem] border border-slate-700/70 p-2 shadow-lg md:rounded-[1.5rem] md:p-2.5">
+                <span class="brand-shell inline-flex p-2 md:p-2.5">
                     <img src="/static/brand/mixin-mark.svg?v=2" alt="{{ t('brand.name') }}" class="h-8 w-8 md:h-10 md:w-10">
                 </span>
                 <div class="min-w-0">
-                    <p class="display-font text-xl font-semibold tracking-[-0.03em] text-slate-100 md:text-[2rem]">{{ t("brand.name") }}</p>
-                    <p class="mt-0.5 text-[0.58rem] uppercase tracking-[0.18em] text-slate-500 md:text-[0.68rem] md:tracking-[0.24em]">{{ t("brand.tagline") }}</p>
+                    <p class="display-font text-xl font-semibold tracking-[-0.03em] text-[#18160F] md:text-[2rem]">{{ t("brand.name") }}</p>
+                    <p class="mt-0.5 text-[0.58rem] uppercase tracking-[0.18em] text-[#9A9088] md:text-[0.68rem] md:tracking-[0.24em]">{{ t("brand.tagline") }}</p>
                 </div>
             </a>
 
             <div class="flex flex-wrap items-center justify-end gap-2 md:gap-3">
-                <nav class="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-800/80 bg-slate-900/45 p-1 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
+                <nav class="flex flex-wrap items-center gap-1 rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[rgba(243,239,233,0.9)] p-1 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
                     <a href="/"
-                        class="rounded-xl px-3 py-2 transition {% if current_path == '/' %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+                        class="rounded-xl px-3 py-2 transition {% if current_path == '/' %}bg-white text-[#18160F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]{% else %}text-[#6B6358] hover:bg-white hover:text-[#18160F]{% endif %}">
                         {{ t("nav.home") }}
                     </a>
                     <a href="/cabinet/register"
-                        class="rounded-xl px-3 py-2 transition {% if current_path.startswith('/cabinet/register') or current_path == '/register' %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+                        class="rounded-xl px-3 py-2 transition {% if current_path.startswith('/cabinet/register') or current_path == '/register' %}bg-white text-[#18160F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]{% else %}text-[#6B6358] hover:bg-white hover:text-[#18160F]{% endif %}">
                         {{ t("nav.register") }}
                     </a>
                     <a href="/cabinet"
-                        class="rounded-xl px-3 py-2 transition {% if current_path == '/cabinet' %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+                        class="rounded-xl px-3 py-2 transition {% if current_path == '/cabinet' %}bg-white text-[#18160F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]{% else %}text-[#6B6358] hover:bg-white hover:text-[#18160F]{% endif %}">
                         {{ t("nav.cabinet") }}
                     </a>
                     <a href="/admin"
-                        class="rounded-xl px-3 py-2 transition {% if current_path.startswith('/admin') %}bg-slate-100 text-slate-950{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+                        class="rounded-xl px-3 py-2 transition {% if current_path.startswith('/admin') %}bg-white text-[#18160F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]{% else %}text-[#6B6358] hover:bg-white hover:text-[#18160F]{% endif %}">
                         {{ t("nav.admin") }}
                     </a>
                 </nav>
 
-                <div class="flex items-center rounded-2xl border border-slate-800/80 bg-slate-900/45 p-1 text-xs font-semibold tracking-[0.18em] text-slate-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
+                <div class="flex items-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[rgba(243,239,233,0.9)] p-1 text-xs font-semibold tracking-[0.18em] text-[#6B6358] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
                     {% for option in language_options %}
                     <a href="{{ option.url }}"
-                        class="rounded-xl px-2.5 py-2 transition md:px-3 {% if option.active %}bg-amber-300 text-slate-950 shadow-sm{% else %}hover:bg-slate-800 hover:text-white{% endif %}">
+                        class="rounded-xl px-2.5 py-2 transition md:px-3 {% if option.active %}bg-[#C96B2B] text-white shadow-sm{% else %}hover:bg-white hover:text-[#18160F]{% endif %}">
                         {{ option.label }}
                     </a>
                     {% endfor %}
@@ -368,10 +102,10 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="border-t border-slate-800/80 bg-slate-950/55 backdrop-blur-xl">
-        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
+    <footer style="background: rgba(250,248,245,0.95); border-top: 1px solid rgba(160,145,125,0.18);" class="backdrop-blur-xl">
+        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm text-[#9A9088] md:flex-row md:items-center md:justify-between">
             <p>{{ t("footer.left") }}</p>
-            <p class="text-slate-500">{{ t("footer.right") }}</p>
+            <p class="text-[#9A9088]">{{ t("footer.right") }}</p>
         </div>
     </footer>
 
