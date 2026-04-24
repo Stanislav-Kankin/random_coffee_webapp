@@ -22,6 +22,7 @@ from app.services.matching import (
 )
 from app.services.notifications import create_bulk_notifications, create_notification, send_user_email_notification
 from app.utils.email_delivery import send_email
+from app.utils.rate_limit import rate_limiter
 
 router = APIRouter()
 security = HTTPBasic()
@@ -82,8 +83,23 @@ def _send_moderation_email(user: User, *, approved: bool) -> None:
     send_user_email_notification(user, subject=subject, body=text_body)
 
 
-def get_current_admin(credentials: HTTPBasicCredentials = Depends(security)) -> str:
+def get_current_admin(request: Request, credentials: HTTPBasicCredentials = Depends(security)) -> str:
+    client_ip = (request.client.host if request.client else "unknown").strip() or "unknown"
+    rate_key = f"admin-login:{client_ip}"
+    limited, retry_after = rate_limiter.is_limited(
+        rate_key,
+        limit=settings.ADMIN_RATE_LIMIT_MAX_ATTEMPTS,
+        window_seconds=settings.ADMIN_RATE_LIMIT_WINDOW_SECONDS,
+    )
+    if limited:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many admin sign-in attempts. Retry in about {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     if credentials.username not in ADMIN_CREDENTIALS:
+        rate_limiter.record_failure(rate_key, window_seconds=settings.ADMIN_RATE_LIMIT_WINDOW_SECONDS)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized",
@@ -92,12 +108,14 @@ def get_current_admin(credentials: HTTPBasicCredentials = Depends(security)) -> 
 
     correct_password = ADMIN_CREDENTIALS[credentials.username]
     if not secrets.compare_digest(credentials.password, correct_password):
+        rate_limiter.record_failure(rate_key, window_seconds=settings.ADMIN_RATE_LIMIT_WINDOW_SECONDS)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized",
             headers={"WWW-Authenticate": "Basic"},
         )
 
+    rate_limiter.clear(rate_key)
     return credentials.username
 
 

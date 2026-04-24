@@ -1,6 +1,7 @@
 import shutil
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -59,6 +60,39 @@ def on_startup() -> None:
     _migrate_legacy_message_uploads()
     start_notification_worker()
     start_matching_scheduler()
+
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon_svg() -> FileResponse:
+    return FileResponse(
+        settings.STATIC_ROOT / "brand" / "mixin-mark.svg",
+        media_type="image/svg+xml",
+    )
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon_ico() -> RedirectResponse:
+    return RedirectResponse(url="/favicon.svg?v=3", status_code=307)
+
+
+@app.get("/sw.js", include_in_schema=False)
+def service_worker_reset() -> Response:
+    return Response(
+        content=(
+            "self.addEventListener('install', event => self.skipWaiting());\n"
+            "self.addEventListener('activate', event => {\n"
+            "  event.waitUntil((async () => {\n"
+            "    const keys = await caches.keys();\n"
+            "    await Promise.all(keys.map(key => caches.delete(key)));\n"
+            "    await self.registration.unregister();\n"
+            "    const clientsList = await self.clients.matchAll({ type: 'window' });\n"
+            "    for (const client of clientsList) client.navigate(client.url);\n"
+            "  })());\n"
+            "});\n"
+        ),
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
 
 
 # Статика

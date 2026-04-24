@@ -25,6 +25,7 @@ from app.services.matching import (
 )
 from app.services.notifications import create_notification, send_user_email_notification
 from app.utils.email_delivery import send_email
+from app.utils.rate_limit import rate_limiter
 from app.utils.linkedin_oauth import (
     build_authorization_url,
     build_state_token,
@@ -996,6 +997,19 @@ def cabinet_login_post(
     identifier: str = Form(""),
     password: str = Form(""),
 ):
+    client_ip = (request.client.host if request.client else "unknown").strip() or "unknown"
+    rate_key = f"user-login:{client_ip}"
+    limited, retry_after = rate_limiter.is_limited(
+        rate_key,
+        limit=settings.LOGIN_RATE_LIMIT_MAX_ATTEMPTS,
+        window_seconds=settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS,
+    )
+    if limited:
+        return _login_error(
+            request,
+            f"Too many sign-in attempts. Please wait about {retry_after} seconds and try again.",
+        )
+
     identifier_clean = _normalize_identifier(identifier)
     if not identifier_clean:
         return _login_error(request, _tr(request, "login.error.identifier_required"))
@@ -1007,14 +1021,18 @@ def cabinet_login_post(
     )
     invalid_login_message = _tr(request, "login.error.invalid_password")
     if not user:
+        rate_limiter.record_failure(rate_key, window_seconds=settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS)
         return _login_error(request, invalid_login_message, identifier_clean)
 
     if not user.password_hash:
+        rate_limiter.record_failure(rate_key, window_seconds=settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS)
         return _login_error(request, invalid_login_message, identifier_clean)
 
     if not verify_password(password, user.password_hash):
+        rate_limiter.record_failure(rate_key, window_seconds=settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS)
         return _login_error(request, invalid_login_message, identifier_clean)
 
+    rate_limiter.clear(rate_key)
     request.session.clear()
     request.session["user_id"] = user.id
     _maybe_queue_profile_nudge(request, user)

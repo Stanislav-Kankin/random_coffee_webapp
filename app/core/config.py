@@ -182,6 +182,18 @@ class Settings:
     MESSAGE_EMAIL_POLL_SECONDS: int = field(
         default_factory=lambda: _get_env_int("MESSAGE_EMAIL_POLL_SECONDS", 15)
     )
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = field(
+        default_factory=lambda: _get_env_int("LOGIN_RATE_LIMIT_WINDOW_SECONDS", 300)
+    )
+    LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = field(
+        default_factory=lambda: _get_env_int("LOGIN_RATE_LIMIT_MAX_ATTEMPTS", 10)
+    )
+    ADMIN_RATE_LIMIT_WINDOW_SECONDS: int = field(
+        default_factory=lambda: _get_env_int("ADMIN_RATE_LIMIT_WINDOW_SECONDS", 300)
+    )
+    ADMIN_RATE_LIMIT_MAX_ATTEMPTS: int = field(
+        default_factory=lambda: _get_env_int("ADMIN_RATE_LIMIT_MAX_ATTEMPTS", 10)
+    )
     ON_DEMAND_MATCH_WINDOW_MINUTES: int = field(
         default_factory=lambda: _get_env_int("ON_DEMAND_MATCH_WINDOW_MINUTES", 10)
     )
