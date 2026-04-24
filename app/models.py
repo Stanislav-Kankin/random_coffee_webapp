@@ -55,6 +55,9 @@ class User(Base):
     email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     video_platform: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     prefer_in_person: Mapped[bool] = mapped_column(Boolean, default=False)
+    notify_unread_messages_email: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_match_events_email: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_system_email: Mapped[bool] = mapped_column(Boolean, default=True)
     password_hash = Column(String, nullable=True)
 
     # Статистика

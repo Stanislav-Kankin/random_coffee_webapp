@@ -99,19 +99,19 @@
                 <p class="mt-2 font-['Lora'] italic text-2xl font-semibold text-[#2B5FC9]">{{ m.score }}</p>
             </div>
             <div class="flex flex-wrap justify-end gap-2">
-                <form method="post" action="/cabinet/match/{{ m.id }}/pin">
+                <form method="post" action="/profile/match/{{ m.id }}/pin">
                     <button type="submit"
                         class="inline-flex items-center rounded-xl border border-[#F5DAAB] bg-[#FDF3EA] px-3 py-1.5 text-xs font-semibold text-[#C96B2B] transition hover:bg-[#f5e4c8]">
                         {% if m.is_pinned %}{{ t("cabinet.match.unpin") }}{% else %}{{ t("cabinet.match.pin") }}{% endif %}
                     </button>
                 </form>
-                <form method="post" action="/cabinet/match/{{ m.id }}/hide">
+                <form method="post" action="/profile/match/{{ m.id }}/hide">
                     <button type="submit"
                         class="inline-flex items-center rounded-xl border border-[rgba(160,145,125,0.28)] bg-white px-3 py-1.5 text-xs font-semibold text-[#9A9088] transition hover:bg-[#F3EFE9]">
                         {% if m.is_hidden %}{{ t("cabinet.match.unhide") }}{% else %}{{ t("cabinet.match.hide") }}{% endif %}
                     </button>
                 </form>
-                <form method="post" action="/cabinet/match/{{ m.id }}/delete">
+                <form method="post" action="/profile/match/{{ m.id }}/delete">
                     <button type="submit"
                         class="inline-flex items-center rounded-xl border border-[#F5C0C0] bg-[#FDF0F0] px-3 py-1.5 text-xs font-semibold text-[#B83232] transition hover:bg-[#f9e4e4]">
                         {{ t("cabinet.match.delete") }}
@@ -192,14 +192,14 @@
                             {{ t("cabinet.match.video_ready.copy") }}
                         </button>
                         {% elif m.my_video_ready %}
-                        <form method="post" action="/cabinet/match/{{ m.id }}/video-ready" data-match-action-form data-match-id="{{ m.id }}">
+                        <form method="post" action="/profile/match/{{ m.id }}/video-ready" data-match-action-form data-match-id="{{ m.id }}">
                             <button type="submit"
                                 class="inline-flex items-center rounded-xl border border-[rgba(160,145,125,0.28)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#9A9088] transition hover:bg-[#F3EFE9]">
                                 {{ t("cabinet.match.video_ready.cancel") }}
                             </button>
                         </form>
                         {% else %}
-                        <form method="post" action="/cabinet/match/{{ m.id }}/video-ready" data-match-action-form data-match-id="{{ m.id }}">
+                        <form method="post" action="/profile/match/{{ m.id }}/video-ready" data-match-action-form data-match-id="{{ m.id }}">
                             <button type="submit"
                                 class="inline-flex items-center gap-1.5 rounded-xl border border-[#B8CAEF] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2B5FC9] transition hover:bg-[#EDF2FD]">
                                 <svg viewBox="0 0 14 14" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H2a1 1 0 00-1 1v3a1 1 0 001 1h7l3-2.5L9 4z"/></svg>
@@ -301,7 +301,7 @@
             {% endif %}
         </div>
 
-        <form method="post" action="/cabinet/match/{{ m.id }}/message" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3" data-chat-form data-match-id="{{ m.id }}">
+        <form method="post" action="/profile/match/{{ m.id }}/message" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3" data-chat-form data-match-id="{{ m.id }}">
             <div class="flex flex-col gap-3 sm:flex-row">
                 <input name="message_text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
                     placeholder="{{ t('cabinet.chat.placeholder') }}"
@@ -349,14 +349,14 @@
             <p class="text-[#9A9088]">{{ t("cabinet.status.inactive_hint") }}</p>
             {% elif not user_accept %}
             <div class="flex flex-wrap gap-3 pt-1">
-                <form method="post" action="/cabinet/match/{{ m.id }}/accept" data-match-action-form data-match-id="{{ m.id }}">
+                <form method="post" action="/profile/match/{{ m.id }}/accept" data-match-action-form data-match-id="{{ m.id }}">
                     <button type="submit"
                         class="inline-flex items-center rounded-2xl bg-[#1D7A52] px-5 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_rgba(29,122,82,0.18)] transition hover:bg-[#186645]">
                         {{ t("cabinet.match.accept") }}
                     </button>
             </form>
 
-            <form method="post" action="/cabinet/match/{{ m.id }}/reject" data-match-action-form data-match-id="{{ m.id }}">
+            <form method="post" action="/profile/match/{{ m.id }}/reject" data-match-action-form data-match-id="{{ m.id }}">
                     <button type="submit"
                         class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-5 py-3 text-sm font-semibold text-[#6B6358] transition hover:bg-[#F3EFE9]">
                         {{ t("cabinet.match.reject") }}

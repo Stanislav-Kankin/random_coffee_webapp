@@ -31,6 +31,8 @@
         .panel-hover { transition:transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
         .panel-hover:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(120,100,80,0.09); border-color:var(--line-strong); }
         .brand-shell { background:#fff; border:1px solid rgba(160,145,125,.2); border-radius:1.1rem; box-shadow:0 4px 18px rgba(120,100,80,.08); }
+        .brand-wordmark { font-family:"Lora", serif; font-style:italic; font-weight:600; letter-spacing:-0.03em; color:#18160F; }
+        .brand-wordmark .accent { color:#C96B2B; }
         .surface-muted { background:#F3EFE9; border:1px solid rgba(160,145,125,.18); border-radius:1rem; }
         .soft-pill { display:inline-flex; align-items:center; gap:.45rem; border-radius:999px; padding:.4rem .85rem; font-size:.75rem; font-weight:600; letter-spacing:.02em; border:1px solid var(--line); }
         .soft-pill-warm { background:#FDF3EA; border-color:#F5DAAB; color:#C96B2B; }
@@ -52,8 +54,6 @@
         <div style="position:absolute; inset:0; background: radial-gradient(ellipse 60% 40% at 10% 0%, rgba(201,107,43,0.07), transparent), radial-gradient(ellipse 50% 50% at 90% 10%, rgba(43,95,201,0.06), transparent), linear-gradient(180deg, #FDFBF8 0%, #F7F3EE 100%);"></div>
     </div>
 
-    {% set current_path = request.url.path %}
-
     <header style="background: rgba(250,248,245,0.92); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(160,145,125,0.18);" class="z-40 shadow-[0_10px_26px_rgba(120,100,80,0.05)] md:sticky md:top-0">
         <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-3 py-3 md:gap-4 md:px-4 md:py-4">
             <a href="/" class="flex items-center gap-3 md:gap-4">
@@ -61,30 +61,84 @@
                     <img src="/static/brand/mixin-mark.svg?v=2" alt="{{ t('brand.name') }}" class="h-8 w-8 md:h-10 md:w-10">
                 </span>
                 <div class="min-w-0">
-                    <p class="display-font text-xl font-semibold tracking-[-0.03em] text-[#18160F] md:text-[2rem]">{{ t("brand.name") }}</p>
+                    <p class="brand-wordmark text-xl md:text-[2rem]">Blend<span class="accent">In</span></p>
                     <p class="mt-0.5 text-[0.58rem] uppercase tracking-[0.18em] text-[#9A9088] md:text-[0.68rem] md:tracking-[0.24em]">{{ t("brand.tagline") }}</p>
                 </div>
             </a>
 
             <div class="flex flex-wrap items-center justify-end gap-2 md:gap-3">
-                <nav class="flex flex-wrap items-center gap-1 rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[rgba(243,239,233,0.9)] p-1 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
-                    <a href="/"
-                        class="rounded-xl px-3 py-2 transition {% if current_path == '/' %}bg-white text-[#18160F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]{% else %}text-[#6B6358] hover:bg-white hover:text-[#18160F]{% endif %}">
-                        {{ t("nav.home") }}
-                    </a>
-                    <a href="/cabinet/register"
-                        class="rounded-xl px-3 py-2 transition {% if current_path.startswith('/cabinet/register') or current_path == '/register' %}bg-white text-[#18160F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]{% else %}text-[#6B6358] hover:bg-white hover:text-[#18160F]{% endif %}">
-                        {{ t("nav.register") }}
-                    </a>
-                    <a href="/cabinet"
-                        class="{% if current_path == '/cabinet' %}rounded-2xl bg-[#C96B2B] px-4 py-2 text-white shadow-[0_8px_22px_rgba(201,107,43,0.18)]{% else %}rounded-2xl bg-[#C96B2B] px-4 py-2 text-white shadow-[0_8px_22px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]{% endif %}">
-                        {{ t("nav.cabinet") }}
-                    </a>
-                    <a href="/admin"
-                        class="rounded-xl px-3 py-2 transition {% if current_path.startswith('/admin') %}bg-white text-[#18160F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]{% else %}text-[#6B6358] hover:bg-white hover:text-[#18160F]{% endif %}">
-                        {{ t("nav.admin") }}
-                    </a>
-                </nav>
+                {% if layout_user %}
+                <details class="relative">
+                    <summary class="flex list-none cursor-pointer items-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[rgba(243,239,233,0.9)] px-3 py-2.5 text-[#3D3830] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] transition hover:bg-white">
+                        <span class="relative inline-flex">
+                            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .53-.21 1.04-.59 1.41L4 17h5"/>
+                                <path d="M10 17a2 2 0 004 0"/>
+                            </svg>
+                            {% if layout_unread_notifications %}
+                            <span class="absolute -right-2 -top-2 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-[#C96B2B] px-1 text-[10px] font-bold text-white" data-notification-count>{{ layout_unread_notifications }}</span>
+                            {% else %}
+                            <span class="absolute -right-2 -top-2 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-[#C96B2B] px-1 text-[10px] font-bold text-white" data-notification-count>0</span>
+                            {% endif %}
+                        </span>
+                    </summary>
+                    <div class="absolute right-0 z-50 mt-3 w-[min(380px,calc(100vw-2rem))] rounded-[1.5rem] border border-[rgba(160,145,125,0.18)] bg-white p-4 shadow-[0_18px_40px_rgba(120,100,80,0.14)]">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-sm font-semibold text-[#18160F]">{{ t("cabinet.notifications.title") }}</p>
+                                <p class="mt-1 text-xs text-[#9A9088]">{{ t("cabinet.notifications.caption") }}</p>
+                            </div>
+                            <form method="post" action="/profile/notifications/read-all" data-notifications-read-all-form>
+                                <button type="submit" class="rounded-xl border border-[rgba(160,145,125,0.18)] bg-[#F3EFE9] px-3 py-2 text-xs font-semibold text-[#6B6358] transition hover:bg-white">
+                                    {{ t("cabinet.notifications.read_all") }}
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="mt-4 max-h-64 space-y-2 overflow-y-auto pr-1" data-notification-list>
+                            {% if layout_notifications %}
+                                {% for item in layout_notifications %}
+                                <a href="{{ item.link or '/profile' }}" class="block rounded-2xl border px-3 py-3 text-sm transition {% if item.is_read %}border-[rgba(160,145,125,0.18)] bg-white/84 text-[#9A9088]{% else %}border-[#B8CAEF]/35 bg-[#EDF2FD] text-[#18160F]{% endif %}">
+                                    <p class="font-semibold">{{ item.title }}</p>
+                                    {% if item.body %}
+                                    <p class="mt-1 leading-6">{{ item.body }}</p>
+                                    {% endif %}
+                                </a>
+                                {% endfor %}
+                            {% else %}
+                            <p class="text-sm text-[#9A9088]">{{ t("cabinet.notifications.empty") }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="mt-4 rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[#FDFBF8] p-4">
+                            <p class="text-xs uppercase tracking-[0.18em] text-[#9A9088]">{{ t("cabinet.preferences.title") }}</p>
+                            <form method="post" action="/profile/notification-preferences" class="mt-3 space-y-3 text-sm text-[#3D3830]">
+                                <label class="flex items-start gap-3">
+                                    <input type="checkbox" name="unread_messages_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#C96B2B] focus:ring-[#C96B2B]" {% if layout_notification_preferences.unread_messages_email %}checked{% endif %}>
+                                    <span>{{ t("cabinet.preferences.unread_messages_email") }}</span>
+                                </label>
+                                <label class="flex items-start gap-3">
+                                    <input type="checkbox" name="match_events_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#C96B2B] focus:ring-[#C96B2B]" {% if layout_notification_preferences.match_events_email %}checked{% endif %}>
+                                    <span>{{ t("cabinet.preferences.match_events_email") }}</span>
+                                </label>
+                                <label class="flex items-start gap-3">
+                                    <input type="checkbox" name="system_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#C96B2B] focus:ring-[#C96B2B]" {% if layout_notification_preferences.system_email %}checked{% endif %}>
+                                    <span>{{ t("cabinet.preferences.system_email") }}</span>
+                                </label>
+                                <button type="submit" class="inline-flex rounded-xl bg-[#C96B2B] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#b86025]">
+                                    {{ t("cabinet.preferences.save") }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </details>
+                {% endif %}
+
+                {% if layout_can_open_admin %}
+                <a href="/admin" class="rounded-2xl border border-[#B8CAEF] bg-[#EDF2FD] px-4 py-2 text-sm font-semibold text-[#2B5FC9] transition hover:bg-white">
+                    {{ t("nav.admin") }}
+                </a>
+                {% endif %}
 
                 <div class="flex items-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[rgba(243,239,233,0.9)] p-1 text-xs font-semibold tracking-[0.18em] text-[#6B6358] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
                     {% for option in language_options %}
@@ -103,9 +157,16 @@
     </main>
 
     <footer style="background: rgba(250,248,245,0.95); border-top: 1px solid rgba(160,145,125,0.18);" class="backdrop-blur-xl">
-        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-sm text-[#9A9088] md:flex-row md:items-center md:justify-between">
-            <p>{{ t("footer.left") }}</p>
-            <p class="text-[#9A9088]">{{ t("footer.right") }}</p>
+        <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-5 text-sm text-[#9A9088] md:flex-row md:items-center md:justify-between">
+            <div>
+                <p>{{ t("footer.left") }}</p>
+                <p class="mt-1 text-[#9A9088]">{{ t("footer.right") }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-4">
+                <a href="/contact" class="transition hover:text-[#18160F]">{{ t("footer.contact") }}</a>
+                <a href="/privacy" class="transition hover:text-[#18160F]">{{ t("footer.privacy") }}</a>
+                <a href="/terms" class="transition hover:text-[#18160F]">{{ t("footer.terms") }}</a>
+            </div>
         </div>
     </footer>
 

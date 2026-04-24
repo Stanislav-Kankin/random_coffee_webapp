@@ -60,9 +60,16 @@ def send_user_email_notification(
     *,
     subject: str,
     body: str,
+    preference_key: str | None = None,
 ) -> bool:
     if not user or not user.email:
         logger.info("Skip email notification: user has no email", extra={"user_id": getattr(user, "id", None)})
+        return False
+    if preference_key and hasattr(user, preference_key) and not bool(getattr(user, preference_key)):
+        logger.info(
+            "Skip email notification: user preference disabled",
+            extra={"user_id": user.id, "email": user.email, "subject": subject, "preference_key": preference_key},
+        )
         return False
 
     try:

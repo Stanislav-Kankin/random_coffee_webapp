@@ -230,7 +230,7 @@ def run_matching_round(
             type="match",
             title="New match ready",
             body="A new match is waiting for your decision in BlendIn.",
-            link="/cabinet",
+            link="/profile",
         )
         selected_user_ids.add(user1.id)
         selected_user_ids.add(user2.id)
@@ -258,9 +258,10 @@ def run_matching_round(
             body=(
                 f"Hello {user1.name or 'there'},\n\n"
                 f"You have a new match with {user2.name or 'another member'}.\n"
-                "Open your cabinet to review the profile and decide whether to accept the match.\n\n"
-                f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+                "Open your profile to review the match and decide whether to accept it.\n\n"
+                f"{settings.PUBLIC_BASE_URL}/profile\n"
             ),
+            preference_key="notify_match_events_email",
         )
         send_user_email_notification(
             user2,
@@ -268,9 +269,10 @@ def run_matching_round(
             body=(
                 f"Hello {user2.name or 'there'},\n\n"
                 f"You have a new match with {user1.name or 'another member'}.\n"
-                "Open your cabinet to review the profile and decide whether to accept the match.\n\n"
-                f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+                "Open your profile to review the match and decide whether to accept it.\n\n"
+                f"{settings.PUBLIC_BASE_URL}/profile\n"
             ),
+            preference_key="notify_match_events_email",
         )
 
     return {

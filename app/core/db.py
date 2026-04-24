@@ -60,11 +60,38 @@ def _ensure_schema_updates() -> None:
             connection.execute(text("ALTER TABLE users ADD COLUMN moderation_reviewed_at TIMESTAMP NULL"))
         if "moderation_note" not in user_columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN moderation_note TEXT"))
+        if "notify_unread_messages_email" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN notify_unread_messages_email BOOLEAN NOT NULL DEFAULT TRUE"))
+        if "notify_match_events_email" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN notify_match_events_email BOOLEAN NOT NULL DEFAULT TRUE"))
+        if "notify_system_email" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN notify_system_email BOOLEAN NOT NULL DEFAULT TRUE"))
         connection.execute(
             text(
                 "UPDATE users "
                 "SET moderation_status = 'approved' "
                 "WHERE is_active = TRUE AND (moderation_status IS NULL OR moderation_status = 'draft')"
+            )
+        )
+        connection.execute(
+            text(
+                "UPDATE users "
+                "SET notify_unread_messages_email = TRUE "
+                "WHERE notify_unread_messages_email IS NULL"
+            )
+        )
+        connection.execute(
+            text(
+                "UPDATE users "
+                "SET notify_match_events_email = TRUE "
+                "WHERE notify_match_events_email IS NULL"
+            )
+        )
+        connection.execute(
+            text(
+                "UPDATE users "
+                "SET notify_system_email = TRUE "
+                "WHERE notify_system_email IS NULL"
             )
         )
 

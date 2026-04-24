@@ -35,6 +35,8 @@ def _build_message_email(match: Match, message: MatchMessage) -> tuple[str, str]
 
     if not recipient or not recipient.email:
         return None
+    if hasattr(recipient, "notify_unread_messages_email") and not bool(recipient.notify_unread_messages_email):
+        return None
 
     sender_name = (sender.name if sender else "") or "Someone"
     preview = (message.text or "").strip()
@@ -45,7 +47,7 @@ def _build_message_email(match: Match, message: MatchMessage) -> tuple[str, str]
         preview = preview[:217].rstrip() + "..."
 
     subject = f"New message from {sender_name} on BlendIn"
-    link = f"{settings.PUBLIC_BASE_URL}/cabinet"
+    link = f"{settings.PUBLIC_BASE_URL}/profile"
     body = (
         f"{sender_name} sent you a new message on BlendIn.\n\n"
         f"Message:\n{preview}\n\n"
@@ -88,13 +90,9 @@ def deliver_unread_message_emails() -> None:
                 continue
 
             to_email, subject, body = payload
-            try:
-                if send_email(to_email=to_email, subject=subject, text_body=body):
-                    message.email_notified_at = datetime.now(timezone.utc)
-                    db.commit()
-            except Exception:
-                db.rollback()
-                logger.exception("Failed to send unread message notification", extra={"message_id": message.id})
+            if send_email(to_email=to_email, subject=subject, text_body=body):
+                message.email_notified_at = datetime.now(timezone.utc)
+                db.commit()
     finally:
         db.close()
 

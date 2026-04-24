@@ -130,9 +130,41 @@ def _get_current_user(request: Request, db: Session) -> Optional[User]:
 
 
 def _redirect_to_cabinet() -> RedirectResponse:
-    response = RedirectResponse(url="/cabinet", status_code=303)
+    response = RedirectResponse(url="/profile", status_code=303)
     response.delete_cookie(LEGACY_USER_COOKIE)
     return response
+
+
+def _profile_url(path: str = "") -> str:
+    normalized = path if path.startswith("/") else f"/{path}" if path else ""
+    return f"{settings.PUBLIC_BASE_URL}/profile{normalized}"
+
+
+def _admin_emails(db: Session) -> set[str]:
+    matching_settings = get_matching_settings(db)
+    raw_emails = getattr(matching_settings, "admin_notification_emails", "") or ""
+    result: set[str] = set()
+    for chunk in re.split(r"[\s,;]+", raw_emails):
+        email = chunk.strip()
+        if email and "@" in email:
+            result.add(email.casefold())
+    if not result:
+        result.add("stanislav.kankin@gmail.com")
+    return result
+
+
+def _user_can_open_admin(db: Session, user: Optional[User]) -> bool:
+    if not user or not (user.email or "").strip():
+        return False
+    return user.email.strip().casefold() in _admin_emails(db)
+
+
+def _notification_preferences(user: Optional[User]) -> Dict[str, bool]:
+    return {
+        "unread_messages_email": bool(getattr(user, "notify_unread_messages_email", True)),
+        "match_events_email": bool(getattr(user, "notify_match_events_email", True)),
+        "system_email": bool(getattr(user, "notify_system_email", True)),
+    }
 
 
 def _profile_completion_state(user: User) -> List[Dict[str, Any]]:
@@ -268,8 +300,9 @@ def _send_profile_submitted_email(user: User) -> None:
             f"Hello {user.name or 'there'},\n\n"
             "Thank you for completing your BlendIn profile. It has been sent to moderation.\n"
             "After the admin team reviews it, you will receive an email with the result.\n\n"
-            f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+            f"{_profile_url()}\n"
         ),
+        preference_key="notify_system_email",
     )
 
 
@@ -284,8 +317,9 @@ def _send_pre_registration_email(user: User) -> None:
             "Thank you for starting your BlendIn profile.\n"
             "Your pre-registration is saved, and you can continue it any time from your cabinet.\n"
             "To unlock moderation and matching, please complete your profile to 100%.\n\n"
-            f"{settings.PUBLIC_BASE_URL}/cabinet/profile/edit\n"
+            f"{_profile_url('/profile/edit')}\n"
         ),
+        preference_key="notify_system_email",
     )
 
 
@@ -743,8 +777,8 @@ def _serialize_match_message(request: Request, msg: MatchMessage, user: User) ->
         "text": "" if is_system else msg.text,
         "system_text": _tr(request, "cabinet.chat.system.video_room_ready") if is_system else "",
         "attachment_name": msg.attachment_name,
-        "attachment_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
-        "attachment_download_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
+        "attachment_url": f"/profile/message/{msg.id}/download" if msg.attachment_path else None,
+        "attachment_download_url": f"/profile/message/{msg.id}/download" if msg.attachment_path else None,
         "attachment_size": msg.attachment_size,
         "attachment_content_type": msg.attachment_content_type,
         "attachment_is_image": bool((msg.attachment_content_type or "").startswith("image/")),
@@ -837,7 +871,7 @@ def _build_notification_items(notifications: List[UserNotification]) -> List[Dic
             "type": notification.type,
             "title": notification.title,
             "body": notification.body or "",
-            "link": notification.link or "/cabinet",
+            "link": notification.link or "/profile",
             "is_read": bool(notification.is_read),
             "created_at": notification.created_at,
         }
@@ -1047,6 +1081,8 @@ def cabinet_root(
             "show_moderation_submitted": show_moderation_submitted,
             "notifications": _build_notification_items(notifications),
             "unread_notifications": unread_notifications,
+            "notification_preferences": _notification_preferences(user),
+            "can_open_admin": _user_can_open_admin(db, user),
             "queue_request": queue_request,
             "queue_size": queue_size,
             "queue_window_minutes": settings.ON_DEMAND_MATCH_WINDOW_MINUTES,
@@ -1106,7 +1142,7 @@ def cabinet_login_post(
 @router.get("/auth/linkedin/start")
 def cabinet_linkedin_start(request: Request):
     if not settings.linkedin_enabled:
-        return RedirectResponse(url="/cabinet/register?linkedin=unavailable", status_code=303)
+        return RedirectResponse(url="/profile/register?linkedin=unavailable", status_code=303)
 
     state = build_state_token()
     request.session[LINKEDIN_STATE_SESSION_KEY] = state
@@ -1119,7 +1155,7 @@ def cabinet_linkedin_callback(
     db: Session = Depends(get_db),
 ):
     if not settings.linkedin_enabled:
-        return RedirectResponse(url="/cabinet/register?linkedin=unavailable", status_code=303)
+        return RedirectResponse(url="/profile/register?linkedin=unavailable", status_code=303)
 
     state = (request.query_params.get("state") or "").strip()
     code = (request.query_params.get("code") or "").strip()
@@ -1127,7 +1163,7 @@ def cabinet_linkedin_callback(
 
     if not state or not code or not expected_state or not secrets.compare_digest(state, expected_state):
         request.session.pop(LINKEDIN_STATE_SESSION_KEY, None)
-        return RedirectResponse(url="/cabinet/register?linkedin=error", status_code=303)
+        return RedirectResponse(url="/profile/register?linkedin=error", status_code=303)
 
     request.session.pop(LINKEDIN_STATE_SESSION_KEY, None)
 
@@ -1138,7 +1174,7 @@ def cabinet_linkedin_callback(
             raise ValueError("missing access token")
         userinfo = fetch_userinfo(access_token)
     except Exception:
-        return RedirectResponse(url="/cabinet/register?linkedin=error", status_code=303)
+        return RedirectResponse(url="/profile/register?linkedin=error", status_code=303)
 
     linkedin_prefill = _build_linkedin_prefill(userinfo)
     if "r_profile_basicinfo" in settings.LINKEDIN_SCOPE.split():
@@ -1165,7 +1201,7 @@ def cabinet_linkedin_callback(
             return _redirect_to_cabinet()
 
     request.session[LINKEDIN_PREFILL_SESSION_KEY] = linkedin_prefill
-    return RedirectResponse(url="/cabinet/register?linkedin=connected", status_code=303)
+    return RedirectResponse(url="/profile/register?linkedin=connected", status_code=303)
 
 
 @router.get("/auth/linkedin/test")
@@ -1174,11 +1210,11 @@ def cabinet_linkedin_test(request: Request):
         raise HTTPException(status_code=404, detail="Not found")
 
     if not settings.test_onboarding_enabled:
-        return RedirectResponse(url="/cabinet/register?linkedin=unavailable", status_code=303)
+        return RedirectResponse(url="/profile/register?linkedin=unavailable", status_code=303)
 
     token = (request.query_params.get("token") or "").strip()
     if not token or not secrets.compare_digest(token, settings.TEST_ONBOARDING_TOKEN):
-        return RedirectResponse(url="/cabinet/register?linkedin=error", status_code=303)
+        return RedirectResponse(url="/profile/register?linkedin=error", status_code=303)
 
     demo_name = (request.query_params.get("name") or "").strip()
     demo_email = (request.query_params.get("email") or "").strip()
@@ -1186,7 +1222,7 @@ def cabinet_linkedin_test(request: Request):
         name=demo_name,
         email=demo_email,
     )
-    return RedirectResponse(url="/cabinet/register?linkedin=connected", status_code=303)
+    return RedirectResponse(url="/profile/register?linkedin=connected", status_code=303)
 
 
 @router.get("/register")
@@ -1473,6 +1509,7 @@ def cabinet_register_post(
     return _redirect_to_cabinet()
 
 
+@router.get("/edit")
 @router.get("/profile/edit")
 def cabinet_profile_edit(
     request: Request,
@@ -1480,7 +1517,7 @@ def cabinet_profile_edit(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet/register", status_code=303)
+        return RedirectResponse(url="/profile/register", status_code=303)
 
     interest_values = _split_custom_tags(user.interests or "")
     selected_interest_tags = [item for item in interest_values if item in INTEREST_OPTIONS]
@@ -1523,7 +1560,7 @@ def cabinet_status_update(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     next_status = (status_value or "").strip().lower()
     if next_status not in STATUS_OPTIONS:
@@ -1546,7 +1583,7 @@ def cabinet_submit_for_moderation(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     if _profile_completion_value(user) < 100:
         return _redirect_to_cabinet()
@@ -1570,7 +1607,7 @@ def cabinet_queue_join(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     if not is_profile_ready(user):
         return _redirect_to_cabinet()
@@ -1586,7 +1623,7 @@ def cabinet_queue_cancel(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     cancel_match_request_queue(db, user)
     return _redirect_to_cabinet()
@@ -1599,7 +1636,7 @@ def cabinet_notifications_read_all(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     now = datetime.now(timezone.utc)
     db.query(UserNotification).filter(
@@ -1615,6 +1652,25 @@ def cabinet_notifications_read_all(
     db.commit()
     if _is_ajax(request):
         return JSONResponse({"ok": True})
+    return _redirect_to_cabinet()
+
+
+@router.post("/notification-preferences")
+def cabinet_notification_preferences_update(
+    request: Request,
+    unread_messages_email: Optional[str] = Form(default=None),
+    match_events_email: Optional[str] = Form(default=None),
+    system_email: Optional[str] = Form(default=None),
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/profile", status_code=303)
+
+    user.notify_unread_messages_email = unread_messages_email == "on"
+    user.notify_match_events_email = match_events_email == "on"
+    user.notify_system_email = system_email == "on"
+    db.commit()
     return _redirect_to_cabinet()
 
 
@@ -1653,7 +1709,7 @@ def cabinet_match_accept(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     match = db.get(Match, match_id)
     if not match:
@@ -1692,7 +1748,7 @@ def cabinet_match_accept(
                     type="match",
                     title="Your match was accepted",
                     body=f"{user.name or 'Your match'} accepted the match. You can now chat and coordinate the meeting.",
-                    link="/cabinet",
+                    link="/profile",
                 )
             create_notification(
                 db,
@@ -1700,7 +1756,7 @@ def cabinet_match_accept(
                 type="match",
                 title="Mutual match confirmed",
                 body="Both sides accepted the match. You can now continue in chat.",
-                link="/cabinet",
+                link="/profile",
             )
     else:
         match.status = "pending"
@@ -1714,8 +1770,9 @@ def cabinet_match_accept(
             body=(
                 f"Hello {user.name or 'there'},\n\n"
                 "Both sides accepted the match. You can now continue the conversation in chat and agree on the details.\n\n"
-                f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+                f"{_profile_url()}\n"
             ),
+            preference_key="notify_match_events_email",
         )
         if partner:
             send_user_email_notification(
@@ -1724,8 +1781,9 @@ def cabinet_match_accept(
                 body=(
                     f"Hello {partner.name or 'there'},\n\n"
                     "Both sides accepted the match. You can now continue the conversation in chat and agree on the details.\n\n"
-                    f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+                    f"{_profile_url()}\n"
                 ),
+                preference_key="notify_match_events_email",
             )
     if _is_ajax(request):
         return JSONResponse({"ok": True, "match_id": match.id, "status": match.status})
@@ -1740,7 +1798,7 @@ def cabinet_match_reject(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     match = db.get(Match, match_id)
     if not match:
@@ -1766,7 +1824,7 @@ def cabinet_match_reject(
         type="match",
         title="Match closed",
         body="This match was closed and will no longer wait for a decision.",
-        link="/cabinet",
+        link="/profile",
     )
     if partner:
         create_notification(
@@ -1775,7 +1833,7 @@ def cabinet_match_reject(
             type="match",
             title="Match closed",
             body=f"{user.name or 'A member'} declined the match.",
-            link="/cabinet",
+            link="/profile",
         )
 
     db.commit()
@@ -1785,8 +1843,9 @@ def cabinet_match_reject(
         body=(
             f"Hello {user.name or 'there'},\n\n"
             "This match was closed and is no longer waiting for a decision.\n\n"
-            f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+            f"{_profile_url()}\n"
         ),
+        preference_key="notify_match_events_email",
     )
     if partner:
         send_user_email_notification(
@@ -1795,8 +1854,9 @@ def cabinet_match_reject(
             body=(
                 f"Hello {partner.name or 'there'},\n\n"
                 f"{user.name or 'A member'} declined the match, so this round was closed.\n\n"
-                f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+                f"{_profile_url()}\n"
             ),
+            preference_key="notify_match_events_email",
         )
     if _is_ajax(request):
         return JSONResponse({"ok": True, "match_id": match.id, "status": match.status})
@@ -1811,7 +1871,7 @@ def cabinet_match_pin_toggle(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     match = db.get(Match, match_id)
     if not match or (match.user1_id != user.id and match.user2_id != user.id):
@@ -1851,7 +1911,7 @@ def cabinet_match_hide_toggle(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     match = db.get(Match, match_id)
     if not match or (match.user1_id != user.id and match.user2_id != user.id):
@@ -1878,17 +1938,17 @@ def cabinet_match_video_ready(
     if not user:
         if _is_ajax(request):
             return JSONResponse(status_code=401, content={"error": "auth required"})
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     match = db.query(Match).filter(Match.id == match_id).first()
     if not match or (match.user1_id != user.id and match.user2_id != user.id):
         if _is_ajax(request):
             return JSONResponse(status_code=404, content={"error": "match not found"})
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
     if match.status != "accepted":
         if _is_ajax(request):
             return JSONResponse(status_code=409, content={"error": _tr(request, "cabinet.match.video_unavailable")})
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     state = _get_or_create_match_participant_state(db, match_id, user.id)
     state.video_ready = not state.video_ready
@@ -1911,7 +1971,7 @@ def cabinet_match_video_ready(
                 "room_created": room_created,
             }
         )
-    return RedirectResponse(url="/cabinet", status_code=303)
+    return RedirectResponse(url="/profile", status_code=303)
 
 
 @router.post("/match/{match_id}/delete")
@@ -1922,7 +1982,7 @@ def cabinet_match_delete(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     match = db.get(Match, match_id)
     if not match or (match.user1_id != user.id and match.user2_id != user.id):
@@ -1955,7 +2015,7 @@ def cabinet_match_message(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     match = db.get(Match, match_id)
     if not match:
@@ -2012,7 +2072,7 @@ def cabinet_match_message(
             type="message",
             title=f"New message from {user.name or 'Your match'}",
             body=message_preview[:180],
-            link="/cabinet",
+            link="/profile",
         )
     try:
         db.commit()
@@ -2112,19 +2172,19 @@ def cabinet_message_download(
 ):
     user = _get_current_user(request, db)
     if not user:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     message = db.get(MatchMessage, message_id)
     if not message or not message.match:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     match = message.match
     if match.user1_id != user.id and match.user2_id != user.id:
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     target = _message_file_path(message.attachment_path)
     if not target or not target.exists():
-        return RedirectResponse(url="/cabinet", status_code=303)
+        return RedirectResponse(url="/profile", status_code=303)
 
     return FileResponse(
         path=target,

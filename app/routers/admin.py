@@ -68,7 +68,7 @@ def _send_moderation_email(user: User, *, approved: bool) -> None:
             "Your profile was approved by the admin team.\n"
             "You can now sign in, switch your availability to Active, and start joining matching rounds.\n\n"
             "Open BlendIn: "
-            f"{settings.PUBLIC_BASE_URL}/cabinet\n"
+            f"{settings.PUBLIC_BASE_URL}/profile\n"
         )
     else:
         subject = "Your profile needs updates"
@@ -77,10 +77,10 @@ def _send_moderation_email(user: User, *, approved: bool) -> None:
             "Your BlendIn profile needs a few updates before it can be approved.\n"
             "Please sign in, update your profile details, and submit it again for review.\n\n"
             "Open BlendIn: "
-            f"{settings.PUBLIC_BASE_URL}/cabinet/profile/edit\n"
+            f"{settings.PUBLIC_BASE_URL}/profile/edit\n"
         )
 
-    send_user_email_notification(user, subject=subject, body=text_body)
+    send_user_email_notification(user, subject=subject, body=text_body, preference_key="notify_system_email")
 
 
 def get_current_admin(request: Request, credentials: HTTPBasicCredentials = Depends(security)) -> str:
@@ -524,7 +524,7 @@ def admin_send_broadcast(
         type="broadcast",
         title=subject,
         body=body,
-        link="/cabinet",
+        link="/profile",
     )
     db.commit()
 
@@ -618,7 +618,7 @@ def admin_approve_user(
             type="moderation",
             title="Profile approved",
             body="Your profile was approved by an admin. Your availability is now active.",
-            link="/cabinet",
+            link="/profile",
         )
         db.commit()
         _send_moderation_email(user, approved=True)
@@ -645,7 +645,7 @@ def admin_reject_user(
             type="moderation",
             title="Profile needs updates",
             body="An admin asked you to review your profile before it can become active.",
-            link="/cabinet/profile/edit",
+            link="/profile/edit",
         )
         db.commit()
         _send_moderation_email(user, approved=False)

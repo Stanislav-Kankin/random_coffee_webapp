@@ -100,5 +100,6 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 # Подключаем роутеры
 app.include_router(public_router)
+app.include_router(cabinet_router, prefix="/profile")
 app.include_router(cabinet_router, prefix="/cabinet")
 app.include_router(admin_router, prefix="/admin")

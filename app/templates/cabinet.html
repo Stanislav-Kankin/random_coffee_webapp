@@ -28,7 +28,7 @@
             </p>
 
             <div class="mt-8 flex flex-wrap gap-3">
-                <a href="/cabinet/register"
+                <a href="/profile/register"
                     class="inline-flex items-center rounded-2xl bg-[#C96B2B] px-6 py-3 text-base font-semibold text-white shadow-[0_12px_28px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
                     {{ t("cabinet.guest.register") }}
                 </a>
@@ -49,7 +49,7 @@
             </div>
             {% endif %}
 
-            <form method="post" action="/cabinet/login" class="mt-6 space-y-4">
+            <form method="post" action="/profile/login" class="mt-6 space-y-4">
                 <div>
                     <input type="text" name="identifier" value="{{ login_identifier or '' }}" required autocomplete="username"
                         placeholder="{{ t('cabinet.auth.identifier_placeholder') }}"
@@ -92,7 +92,7 @@
                     ×
                 </button>
             </div>
-            <a href="/cabinet/profile/edit"
+            <a href="/profile/edit"
                 class="mt-4 inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-[#FDF3EA] px-4 py-2.5 text-sm font-semibold text-[#C96B2B] transition hover:bg-white">
                 {{ t("cabinet.profile.progress.cta") }}
             </a>
@@ -105,6 +105,33 @@
         <p class="mt-2 text-sm leading-7 text-[#6B6358]">{{ t("cabinet.moderation.sent_body") }}</p>
     </div>
     {% endif %}
+    {% if moderation_state and moderation_state.value == "pending" %}
+    <div class="flex min-h-[65vh] items-center justify-center">
+        <div class="panel w-full max-w-2xl rounded-[2rem] p-8 text-center md:p-10">
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-[1.4rem] bg-[#EDF2FD] text-[#2B5FC9]">
+                <svg viewBox="0 0 24 24" class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 8v4l2.5 2.5"/>
+                    <circle cx="12" cy="12" r="8"/>
+                </svg>
+            </div>
+            <h2 class="mt-5 font-['Lora'] italic text-3xl font-semibold text-[#18160F]">{{ t("cabinet.moderation.title") }}</h2>
+            <p class="mt-3 text-base leading-8 text-[#6B6358]">{{ moderation_state.hint }}</p>
+            {% if moderation_state.note %}
+            <p class="mt-4 text-sm leading-7 text-red-600">{{ moderation_state.note }}</p>
+            {% endif %}
+            <div class="mt-6 flex flex-wrap justify-center gap-3">
+                <a href="/profile/edit"
+                    class="inline-flex items-center rounded-2xl bg-[#C96B2B] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
+                    {{ t("cabinet.profile.edit") }}
+                </a>
+                <a href="/profile/logout"
+                    class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-5 py-3 text-sm font-semibold text-[#6B6358] transition hover:bg-[#F3EFE9]">
+                    {{ t("cabinet.profile.logout") }}
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
     <div class="grid gap-6 xl:grid-cols-[340px_1fr]">
         <aside data-aos="fade-right">
             <div class="panel rounded-[2rem] p-6">
@@ -153,7 +180,7 @@
                                 <p class="text-xs uppercase tracking-[0.22em] text-[#9A9088]">{{ t("cabinet.status.title") }}</p>
                                 <p class="mt-2 text-sm leading-7 text-[#6B6358]">{{ t("cabinet.status.caption") }}</p>
                             </div>
-                            <form method="post" action="/cabinet/status" class="flex flex-wrap gap-2">
+                            <form method="post" action="/profile/status" class="flex flex-wrap gap-2">
                                 <button type="submit" name="status_value" value="active"
                                     class="inline-flex items-center rounded-2xl border px-4 py-2 text-sm font-semibold transition {% if user.is_active %}border-[#A0D4BE] bg-[#EAF5F0] text-[#1D7A52]{% else %}border-[rgba(160,145,125,0.28)]/60 bg-white text-[#6B6358] hover:border-[#A0D4BE] hover:bg-[#EAF5F0] hover:text-[#1D7A52]{% endif %} {% if not moderation_state.is_approved %}cursor-not-allowed opacity-60{% endif %}"
                                     {% if not moderation_state.is_approved %}disabled{% endif %}>
@@ -187,7 +214,7 @@
                         </div>
                         <div class="mt-4 flex flex-wrap gap-2">
                             {% if moderation_state.needs_completion %}
-                            <a href="/cabinet/profile/edit"
+                            <a href="/profile/edit"
                                 class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-2 text-sm font-semibold text-[#18160F] transition hover:bg-[#F3EFE9]">
                                 {{ t("cabinet.profile.edit") }}
                             </a>
@@ -345,11 +372,11 @@
                 </div>
 
                 <div class="mt-6 space-y-3">
-                    <a href="/cabinet/profile/edit"
+                    <a href="/profile/edit"
                         class="inline-flex w-full items-center justify-center rounded-2xl bg-[#C96B2B] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
                         {{ t("cabinet.profile.edit") }}
                     </a>
-                    <a href="/cabinet/logout"
+                    <a href="/profile/logout"
                         class="inline-flex w-full items-center justify-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-5 py-3 text-sm font-semibold text-[#6B6358] transition hover:bg-[#F3EFE9]">
                         {{ t("cabinet.profile.logout") }}
                     </a>
@@ -379,7 +406,7 @@
                     </svg>
                 </div>
                 <p class="mt-5 text-base leading-8 text-[#6B6358]">{{ t("cabinet.matches.empty") }}</p>
-                <p class="mt-3 text-sm leading-7 text-[#9A9088]">{{ t("cabinet.matches.empty_hint") if t("cabinet.matches.empty_hint") else "Вернись на следующей неделе — матчи обновляются еженедельно." }}</p>
+                <p class="mt-3 text-sm leading-7 text-[#9A9088]">{{ t("cabinet.matches.empty_hint") }}</p>
             </div>
             {% else %}
             <div class="space-y-5">
@@ -428,6 +455,7 @@
         </div>
     </div>
     {% endif %}
+    {% endif %}
 </section>
 
 <script type="application/json" id="cabinet-chat-copy">{
@@ -448,6 +476,7 @@
         const notificationCopyNode = document.getElementById("cabinet-notification-copy");
         const chatCopy = chatCopyNode ? JSON.parse(chatCopyNode.textContent || "{}") : {};
         const notificationCopy = notificationCopyNode ? JSON.parse(notificationCopyNode.textContent || "{}") : {};
+        const profileBase = "/profile";
         const pendingRefreshMs = 5000;
         const chatRefreshMs = 3000;
         const notificationRefreshMs = 10000;
@@ -547,6 +576,15 @@
 
             block.scrollTop = block.scrollHeight;
             clearChatAttention(matchId);
+        }
+
+        function scrollAllChatsToBottom() {
+            document.querySelectorAll("[data-chat-match-id]").forEach(function (block) {
+                const matchId = block.getAttribute("data-chat-match-id");
+                if (matchId) {
+                    scrollChatToBottom(matchId);
+                }
+            });
         }
 
         function renderMessages(container, messages, stickToBottom) {
@@ -716,7 +754,7 @@
             }
 
             try {
-                const data = await fetchJson("/cabinet/match/" + matchId + "/card", {
+                const data = await fetchJson(profileBase + "/match/" + matchId + "/card", {
                     headers: {
                         "X-Requested-With": "XMLHttpRequest",
                     },
@@ -768,7 +806,7 @@
             const shouldStickToBottom = forceScroll || isNearBottom(block);
 
             try {
-                const data = await fetchJson("/cabinet/match/" + matchId + "/messages", {
+                const data = await fetchJson(profileBase + "/match/" + matchId + "/messages", {
                     headers: {
                         "X-Requested-With": "XMLHttpRequest",
                     },
@@ -858,7 +896,7 @@
 
             items.forEach(function (item) {
                 const link = document.createElement("a");
-                link.href = item.link || "/cabinet";
+                link.href = item.link || profileBase;
                 link.className = "block rounded-2xl border px-3 py-3 text-sm transition " + (
                     item.is_read
                         ? "border-[rgba(160,145,125,0.18)] bg-white/84 text-[#9A9088]"
@@ -888,7 +926,7 @@
             }
 
             try {
-                const data = await fetchJson("/cabinet/notifications/json", {
+                const data = await fetchJson(profileBase + "/notifications/json", {
                     headers: {
                         "X-Requested-With": "XMLHttpRequest",
                     },
@@ -994,7 +1032,7 @@
                     });
                     await refreshMatchCard(matchId);
                 } catch (error) {
-                    window.location.href = "/cabinet";
+                    window.location.href = profileBase;
                 } finally {
                     if (submitter) {
                         submitter.disabled = false;
@@ -1017,7 +1055,7 @@
                     });
                     await refreshNotifications();
                 } catch (error) {
-                    window.location.href = "/cabinet";
+                    window.location.href = profileBase;
                 }
                 return;
             }
@@ -1076,7 +1114,7 @@
                     errorNode.textContent = error && error.message ? error.message : "Unable to send the message.";
                     errorNode.classList.remove("hidden");
                 } else {
-                    window.location.href = "/cabinet";
+                    window.location.href = profileBase;
                 }
             } finally {
                 if (submitter) {
@@ -1107,6 +1145,7 @@
         });
 
         primeChatSignatures();
+        scrollAllChatsToBottom();
         setInterval(refreshWaitingCards, pendingRefreshMs);
         setInterval(refreshAllChats, chatRefreshMs);
         setInterval(refreshNotifications, notificationRefreshMs);
