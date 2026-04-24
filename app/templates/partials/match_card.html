@@ -203,7 +203,7 @@
             </button>
         </div>
 
-        <div class="mt-4 max-h-56 space-y-2 overflow-y-auto pr-1" id="chat-{{ m.id }}" data-chat-match-id="{{ m.id }}">
+        <div class="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1" id="chat-{{ m.id }}" data-chat-match-id="{{ m.id }}">
             {% if m.messages and m.messages|length > 0 %}
             {% set latest = namespace(self_message_id=None) %}
             {% for meta_msg in m.messages|reverse %}
@@ -218,7 +218,7 @@
                 data-message-created-at="{{ msg.created_at.isoformat() if msg.created_at else '' }}"
                 data-message-read-at="{{ msg.read_at.isoformat() if msg.read_at else '' }}"
                 data-message-is-self="{{ 'true' if msg.is_self else 'false' }}">
-                <div class="max-w-[85%] rounded-3xl border px-3 py-2 text-sm shadow-sm {% if msg.is_self %}rounded-br-lg border-[#B8CAEF] bg-[#2B5FC9] text-white{% else %}rounded-bl-lg border-[#B8CAEF] bg-white text-[#18160F]{% endif %}">
+                <div class="max-w-[85%] rounded-3xl border px-3 py-2 text-sm shadow-sm {% if msg.is_self %}rounded-br-lg border-[#B8CAEF] bg-[#6B90D9] text-white{% else %}rounded-bl-lg border-[#B8CAEF] bg-white text-[#18160F]{% endif %}">
                     {% if msg.text %}
                     <p class="whitespace-pre-wrap break-words">{{ msg.text }}</p>
                     {% endif %}
