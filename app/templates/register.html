@@ -490,8 +490,8 @@
                     <div class="flex flex-col gap-3 sm:flex-row">
                         {% if editing %}
                         <button type="submit"
-                            data-step-account-save
-                            class="hidden items-center justify-center rounded-2xl bg-[#C96B2B] px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_35px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
+                            data-step-save
+                            class="inline-flex items-center justify-center rounded-2xl bg-[#C96B2B] px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_35px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
                             {{ t("register.submit") }}
                         </button>
                         {% endif %}
@@ -622,7 +622,7 @@
         const backButton = form.querySelector("[data-step-back]");
         const nextButton = form.querySelector("[data-step-next]");
         const submitButton = form.querySelector("[data-step-submit]");
-        const accountSaveButton = form.querySelector("[data-step-account-save]");
+        const saveButton = form.querySelector("[data-step-save]");
         const stepLabelTemplate = registerCopy.stepLabelTemplate || "Step __CURRENT__ / __TOTAL__";
 
         function focusFirstField(step) {
@@ -708,11 +708,11 @@
             if (nextButton) {
                 nextButton.classList.toggle("hidden", currentStep === totalSteps);
             }
-            if (accountSaveButton) {
-                accountSaveButton.classList.toggle("hidden", currentStep !== 1);
+            if (saveButton) {
+                saveButton.classList.toggle("hidden", false);
             }
             if (submitButton) {
-                submitButton.classList.toggle("hidden", currentStep !== totalSteps);
+                submitButton.classList.toggle("hidden", currentStep !== totalSteps || !!saveButton);
             }
         }
 

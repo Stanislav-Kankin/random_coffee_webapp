@@ -272,6 +272,22 @@ def _send_profile_submitted_email(user: User) -> None:
     )
 
 
+def _send_pre_registration_email(user: User) -> None:
+    if not (user.email or "").strip():
+        return
+    send_user_email_notification(
+        user,
+        subject="Thank you for your BlendIn pre-registration",
+        body=(
+            f"Hello {user.name or 'there'},\n\n"
+            "Thank you for starting your BlendIn profile.\n"
+            "Your pre-registration is saved, and you can continue it any time from your cabinet.\n"
+            "To unlock moderation and matching, please complete your profile to 100%.\n\n"
+            f"{settings.PUBLIC_BASE_URL}/cabinet/profile/edit\n"
+        ),
+    )
+
+
 def _notify_admins_about_candidate(db: Session, user: User) -> None:
     matching_settings = get_matching_settings(db)
     raw_emails = getattr(matching_settings, "admin_notification_emails", "") or ""
@@ -1218,6 +1234,7 @@ def cabinet_register_post(
     consent_privacy: Optional[str] = Form(default=None),
 ):
     current_user = _get_current_user(request, db)
+    is_new_user = current_user is None
     editing = current_user is not None
     errors: List[str] = []
     linkedin_prefill = request.session.get(LINKEDIN_PREFILL_SESSION_KEY)
@@ -1399,6 +1416,8 @@ def cabinet_register_post(
     request.session.clear()
     request.session["user_id"] = user.id
     _maybe_queue_profile_nudge(request, user)
+    if is_new_user and current_completion_percent < 100:
+        _send_pre_registration_email(user)
     if moderation_submitted:
         request.session[MODERATION_SUBMITTED_SESSION_KEY] = True
         _send_profile_submitted_email(user)
