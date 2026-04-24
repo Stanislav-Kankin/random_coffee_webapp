@@ -71,6 +71,7 @@ ALLOWED_MESSAGE_ATTACHMENT_EXTENSIONS = {
     ".csv",
 }
 DEFAULT_VIDEO_PLATFORM = "Zoom / Google Meet"
+VIDEO_ROOM_READY_SYSTEM_MARKER = "[[blendin:video-room-ready]]"
 ONBOARDING_GOAL_OPTIONS = (
     "meaningful_conversations",
     "professional_network",
@@ -728,24 +729,32 @@ def _is_ajax(request: Request) -> bool:
     return request.headers.get("x-requested-with", "").lower() == "xmlhttprequest"
 
 
-def _build_messages_list(match: Match, user: User) -> List[Dict]:
-    return [
-        {
-            "id": msg.id,
-            "author_id": msg.author_id,
-            "is_self": msg.author_id == user.id,
-            "text": msg.text,
-            "attachment_name": msg.attachment_name,
-            "attachment_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
-            "attachment_download_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
-            "attachment_size": msg.attachment_size,
-            "attachment_content_type": msg.attachment_content_type,
-            "attachment_is_image": bool((msg.attachment_content_type or "").startswith("image/")),
-            "created_at": msg.created_at,
-            "read_at": msg.read_at,
-        }
-        for msg in (match.messages or [])
-    ]
+def _is_video_room_ready_system_message(text: Optional[str]) -> bool:
+    return (text or "").strip() == VIDEO_ROOM_READY_SYSTEM_MARKER
+
+
+def _serialize_match_message(request: Request, msg: MatchMessage, user: User) -> Dict[str, Any]:
+    is_system = _is_video_room_ready_system_message(msg.text)
+    return {
+        "id": msg.id,
+        "author_id": msg.author_id,
+        "is_self": False if is_system else msg.author_id == user.id,
+        "is_system": is_system,
+        "text": "" if is_system else msg.text,
+        "system_text": _tr(request, "cabinet.chat.system.video_room_ready") if is_system else "",
+        "attachment_name": msg.attachment_name,
+        "attachment_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
+        "attachment_download_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
+        "attachment_size": msg.attachment_size,
+        "attachment_content_type": msg.attachment_content_type,
+        "attachment_is_image": bool((msg.attachment_content_type or "").startswith("image/")),
+        "created_at": msg.created_at,
+        "read_at": msg.read_at,
+    }
+
+
+def _build_messages_list(request: Request, match: Match, user: User) -> List[Dict]:
+    return [_serialize_match_message(request, msg, user) for msg in (match.messages or [])]
 
 
 def _mark_messages_as_read(db: Session, match: Match, viewer: User) -> bool:
@@ -791,8 +800,34 @@ def _count_unread_messages(match: Match, user: User) -> int:
     return sum(
         1
         for msg in (match.messages or [])
-        if msg.author_id != user.id and msg.read_at is None
+        if msg.author_id != user.id and msg.read_at is None and not _is_video_room_ready_system_message(msg.text)
     )
+
+
+def _build_jitsi_room_url(match_id: int) -> str:
+    return f"https://meet.jit.si/blendin-match-{match_id}-{secrets.token_hex(4)}"
+
+
+def _ensure_match_video_room(
+    db: Session,
+    match: Match,
+    author_id: int,
+) -> bool:
+    if match.jitsi_room_url:
+        return False
+
+    match.jitsi_room_url = _build_jitsi_room_url(match.id)
+    now = datetime.now(timezone.utc)
+    db.add(
+        MatchMessage(
+            match_id=match.id,
+            author_id=author_id,
+            text=VIDEO_ROOM_READY_SYSTEM_MARKER,
+            read_at=now,
+            email_notified_at=now,
+        )
+    )
+    return True
 
 
 def _build_notification_items(notifications: List[UserNotification]) -> List[Dict[str, Any]]:
@@ -860,10 +895,17 @@ def _build_match_item(
             "video": "video" in common_channels,
             "in_person": "in_person" in common_channels,
         },
-        "messages": _build_messages_list(match, user),
+        "messages": _build_messages_list(request, match, user),
         "my_video_ready": bool(participant_state and participant_state.video_ready),
         "partner_video_ready": bool(partner_state and partner_state.video_ready),
-        "jitsi_url": f"https://meet.jit.si/blendin-match-{match.id}",
+        "jitsi_url": match.jitsi_room_url,
+        "video_call_ready": bool(
+            participant_state
+            and participant_state.video_ready
+            and partner_state
+            and partner_state.video_ready
+            and match.jitsi_room_url
+        ),
     }
 
 
@@ -1832,21 +1874,43 @@ def cabinet_match_video_ready(
     request: Request,
     db: Session = Depends(get_db),
 ):
-    user = _require_user(request, db)
+    user = _get_current_user(request, db)
     if not user:
+        if _is_ajax(request):
+            return JSONResponse(status_code=401, content={"error": "auth required"})
         return RedirectResponse(url="/cabinet", status_code=303)
 
     match = db.query(Match).filter(Match.id == match_id).first()
     if not match or (match.user1_id != user.id and match.user2_id != user.id):
+        if _is_ajax(request):
+            return JSONResponse(status_code=404, content={"error": "match not found"})
         return RedirectResponse(url="/cabinet", status_code=303)
     if match.status != "accepted":
+        if _is_ajax(request):
+            return JSONResponse(status_code=409, content={"error": _tr(request, "cabinet.match.video_unavailable")})
         return RedirectResponse(url="/cabinet", status_code=303)
 
     state = _get_or_create_match_participant_state(db, match_id, user.id)
     state.video_ready = not state.video_ready
     state.updated_at = datetime.now(timezone.utc)
+    partner_id = match.user2_id if match.user1_id == user.id else match.user1_id
+    partner_state = _get_or_create_match_participant_state(db, match_id, partner_id)
+    room_created = False
+    if state.video_ready and partner_state.video_ready:
+        room_created = _ensure_match_video_room(db, match, user.id)
     db.commit()
 
+    if _is_ajax(request):
+        return JSONResponse(
+            {
+                "ok": True,
+                "match_id": match.id,
+                "my_video_ready": state.video_ready,
+                "partner_video_ready": bool(partner_state and partner_state.video_ready),
+                "jitsi_url": match.jitsi_room_url,
+                "room_created": room_created,
+            }
+        )
     return RedirectResponse(url="/cabinet", status_code=303)
 
 
@@ -2014,24 +2078,30 @@ def cabinet_match_messages_json(
 
     messages: List[Dict] = []
     for msg in (match.messages or []):
-        messages.append(
-            {
-                "id": msg.id,
-                "author_id": msg.author_id,
-                "is_self": msg.author_id == user.id,
-                "text": msg.text,
-                "attachment_name": msg.attachment_name,
-                "attachment_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
-                "attachment_download_url": f"/cabinet/message/{msg.id}/download" if msg.attachment_path else None,
-                "attachment_size": msg.attachment_size,
-                "attachment_content_type": msg.attachment_content_type,
-                "attachment_is_image": bool((msg.attachment_content_type or "").startswith("image/")),
-                "created_at": msg.created_at.isoformat() if msg.created_at else None,
-                "read_at": msg.read_at.isoformat() if msg.read_at else None,
-            }
-        )
+        payload = _serialize_match_message(request, msg, user)
+        payload["created_at"] = msg.created_at.isoformat() if msg.created_at else None
+        payload["read_at"] = msg.read_at.isoformat() if msg.read_at else None
+        messages.append(payload)
 
-    return {"messages": messages}
+    partner_id = match.user2_id if match.user1_id == user.id else match.user1_id
+    participant_state = _get_match_participant_states(db, user.id).get(match.id)
+    partner_state = _get_match_participant_states(db, partner_id).get(match.id)
+
+    return {
+        "messages": messages,
+        "video_state": {
+            "my_video_ready": bool(participant_state and participant_state.video_ready),
+            "partner_video_ready": bool(partner_state and partner_state.video_ready),
+            "video_call_ready": bool(
+                participant_state
+                and participant_state.video_ready
+                and partner_state
+                and partner_state.video_ready
+                and match.jitsi_room_url
+            ),
+            "jitsi_url": match.jitsi_room_url or "",
+        },
+    }
 
 
 @router.get("/message/{message_id}/download")

@@ -70,6 +70,11 @@ def _ensure_schema_updates() -> None:
 
         message_columns = {column["name"] for column in inspector.get_columns("match_messages")} if "match_messages" in inspector.get_table_names() else set()
         match_columns = {column["name"] for column in inspector.get_columns("matches")} if "matches" in inspector.get_table_names() else set()
+        participant_state_columns = (
+            {column["name"] for column in inspector.get_columns("match_participant_states")}
+            if "match_participant_states" in inspector.get_table_names()
+            else set()
+        )
         if "match_messages" in inspector.get_table_names():
             if "read_at" not in message_columns:
                 connection.execute(text("ALTER TABLE match_messages ADD COLUMN read_at TIMESTAMP NULL"))
@@ -88,6 +93,11 @@ def _ensure_schema_updates() -> None:
                 connection.execute(text("ALTER TABLE matches ADD COLUMN completed_at TIMESTAMP NULL"))
             if "source" not in match_columns:
                 connection.execute(text("ALTER TABLE matches ADD COLUMN source VARCHAR(32) DEFAULT 'admin'"))
+            if "jitsi_room_url" not in match_columns:
+                connection.execute(text("ALTER TABLE matches ADD COLUMN jitsi_room_url VARCHAR(512)"))
+        if "match_participant_states" in inspector.get_table_names():
+            if "video_ready" not in participant_state_columns:
+                connection.execute(text("ALTER TABLE match_participant_states ADD COLUMN video_ready BOOLEAN NOT NULL DEFAULT FALSE"))
 
         settings_columns = {column["name"] for column in inspector.get_columns("matching_settings")} if "matching_settings" in inspector.get_table_names() else set()
         if "matching_settings" in inspector.get_table_names():

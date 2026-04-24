@@ -113,6 +113,7 @@ class Match(Base):
     )
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     source: Mapped[str] = mapped_column(String(32), default="admin")
+    jitsi_room_url: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
 
     user1: Mapped["User"] = relationship(
         back_populates="matches_as_user1",

@@ -470,7 +470,7 @@
 
         function getLatestSelfMessageId(messages) {
             for (let index = messages.length - 1; index >= 0; index -= 1) {
-                if (messages[index] && messages[index].is_self) {
+                if (messages[index] && messages[index].is_self && !messages[index].is_system) {
                     return String(messages[index].id);
                 }
             }
@@ -479,11 +479,28 @@
 
         function getLatestIncomingMessageId(messages) {
             for (let index = messages.length - 1; index >= 0; index -= 1) {
-                if (messages[index] && !messages[index].is_self) {
+                if (messages[index] && !messages[index].is_self && !messages[index].is_system) {
                     return String(messages[index].id);
                 }
             }
             return "";
+        }
+
+        async function copyToClipboard(value) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(value);
+                return;
+            }
+
+            const input = document.createElement("textarea");
+            input.value = value;
+            input.setAttribute("readonly", "readonly");
+            input.style.position = "absolute";
+            input.style.left = "-9999px";
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand("copy");
+            document.body.removeChild(input);
         }
 
         function isNearBottom(container) {
@@ -548,11 +565,20 @@
 
             messages.forEach(function (msg) {
                 const wrapper = document.createElement("div");
-                wrapper.className = "flex " + (msg.is_self ? "justify-end" : "justify-start");
+                wrapper.className = "flex " + (msg.is_system ? "justify-center" : (msg.is_self ? "justify-end" : "justify-start"));
                 wrapper.dataset.messageId = String(msg.id);
                 wrapper.dataset.messageCreatedAt = msg.created_at || "";
                 wrapper.dataset.messageReadAt = msg.read_at || "";
-                wrapper.dataset.messageIsSelf = msg.is_self ? "true" : "false";
+                wrapper.dataset.messageIsSelf = msg.is_system ? "system" : (msg.is_self ? "true" : "false");
+
+                if (msg.is_system) {
+                    const systemNode = document.createElement("div");
+                    systemNode.className = "rounded-full border border-[#B8CAEF]/45 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#6B6358] shadow-sm";
+                    systemNode.textContent = msg.system_text || "";
+                    wrapper.appendChild(systemNode);
+                    container.appendChild(wrapper);
+                    return;
+                }
 
                 const bubble = document.createElement("div");
                 bubble.className = "max-w-[85%] rounded-3xl border px-3 py-2 text-sm shadow-sm " + (
@@ -647,10 +673,24 @@
                         String(msg.id),
                         msg.created_at || "",
                         msg.read_at || "",
+                        msg.is_system ? "system" : "",
                         msg.is_self ? "true" : "false",
                     ];
                 })
             );
+        }
+
+        function getVideoStateSignature(videoState) {
+            if (!videoState) {
+                return "";
+            }
+
+            return [
+                videoState.my_video_ready ? "1" : "0",
+                videoState.partner_video_ready ? "1" : "0",
+                videoState.video_call_ready ? "1" : "0",
+                videoState.jitsi_url || "",
+            ].join(":");
         }
 
         async function fetchJson(url, options) {
@@ -740,6 +780,12 @@
 
                 const nextSignature = getMessageSignature(data.messages);
                 const currentSignature = block.dataset.messagesSignature || "";
+                const nextVideoStateSignature = getVideoStateSignature(data.video_state);
+                const currentVideoStateSignature = block.dataset.videoStateSignature || "";
+                if (nextVideoStateSignature && nextVideoStateSignature !== currentVideoStateSignature) {
+                    await refreshMatchCard(matchId);
+                    return;
+                }
                 if (!forceScroll && currentSignature === nextSignature) {
                     return;
                 }
@@ -747,6 +793,7 @@
                 const previousIncomingMessageId = block.dataset.lastIncomingMessageId || "";
                 const nextIncomingMessageId = getLatestIncomingMessageId(data.messages);
                 block.dataset.messagesSignature = nextSignature;
+                block.dataset.videoStateSignature = nextVideoStateSignature;
                 block.dataset.lastIncomingMessageId = nextIncomingMessageId;
                 renderMessages(block, data.messages, shouldStickToBottom);
 
@@ -765,14 +812,16 @@
                 const snapshot = [];
                 const incomingIds = [];
                 block.querySelectorAll("[data-message-id]").forEach(function (node) {
+                    const messageState = node.dataset.messageIsSelf || "";
                     snapshot.push([
                         node.dataset.messageId,
                         node.dataset.messageCreatedAt || "",
                         node.dataset.messageReadAt || "",
-                        node.dataset.messageIsSelf || "",
+                        messageState === "system" ? "system" : "",
+                        messageState === "true" ? "true" : "",
                     ]);
 
-                    if (node.dataset.messageIsSelf !== "true" && node.dataset.messageId) {
+                    if (messageState === "false" && node.dataset.messageId) {
                         incomingIds.push(node.dataset.messageId);
                     }
                 });
@@ -857,6 +906,26 @@
                 if (matchId) {
                     scrollChatToBottom(matchId);
                 }
+                return;
+            }
+
+            const copyButton = event.target.closest("[data-copy-link-btn]");
+            if (copyButton) {
+                const link = copyButton.getAttribute("data-copy-link");
+                if (!link) {
+                    return;
+                }
+
+                const defaultLabel = copyButton.getAttribute("data-default-label") || copyButton.textContent || "";
+                const successLabel = copyButton.getAttribute("data-success-label") || defaultLabel;
+
+                copyToClipboard(link).then(function () {
+                    copyButton.textContent = successLabel;
+                    window.setTimeout(function () {
+                        copyButton.textContent = defaultLabel;
+                    }, 1600);
+                }).catch(function () {
+                });
                 return;
             }
 
