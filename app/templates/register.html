@@ -53,6 +53,39 @@
         background: #FDF3EA !important;
     }
 
+    /* Step 3 (interests) — cool blue selected state */
+    [data-step-panel="3"] .wizard-chip input:checked + .wizard-chip-card,
+    [data-step-panel="3"] .wizard-chip-card.is-selected {
+        border-color: #2B5FC9 !important;
+        background: #EDF2FD !important;
+        box-shadow: 0 8px 24px rgba(43,95,201,0.10);
+    }
+
+    [data-step-panel="3"] .wizard-chip input:checked + .wizard-chip-card .wizard-chip-dot,
+    [data-step-panel="3"] .wizard-chip-card.is-selected .wizard-chip-dot {
+        background: #2B5FC9 !important;
+        box-shadow: 0 0 0 6px rgba(43,95,201,0.12);
+    }
+
+    [data-step-panel="3"] .wizard-chip-card:hover {
+        border-color: #B8CAEF !important;
+        background: #EDF2FD !important;
+    }
+
+    /* Step indicator — active step (aria-current="step") */
+    [data-step-indicator][aria-current="step"] {
+        background: #FDF3EA !important;
+        border-color: #F5DAAB !important;
+        color: #C96B2B !important;
+    }
+
+    /* Step indicator — done step (aria-current="false" + warm text class set by JS) */
+    [data-step-indicator][aria-current="false"].text-\[#C96B2B\] {
+        background: #EAF5F0 !important;
+        border-color: #A0D4BE !important;
+        color: #1D7A52 !important;
+    }
+
     .wizard-step[hidden] {
         display: none !important;
     }
@@ -152,7 +185,7 @@
                             <img src="{{ linkedin_prefill.picture }}" alt="{{ linkedin_prefill.name or 'LinkedIn' }}"
                                 class="h-16 w-16 rounded-[1.2rem] border border-[rgba(160,145,125,0.18)] object-cover shadow-lg">
                             {% else %}
-                            <div class="flex h-16 w-16 items-center justify-center rounded-[1.2rem] bg-[#C96B2B] text-xl font-semibold text-[#18160F]">
+                            <div class="flex h-16 w-16 items-center justify-center rounded-[1.2rem] bg-[#2B5FC9] text-xl font-semibold text-white">
                                 {{ (linkedin_prefill.name or 'RC')[:2]|upper }}
                             </div>
                             {% endif %}
@@ -295,7 +328,7 @@
                             {{ t("register.privacy.edit_note") }}
                         </div>
                         {% else %}
-                        <div class="password-focus-shell mt-5 rounded-2xl border border-[#F5DAAB] p-5 md:p-6">
+                        <div class="password-focus-shell mt-5 rounded-2xl border border-[#F5DAAB] bg-[#F3EFE9] p-5 md:p-6">
                             <div class="flex flex-col gap-3 border-b border-[#F5DAAB]/10 pb-5">
                                 <p class="text-xs uppercase tracking-[0.24em] text-[#C96B2B]">{{ t("register.account_required") }}</p>
                                 <h2 class="font-['Lora'] italic text-2xl font-semibold text-[#18160F]">{{ t("register.password_block_title") }}</h2>
