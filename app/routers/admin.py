@@ -289,6 +289,27 @@ def _select_broadcast_users(db: Session, audience: str, selected_user_ids: list[
     return []
 
 
+def _snapshot_broadcast_recipients(users: list[User]) -> list[dict[str, object]]:
+    snapshot: list[dict[str, object]] = []
+    seen_emails: set[str] = set()
+    for user in users:
+        email = (user.email or "").strip()
+        if not email:
+            continue
+        lowered = email.casefold()
+        if lowered in seen_emails:
+            continue
+        seen_emails.add(lowered)
+        snapshot.append(
+            {
+                "user_id": user.id,
+                "email": email,
+                "name": (user.name or "").strip(),
+            }
+        )
+    return snapshot
+
+
 @router.get("/")
 def admin_index(
     request: Request,
@@ -488,9 +509,18 @@ def admin_send_broadcast(
             broadcast_form=broadcast_form,
         )
 
+    recipient_snapshot = _snapshot_broadcast_recipients(recipients)
+    if not recipient_snapshot:
+        return _render_admin(
+            request,
+            db,
+            message="No recipients with valid email addresses matched this broadcast filter.",
+            broadcast_form=broadcast_form,
+        )
+
     create_bulk_notifications(
         db,
-        user_ids=[user.id for user in recipients],
+        user_ids=[int(item["user_id"]) for item in recipient_snapshot],
         type="broadcast",
         title=subject,
         body=body,
@@ -500,12 +530,20 @@ def admin_send_broadcast(
 
     sent_count = 0
     sent_recipients: list[str] = []
-    for user in recipients:
-        if send_user_email_notification(user, subject=subject, body=body):
+    for recipient in recipient_snapshot:
+        try:
+            sent = send_email(
+                to_email=str(recipient["email"]),
+                subject=subject,
+                text_body=body,
+            )
+        except Exception:
+            sent = False
+        if sent:
             sent_count += 1
-            sent_recipients.append(user.email)
+            sent_recipients.append(str(recipient["email"]))
 
-    skipped_count = len(recipients) - sent_count
+    skipped_count = len(recipient_snapshot) - sent_count
     recipient_preview = ", ".join(sent_recipients[:5])
     if len(sent_recipients) > 5:
         recipient_preview += f" and {len(sent_recipients) - 5} more"
@@ -520,7 +558,7 @@ def admin_send_broadcast(
                 "inactive": "inactive users",
             }.get(audience, "selected users")
         )
-        message = f"Broadcast sent to {sent_count} of {len(recipients)} recipients in {target_label}."
+        message = f"Broadcast sent to {sent_count} of {len(recipient_snapshot)} recipients in {target_label}."
         if recipient_preview:
             message += f" Recipients: {recipient_preview}."
         if skipped_count:

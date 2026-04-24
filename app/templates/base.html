@@ -89,7 +89,7 @@
                 <div class="flex items-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[rgba(243,239,233,0.9)] p-1 text-xs font-semibold tracking-[0.18em] text-[#6B6358] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
                     {% for option in language_options %}
                     <a href="{{ option.url }}"
-                        class="rounded-xl px-2.5 py-2 transition md:px-3 {% if option.active %}bg-[#C96B2B] text-white shadow-sm{% else %}hover:bg-white hover:text-[#18160F]{% endif %}">
+                        class="rounded-full px-2.5 py-2 transition md:px-3 {% if option.active %}bg-[#2B5FC9] text-white shadow-sm{% else %}hover:bg-white hover:text-[#18160F]{% endif %}">
                         {{ option.label }}
                     </a>
                     {% endfor %}
