@@ -642,7 +642,9 @@
 
         document.querySelectorAll(".wizard-chip input[type='checkbox']").forEach(function (input) {
             input.addEventListener("change", function () {
-                syncWizardChipState(input.closest(".wizard-chip") || document);
+                const chip = input.closest(".wizard-chip");
+                const card = chip ? chip.querySelector(".wizard-chip-card") : null;
+                if (card) card.classList.toggle("is-selected", input.checked);
             });
         });
         syncWizardChipState(document);
