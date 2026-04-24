@@ -815,6 +815,7 @@ def _build_match_item(
     match: Match,
     user: User,
     participant_state: Optional[MatchParticipantState] = None,
+    partner_state: Optional[MatchParticipantState] = None,
 ) -> Optional[Dict]:
     user_channels = _parse_channels(user.contact_channels or "[]")
     if match.user1_id == user.id:
@@ -860,6 +861,9 @@ def _build_match_item(
             "in_person": "in_person" in common_channels,
         },
         "messages": _build_messages_list(match, user),
+        "my_video_ready": bool(participant_state and participant_state.video_ready),
+        "partner_video_ready": bool(partner_state and partner_state.video_ready),
+        "jitsi_url": f"https://meet.jit.si/blendin-match-{match.id}",
     }
 
 
@@ -873,7 +877,9 @@ def _build_match_items(request: Request, db: Session, user: User) -> List[Dict]:
 
     items: List[Dict] = []
     for match in query.all():
-        item = _build_match_item(request, match, user, participant_states.get(match.id))
+        partner_id = match.user2_id if match.user1_id == user.id else match.user1_id
+        partner_state = _get_match_participant_states(db, partner_id).get(match.id)
+        item = _build_match_item(request, match, user, participant_states.get(match.id), partner_state)
         if item:
             items.append(item)
     return items
@@ -1820,6 +1826,30 @@ def cabinet_match_hide_toggle(
     return _redirect_to_cabinet()
 
 
+@router.post("/match/{match_id}/video-ready")
+def cabinet_match_video_ready(
+    match_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _require_user(request, db)
+    if not user:
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    match = db.query(Match).filter(Match.id == match_id).first()
+    if not match or (match.user1_id != user.id and match.user2_id != user.id):
+        return RedirectResponse(url="/cabinet", status_code=303)
+    if match.status != "accepted":
+        return RedirectResponse(url="/cabinet", status_code=303)
+
+    state = _get_or_create_match_participant_state(db, match_id, user.id)
+    state.video_ready = not state.video_ready
+    state.updated_at = datetime.now(timezone.utc)
+    db.commit()
+
+    return RedirectResponse(url="/cabinet", status_code=303)
+
+
 @router.post("/match/{match_id}/delete")
 def cabinet_match_delete(
     request: Request,
@@ -1951,11 +1981,13 @@ def cabinet_match_card_html(
     if _mark_messages_as_read(db, match, user):
         db.commit()
 
+    _partner_id = match.user2_id if match.user1_id == user.id else match.user1_id
     item = _build_match_item(
         request,
         match,
         user,
         _get_match_participant_states(db, user.id).get(match.id),
+        _get_match_participant_states(db, _partner_id).get(match.id),
     )
     if not item:
         return JSONResponse(status_code=404, content={"error": "match not found"})

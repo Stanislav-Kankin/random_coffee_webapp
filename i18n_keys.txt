@@ -1,0 +1,21 @@
+// Add these keys to your i18n files (en/ru):
+//
+// EN:
+//   cabinet.match.video_ready_btn   = "Ready for video call"
+//   cabinet.match.video_waiting_partner = "Waiting for partner to confirm…"
+//   cabinet.match.video_cancel      = "Cancel"
+//   cabinet.match.video_partner_ready = "Partner is ready for a video call!"
+//   cabinet.match.video_im_ready    = "I'm ready too!"
+//   cabinet.match.video_both_ready  = "Both are ready — room is open"
+//   cabinet.match.video_room_waiting = "Your Jitsi room is waiting"
+//   cabinet.match.video_join        = "Join call"
+//
+// RU:
+//   cabinet.match.video_ready_btn   = "Готов к видеозвонку"
+//   cabinet.match.video_waiting_partner = "Ожидаем подтверждения партнёра…"
+//   cabinet.match.video_cancel      = "Отменить"
+//   cabinet.match.video_partner_ready = "Партнёр готов к видеозвонку!"
+//   cabinet.match.video_im_ready    = "Я тоже готов!"
+//   cabinet.match.video_both_ready  = "Оба готовы — комната открыта"
+//   cabinet.match.video_room_waiting = "Ваша Jitsi-комната ожидает"
+//   cabinet.match.video_join        = "Войти в звонок"
