@@ -14,6 +14,38 @@
 {% set field_shell_default = "w-full rounded-2xl border border-[rgba(160,145,125,0.3)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" %}
 {% set field_shell_missing = "w-full rounded-2xl border border-[#F5DAAB] bg-[#FDF3EA] px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" %}
 
+<style>
+    .register-shell {
+        max-width: 980px;
+    }
+
+    .wizard-chip input:checked + .wizard-chip-card {
+        border-color: #C96B2B !important;
+        background: #FDF3EA !important;
+        box-shadow: 0 8px 24px rgba(201,107,43,0.10);
+        transform: translateY(-2px);
+    }
+
+    .wizard-chip input:checked + .wizard-chip-card .wizard-chip-dot {
+        background: #C96B2B !important;
+        box-shadow: 0 0 0 6px rgba(201,107,43,0.12);
+    }
+
+    .wizard-chip input:focus-visible + .wizard-chip-card {
+        outline: 2px solid rgba(201,107,43,0.45);
+        outline-offset: 3px;
+    }
+
+    .wizard-chip-card:hover {
+        border-color: #F5DAAB !important;
+        background: #FDF3EA !important;
+    }
+
+    .wizard-step[hidden] {
+        display: none !important;
+    }
+</style>
+
 
 
 {% if show_linkedin_gate %}
