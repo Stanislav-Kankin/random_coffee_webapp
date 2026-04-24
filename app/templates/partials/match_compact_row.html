@@ -39,9 +39,9 @@ details[open] summary .expand-arrow { transform: rotate(180deg); }
                 </div>
                 <p class="mt-0.5 text-xs text-[#9A9088]">
                     {% if m.partner.username %}@{{ m.partner.username }}{% endif %}
-                    {% if m.partner.username and (m.partner.city or m.partner.profession) %} · {% endif %}
+                    {% if m.partner.username and (m.partner.city or m.partner.profession) %} &middot; {% endif %}
                     {% if m.partner.city %}{{ m.partner.city }}{% endif %}
-                    {% if m.partner.city and m.partner.profession %} · {% endif %}
+                    {% if m.partner.city and m.partner.profession %} &middot; {% endif %}
                     {% if m.partner.profession %}{{ m.partner.profession }}{% endif %}
                 </p>
             </div>

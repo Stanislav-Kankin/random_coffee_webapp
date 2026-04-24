@@ -77,7 +77,7 @@
                         {{ t("nav.register") }}
                     </a>
                     <a href="/cabinet"
-                        class="rounded-xl px-3 py-2 transition {% if current_path == '/cabinet' %}bg-white text-[#18160F] shadow-[0_1px_4px_rgba(0,0,0,0.08)]{% else %}text-[#6B6358] hover:bg-white hover:text-[#18160F]{% endif %}">
+                        class="{% if current_path == '/cabinet' %}rounded-2xl bg-[#C96B2B] px-4 py-2 text-white shadow-[0_8px_22px_rgba(201,107,43,0.18)]{% else %}rounded-2xl bg-[#C96B2B] px-4 py-2 text-white shadow-[0_8px_22px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]{% endif %}">
                         {{ t("nav.cabinet") }}
                     </a>
                     <a href="/admin"
