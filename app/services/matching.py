@@ -229,7 +229,7 @@ def run_matching_round(
             user_ids=[user1.id, user2.id],
             type="match",
             title="New match ready",
-            body="A new match is waiting for your decision in BlendIn.",
+            body="A new match is waiting for your decision in MeetIn.",
             link="/profile",
         )
         selected_user_ids.add(user1.id)

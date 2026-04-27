@@ -14,7 +14,7 @@ router = APIRouter()
 
 LEGAL_PAGES = {
     "contact": {
-        "title": "Contact BlendIn",
+        "title": "Contact MeetIn",
         "eyebrow": "Contact",
         "lead": "Use this page for support, partnership requests, moderation questions, or feedback about the product.",
         "blocks": [
@@ -28,14 +28,14 @@ LEGAL_PAGES = {
             },
             {
                 "title": "Partnerships",
-                "body": "If you run a community and want to pilot BlendIn for your members, write a short note about your audience, geography, and desired matching format.",
+                "body": "If you run a community and want to pilot MeetIn for your members, write a short note about your audience, geography, and desired matching format.",
             },
         ],
     },
     "privacy": {
-        "title": "BlendIn Privacy Policy",
+        "title": "MeetIn Privacy Policy",
         "eyebrow": "Privacy",
-        "lead": "BlendIn stores only the profile and conversation data needed to run professional introductions, moderation, and follow-up communication.",
+        "lead": "MeetIn stores only the profile and conversation data needed to run professional introductions, moderation, and follow-up communication.",
         "blocks": [
             {
                 "title": "What we collect",
@@ -43,7 +43,7 @@ LEGAL_PAGES = {
             },
             {
                 "title": "How we use it",
-                "body": "This data is used to create matches, show profiles to potential matches, moderate accounts, send service emails, and help participants continue the conversation safely inside BlendIn.",
+                "body": "This data is used to create matches, show profiles to potential matches, moderate accounts, send service emails, and help participants continue the conversation safely inside MeetIn.",
             },
             {
                 "title": "Your control",
@@ -52,9 +52,9 @@ LEGAL_PAGES = {
         ],
     },
     "terms": {
-        "title": "BlendIn Terms",
+        "title": "MeetIn Terms",
         "eyebrow": "Terms",
-        "lead": "BlendIn is built for respectful professional introductions. By using the service, you agree to act honestly, keep your account secure, and avoid harmful or misleading behaviour.",
+        "lead": "MeetIn is built for respectful professional introductions. By using the service, you agree to act honestly, keep your account secure, and avoid harmful or misleading behaviour.",
         "blocks": [
             {
                 "title": "Using the platform",
@@ -62,7 +62,7 @@ LEGAL_PAGES = {
             },
             {
                 "title": "Moderation",
-                "body": "BlendIn may review, suspend, or remove profiles that violate product rules, create trust risk, or interfere with the quality of the matching experience.",
+                "body": "MeetIn may review, suspend, or remove profiles that violate product rules, create trust risk, or interfere with the quality of the matching experience.",
             },
             {
                 "title": "Availability and communication",
@@ -128,7 +128,7 @@ def index(request: Request):
         "index.html",
         {
             "request": request,
-            "page_title": "BlendIn",
+            "page_title": "MeetIn",
             "home_stats": _load_home_stats(),
         },
     )

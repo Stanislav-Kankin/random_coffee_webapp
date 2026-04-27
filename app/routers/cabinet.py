@@ -298,7 +298,7 @@ def _send_profile_submitted_email(user: User) -> None:
         subject="Your profile was submitted for review",
         body=(
             f"Hello {user.name or 'there'},\n\n"
-            "Thank you for completing your BlendIn profile. It has been sent to moderation.\n"
+            "Thank you for completing your MeetIn profile. It has been sent to moderation.\n"
             "After the admin team reviews it, you will receive an email with the result.\n\n"
             f"{_profile_url()}\n"
         ),
@@ -311,10 +311,10 @@ def _send_pre_registration_email(user: User) -> None:
         return
     send_user_email_notification(
         user,
-        subject="Thank you for your BlendIn pre-registration",
+        subject="Thank you for your MeetIn pre-registration",
         body=(
             f"Hello {user.name or 'there'},\n\n"
-            "Thank you for starting your BlendIn profile.\n"
+            "Thank you for starting your MeetIn profile.\n"
             "Your pre-registration is saved, and you can continue it any time from your cabinet.\n"
             "To unlock moderation and matching, please complete your profile to 100%.\n\n"
             f"{_profile_url('/profile/edit')}\n"
@@ -346,7 +346,7 @@ def _notify_admins_about_candidate(db: Session, user: User) -> None:
             to_email=admin_email,
             subject="New candidate waiting for review",
             text_body=(
-                "A new BlendIn profile reached 100% completion and is waiting for moderation.\n\n"
+                "A new MeetIn profile reached 100% completion and is waiting for moderation.\n\n"
                 f"Name: {user.name}\n"
                 f"Email: {user.email or '-'}\n"
                 f"Username: {user.username or '-'}\n"

@@ -67,16 +67,16 @@ def _send_moderation_email(user: User, *, approved: bool) -> None:
             f"Hello {user.name or 'there'},\n\n"
             "Your profile was approved by the admin team.\n"
             "You can now sign in, switch your availability to Active, and start joining matching rounds.\n\n"
-            "Open BlendIn: "
+            "Open MeetIn: "
             f"{settings.PUBLIC_BASE_URL}/profile\n"
         )
     else:
         subject = "Your profile needs updates"
         text_body = (
             f"Hello {user.name or 'there'},\n\n"
-            "Your BlendIn profile needs a few updates before it can be approved.\n"
+            "Your MeetIn profile needs a few updates before it can be approved.\n"
             "Please sign in, update your profile details, and submit it again for review.\n\n"
-            "Open BlendIn: "
+            "Open MeetIn: "
             f"{settings.PUBLIC_BASE_URL}/profile/edit\n"
         )
 
@@ -193,7 +193,7 @@ def _dashboard_context(
     *,
     message: str | None = None,
     test_email_target: str = "",
-    test_email_subject: str = "BlendIn SMTP test",
+    test_email_subject: str = "MeetIn SMTP test",
     broadcast_form: Optional[dict[str, object]] = None,
     admin_notification_emails_text: str | None = None,
 ) -> dict[str, object]:
@@ -204,7 +204,7 @@ def _dashboard_context(
     return {
         "request": request,
         "admin_csrf_token": _get_admin_csrf_token(request),
-        "page_title": "BlendIn Admin",
+        "page_title": "MeetIn Admin",
         "users_count": users_count,
         "matches_count": matches_count,
         "message": message,
@@ -240,7 +240,7 @@ def _render_admin(
     *,
     message: str | None = None,
     test_email_target: str = "",
-    test_email_subject: str = "BlendIn SMTP test",
+    test_email_subject: str = "MeetIn SMTP test",
     broadcast_form: Optional[dict[str, object]] = None,
     admin_notification_emails_text: str | None = None,
 ):
@@ -423,11 +423,11 @@ def admin_send_test_email(
     db: Session = Depends(get_db),
     admin: str = Depends(get_current_admin),
     target_email: str = Form(""),
-    subject: str = Form("BlendIn SMTP test"),
+    subject: str = Form("MeetIn SMTP test"),
 ):
     _ensure_admin_csrf(request, csrf_token)
     target_email = target_email.strip()
-    subject = subject.strip() or "BlendIn SMTP test"
+    subject = subject.strip() or "MeetIn SMTP test"
 
     if not target_email:
         return _render_admin(
@@ -443,7 +443,7 @@ def admin_send_test_email(
             to_email=target_email,
             subject=subject,
             text_body=(
-                "This is a direct test email from BlendIn.\n\n"
+                "This is a direct test email from MeetIn.\n\n"
                 "If you received it, SMTP delivery is working.\n"
             ),
         )
