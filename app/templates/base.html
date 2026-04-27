@@ -78,7 +78,7 @@
                             {% if layout_unread_notifications %}
                             <span class="absolute -right-2 -top-2 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-[#C96B2B] px-1 text-[10px] font-bold text-white" data-notification-count>{{ layout_unread_notifications }}</span>
                             {% else %}
-                            <span class="absolute -right-2 -top-2 inline-flex min-w-[1.15rem] items-center justify-center rounded-full bg-[#C96B2B] px-1 text-[10px] font-bold text-white" data-notification-count>0</span>
+                            <span class="absolute -right-2 -top-2 hidden min-w-[1.15rem] items-center justify-center rounded-full bg-[#C96B2B] px-1 text-[10px] font-bold text-white" data-notification-count>0</span>
                             {% endif %}
                         </span>
                     </summary>
@@ -132,6 +132,12 @@
                         </div>
                     </div>
                 </details>
+                {% endif %}
+
+                {% if layout_user %}
+                <a href="/profile" class="rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-4 py-2 text-sm font-semibold text-[#18160F] transition hover:bg-[#F3EFE9]">
+                    {{ t("nav.cabinet") }}
+                </a>
                 {% endif %}
 
                 {% if layout_can_open_admin %}
