@@ -11,8 +11,8 @@
 {% if not editing and not show_linkedin_gate and ((form.interest_tags and form.interest_tags|length > 0) or form.interests_custom) %}
     {% set initial_step = 3 %}
 {% endif %}
-{% set field_shell_default = "w-full rounded-2xl border border-[rgba(160,145,125,0.3)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" %}
-{% set field_shell_missing = "w-full rounded-2xl border border-[#F5DAAB] bg-[#FDF3EA] px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" %}
+{% set field_shell_default = "w-full rounded-2xl border border-[rgba(160,145,125,0.3)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#3B5BA5] focus:outline-none" %}
+{% set field_shell_missing = "w-full rounded-2xl border border-[#F5DAAB] bg-[#FDF3EA] px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#3B5BA5] focus:outline-none" %}
 
 <style>
     .register-shell {
@@ -99,7 +99,7 @@
     <div class="register-modal mx-auto w-full rounded-[2rem] border border-[rgba(160,145,125,0.18)] p-8 shadow-[0_24px_80px_rgba(94,126,170,0.12)] md:p-10" data-aos="zoom-in">
         <div class="text-center">
             <p class="text-xs uppercase tracking-[0.32em] text-[#C96B2B]">{{ t("register.linkedin.eyebrow") }}</p>
-            <h1 class="mt-5 font-['Lora'] italic text-3xl font-semibold text-[#18160F] md:text-4xl">{{ t("register.linkedin.title") }}</h1>
+            <h1 class="mt-5 font-['Fraunces'] italic text-3xl font-semibold text-[#18160F] md:text-4xl">{{ t("register.linkedin.title") }}</h1>
             <p class="mx-auto mt-4 max-w-xl text-base leading-8 text-[#6B6358]">{{ t("register.linkedin.body") }}</p>
         </div>
 
@@ -158,7 +158,7 @@
                         <p class="text-xs uppercase tracking-[0.24em] text-[#9A9088]" data-step-label>
                             {{ t("register.step_label", current=initial_step, total=total_steps) }}
                         </p>
-                        <h1 class="mt-3 font-['Lora'] italic text-3xl font-semibold text-[#18160F]">
+                        <h1 class="mt-3 font-['Fraunces'] italic text-3xl font-semibold text-[#18160F]">
                             {{ t("register.title.edit") if editing else t("register.title.new") }}
                         </h1>
                     </div>
@@ -298,7 +298,7 @@
                                         <label for="password" class="mb-2 block text-sm font-medium text-[#18160F]">{{ t("register.field.password") }}</label>
                                         <input id="password" type="password" name="password" data-password-input minlength="8"
                                             autocomplete="new-password" placeholder="{{ t('register.field_password_placeholder') }}"
-                                            class="w-full rounded-2xl border border-[#F5DAAB] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" />
+                                            class="w-full rounded-2xl border border-[#F5DAAB] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#3B5BA5] focus:outline-none" />
                                         <p class="mt-2 text-xs leading-6 text-[#9A9088]">
                                             {{ t("register.password_rules") }}
                                             <span class="block">{{ t("register.password_edit_hint") }}</span>
@@ -309,7 +309,7 @@
                                         <label for="confirm_password" class="mb-2 block text-sm font-medium text-[#18160F]">{{ t("register.field.confirm_password") }}</label>
                                         <input id="confirm_password" type="password" name="confirm_password" data-password-input
                                             autocomplete="new-password" placeholder="{{ t('register.field_confirm_password_placeholder') }}"
-                                            class="w-full rounded-2xl border border-[#F5DAAB] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" />
+                                            class="w-full rounded-2xl border border-[#F5DAAB] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#3B5BA5] focus:outline-none" />
                                     </div>
 
                                     <div class="md:col-span-2">
@@ -332,7 +332,7 @@
                         <div class="password-focus-shell mt-5 rounded-2xl border border-[#F5DAAB] bg-[#F3EFE9] p-5 md:p-6">
                             <div class="flex flex-col gap-3 border-b border-[#F5DAAB]/10 pb-5">
                                 <p class="text-xs uppercase tracking-[0.24em] text-[#C96B2B]">{{ t("register.account_required") }}</p>
-                                <h2 class="font-['Lora'] italic text-2xl font-semibold text-[#18160F]">{{ t("register.password_block_title") }}</h2>
+                                <h2 class="font-['Fraunces'] italic text-2xl font-semibold text-[#18160F]">{{ t("register.password_block_title") }}</h2>
                                 <p class="max-w-2xl text-sm leading-7 text-[#6B6358]">{{ t("register.password_block_body") }}</p>
                             </div>
 
@@ -341,7 +341,7 @@
                                     <label for="password" class="mb-2 block text-sm font-medium text-[#18160F]">{{ t("register.field.password") }}{% if not editing %} *{% endif %}</label>
                                     <input id="password" type="password" name="password" data-password-input {% if not editing %}required{% endif %} minlength="8"
                                         autocomplete="new-password" placeholder="{{ t('register.field_password_placeholder') }}"
-                                        class="w-full rounded-2xl border border-[#F5DAAB] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" />
+                                        class="w-full rounded-2xl border border-[#F5DAAB] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#3B5BA5] focus:outline-none" />
                                     <p class="mt-2 text-xs leading-6 text-[#9A9088]">
                                         {{ t("register.password_rules") }}
                                         {% if editing %}
@@ -354,7 +354,7 @@
                                     <label for="confirm_password" class="mb-2 block text-sm font-medium text-[#18160F]">{{ t("register.field.confirm_password") }}{% if not editing %} *{% endif %}</label>
                                     <input id="confirm_password" type="password" name="confirm_password" data-password-input {% if not editing %}required{% endif %}
                                         autocomplete="new-password" placeholder="{{ t('register.field_confirm_password_placeholder') }}"
-                                        class="w-full rounded-2xl border border-[#F5DAAB] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" />
+                                        class="w-full rounded-2xl border border-[#F5DAAB] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#3B5BA5] focus:outline-none" />
                                 </div>
 
                                 <div class="md:col-span-2">
@@ -377,7 +377,7 @@
                                     <div class="mt-5 space-y-5">
                                         {% if not editing %}
                                         <label class="flex items-start gap-3 rounded-2xl border border-[rgba(160,145,125,0.18)] bg-white px-4 py-4 text-sm leading-7 text-[#3D3830]">
-                                            <input type="checkbox" name="consent_privacy" value="1" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.28)] bg-white text-[#C96B2B] focus:ring-[#C96B2B]">
+                                            <input type="checkbox" name="consent_privacy" value="1" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.28)] bg-white text-[#C96B2B] focus:ring-[#3B5BA5]">
                                             <span>{{ t("register.privacy.checkbox") }}</span>
                                         </label>
                                         {% else %}
@@ -452,7 +452,7 @@
                             <label for="interests_custom" class="mb-2 block text-sm font-medium text-[#3D3830]">{{ t("register.field.interests") }}</label>
                             <textarea id="interests_custom" name="interests_custom" rows="3"
                                 placeholder="{{ t('register.field_interests_placeholder') }}"
-                                class="w-full rounded-[1.4rem] border border-[rgba(160,145,125,0.18)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none">{{ form.interests_custom or '' }}</textarea>
+                                class="w-full rounded-[1.4rem] border border-[rgba(160,145,125,0.18)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#3B5BA5] focus:outline-none">{{ form.interests_custom or '' }}</textarea>
                         </div>
 
                         {% if editing %}
@@ -479,7 +479,7 @@
                                             <p class="max-w-md text-sm leading-7 text-[#6B6358]">{{ t("register.photo_hint") }}</p>
                                             {% if form.avatar_path %}
                                             <label class="inline-flex items-center gap-2 text-sm text-[#9A9088]">
-                                                <input type="checkbox" name="remove_profile_photo" value="1" class="h-4 w-4 rounded border-[rgba(160,145,125,0.28)] bg-white text-[#C96B2B] focus:ring-[#C96B2B]">
+                                                <input type="checkbox" name="remove_profile_photo" value="1" class="h-4 w-4 rounded border-[rgba(160,145,125,0.28)] bg-white text-[#C96B2B] focus:ring-[#3B5BA5]">
                                                 <span>{{ t("register.photo_remove") }}</span>
                                             </label>
                                             {% endif %}
@@ -501,7 +501,7 @@
                             <label for="video_platform" class="mb-2 block text-sm font-medium text-[#3D3830]">{{ t("register.field.video_platform") }}</label>
                             <input id="video_platform" name="video_platform" value="{{ form.video_platform or 'Zoom / Google Meet' }}"
                                 placeholder="{{ t('register.field_video_placeholder') }}"
-                                class="w-full rounded-2xl border border-[rgba(160,145,125,0.3)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#C96B2B] focus:outline-none" />
+                                class="w-full rounded-2xl border border-[rgba(160,145,125,0.3)] bg-white px-4 py-3 text-[#18160F] placeholder:text-[#9A9088] focus:border-[#3B5BA5] focus:outline-none" />
                             <p class="mt-2 text-xs leading-6 text-[#9A9088]">{{ t("register.video_hint") }}</p>
                         </div>
                         {% else %}
@@ -525,7 +525,7 @@
                         {% if editing %}
                         <button type="submit"
                             data-step-save
-                            class="inline-flex items-center justify-center rounded-2xl bg-[#C96B2B] px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_35px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
+                            class="inline-flex items-center justify-center rounded-2xl bg-[#3B5BA5] px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_35px_rgba(59,91,165,0.18)] transition hover:-translate-y-0.5 hover:bg-[#2A4484]">
                             {{ t("register.submit") }}
                         </button>
                         {% endif %}
@@ -538,7 +538,7 @@
 
                         <button type="submit"
                             data-step-submit
-                            class="hidden items-center justify-center rounded-2xl bg-[#C96B2B] px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_35px_rgba(201,107,43,0.18)] transition hover:-translate-y-0.5 hover:bg-[#b86025]">
+                            class="hidden items-center justify-center rounded-2xl bg-[#3B5BA5] px-6 py-3 text-sm font-semibold text-white shadow-[0_14px_35px_rgba(59,91,165,0.18)] transition hover:-translate-y-0.5 hover:bg-[#2A4484]">
                             {{ t("register.submit") }}
                         </button>
                     </div>

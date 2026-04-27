@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500;1,600&family=DM+Sans:wght@300;400;500;600&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,ital,wght@9..144,0,300;9..144,0,600;9..144,1,400;9..144,1,600;9..144,1,700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap"
         rel="stylesheet">
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -21,18 +21,18 @@
     <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
 
     <style>
-        :root { color-scheme: light; --bg-1:#FAF8F5; --bg-2:#FFFFFF; --bg-3:#F3EFE9; --line:rgba(160,145,125,0.18); --line-strong:rgba(140,122,100,0.28); --ink:#18160F; --ink-2:#3D3830; --ink-3:#6B6358; --ink-4:#9A9088; --warm:#C96B2B; --warm-light:#FDF3EA; --warm-mid:#F5DAAB; --cool:#2B5FC9; --cool-light:#EDF2FD; --cool-mid:#B8CAEF; --green:#1D7A52; --green-light:#EAF5F0; --green-mid:#A0D4BE; --red:#B83232; --red-light:#FDF0F0; }
+        :root { color-scheme: light; --bg-1:#FAF8F5; --bg-2:#FFFFFF; --bg-3:#F3EFE9; --line:rgba(160,145,125,0.18); --line-strong:rgba(140,122,100,0.28); --ink:#18160F; --ink-2:#3D3830; --ink-3:#6B6358; --ink-4:#9A9088; --primary:#3B5BA5; --primary-deep:#2A4484; --primary-tint:#E8EEF9; --warm:#C97D5C; --warm-cta:#C96B2B; --warm-light:#FDF3EA; --warm-mid:#F5DAAB; --cool:#3B5BA5; --cool-light:#EDF2FD; --cool-mid:#B8CAEF; --green:#1D7A52; --green-light:#EAF5F0; --green-mid:#A0D4BE; --red:#B83232; --red-light:#FDF0F0; }
         html { scroll-behavior: smooth; }
         body { font-family: "DM Sans", sans-serif; background: linear-gradient(160deg, #FDFBF8 0%, #F7F3EE 60%, #F0EDE8 100%); min-height: 100vh; color: var(--ink); }
         body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:-9; opacity:.025; background-image:radial-gradient(#18160F .6px, transparent .6px); background-size:18px 18px; }
-        .display-font { font-family:"Lora", serif; font-style:italic; }
+        .display-font { font-family:"Fraunces", serif; font-style:italic; }
         .panel { background:#FFFFFF; border:1px solid var(--line); border-radius:1.75rem; box-shadow:0 4px 20px rgba(120,100,80,0.06),0 1px 3px rgba(120,100,80,0.04); position:relative; overflow:hidden; }
         .panel::before { display:none; }
         .panel-hover { transition:transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
         .panel-hover:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(120,100,80,0.09); border-color:var(--line-strong); }
         .brand-shell { background:#fff; border:1px solid rgba(160,145,125,.2); border-radius:1.1rem; box-shadow:0 4px 18px rgba(120,100,80,.08); }
-        .brand-wordmark { font-family:"Lora", serif; font-style:italic; font-weight:600; letter-spacing:-0.03em; color:#18160F; }
-        .brand-wordmark .accent { color:#C96B2B; }
+        .brand-wordmark { font-family:"Fraunces", serif; font-style:italic; font-weight:600; letter-spacing:-0.02em; color:#18160F; }
+        .brand-wordmark .accent { color:#C97D5C; }
         .surface-muted { background:#F3EFE9; border:1px solid rgba(160,145,125,.18); border-radius:1rem; }
         .soft-pill { display:inline-flex; align-items:center; gap:.45rem; border-radius:999px; padding:.4rem .85rem; font-size:.75rem; font-weight:600; letter-spacing:.02em; border:1px solid var(--line); }
         .soft-pill-warm { background:#FDF3EA; border-color:#F5DAAB; color:#C96B2B; }
@@ -43,7 +43,7 @@
         .section-eyebrow { font-size:.7rem; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:#9A9088; }
         .editorial-stat { background:#fff; border:1px solid var(--line); border-radius:1.4rem; padding:1rem 1.1rem; box-shadow:0 4px 18px rgba(120,100,80,.06); }
         .editorial-stat-label { font-size:.7rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:#9A9088; }
-        .editorial-stat-value { margin-top:.65rem; font-family:"Lora", serif; font-style:italic; font-size:1.12rem; font-weight:600; color:#18160F; line-height:1.35; }
+        .editorial-stat-value { margin-top:.65rem; font-family:"Fraunces", serif; font-style:italic; font-size:1.12rem; font-weight:600; color:#18160F; line-height:1.35; }
         .hero-divider { height:1px; background:linear-gradient(90deg, rgba(160,145,125,.28), rgba(160,145,125,.08), transparent); }
         details summary::-webkit-details-marker { display:none; }
     </style>
@@ -114,18 +114,18 @@
                             <p class="text-xs uppercase tracking-[0.18em] text-[#9A9088]">{{ t("cabinet.preferences.title") }}</p>
                             <form method="post" action="/profile/notification-preferences" class="mt-3 space-y-3 text-sm text-[#3D3830]">
                                 <label class="flex items-start gap-3">
-                                    <input type="checkbox" name="unread_messages_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#C96B2B] focus:ring-[#C96B2B]" {% if layout_notification_preferences.unread_messages_email %}checked{% endif %}>
+                                    <input type="checkbox" name="unread_messages_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#3B5BA5] focus:ring-[#3B5BA5]" {% if layout_notification_preferences.unread_messages_email %}checked{% endif %}>
                                     <span>{{ t("cabinet.preferences.unread_messages_email") }}</span>
                                 </label>
                                 <label class="flex items-start gap-3">
-                                    <input type="checkbox" name="match_events_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#C96B2B] focus:ring-[#C96B2B]" {% if layout_notification_preferences.match_events_email %}checked{% endif %}>
+                                    <input type="checkbox" name="match_events_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#3B5BA5] focus:ring-[#3B5BA5]" {% if layout_notification_preferences.match_events_email %}checked{% endif %}>
                                     <span>{{ t("cabinet.preferences.match_events_email") }}</span>
                                 </label>
                                 <label class="flex items-start gap-3">
-                                    <input type="checkbox" name="system_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#C96B2B] focus:ring-[#C96B2B]" {% if layout_notification_preferences.system_email %}checked{% endif %}>
+                                    <input type="checkbox" name="system_email" class="mt-1 h-4 w-4 rounded border-[rgba(160,145,125,0.3)] text-[#3B5BA5] focus:ring-[#3B5BA5]" {% if layout_notification_preferences.system_email %}checked{% endif %}>
                                     <span>{{ t("cabinet.preferences.system_email") }}</span>
                                 </label>
-                                <button type="submit" class="inline-flex rounded-xl bg-[#C96B2B] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#b86025]">
+                                <button type="submit" class="inline-flex rounded-xl bg-[#3B5BA5] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#2A4484]">
                                     {{ t("cabinet.preferences.save") }}
                                 </button>
                             </form>
@@ -149,7 +149,7 @@
                 <div class="flex items-center rounded-2xl border border-[rgba(160,145,125,0.18)] bg-[rgba(243,239,233,0.9)] p-1 text-xs font-semibold tracking-[0.18em] text-[#6B6358] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
                     {% for option in language_options %}
                     <a href="{{ option.url }}"
-                        class="rounded-full px-2.5 py-2 transition md:px-3 {% if option.active %}bg-[#2B5FC9] text-white shadow-sm{% else %}hover:bg-white hover:text-[#18160F]{% endif %}">
+                        class="rounded-full px-2.5 py-2 transition md:px-3 {% if option.active %}bg-[#3B5BA5] text-white shadow-sm{% else %}hover:bg-white hover:text-[#18160F]{% endif %}">
                         {{ option.label }}
                     </a>
                     {% endfor %}
