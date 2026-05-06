@@ -50,6 +50,7 @@ LINKEDIN_STATE_SESSION_KEY = "linkedin_oauth_state"
 LINKEDIN_PREFILL_SESSION_KEY = "linkedin_prefill"
 PROFILE_NUDGE_SESSION_KEY = "profile_nudge_once"
 MODERATION_SUBMITTED_SESSION_KEY = "moderation_submitted_once"
+PROFILE_ACTIVATED_SESSION_KEY = "profile_activated_once"
 EMAIL_VERIFICATION_SENT_SESSION_KEY = "email_verification_sent_once"
 EMAIL_VERIFIED_SESSION_KEY = "email_verified_once"
 PASSWORD_RESET_SENT_SESSION_KEY = "password_reset_sent_once"
@@ -300,7 +301,9 @@ def _build_moderation_state(request: Request, user: User, profile_completion: Di
     meta = status_map.get(status, status_map["draft"])
     hint = meta["hint"]
     if not email_verified:
-        hint = "Confirm your email before profile review and matching."
+        hint = "Confirm your email to activate your profile for matching."
+    elif status != "approved" and profile_completion.get("percent") == 100:
+        hint = "Your profile is complete. It will become active automatically after email confirmation."
     return {
         "value": status,
         "label": meta["label"],
@@ -321,29 +324,30 @@ def _maybe_queue_profile_nudge(request: Request, user: User) -> None:
         request.session[PROFILE_NUDGE_SESSION_KEY] = True
 
 
-def _submit_user_for_moderation(user: User) -> bool:
-    status = (user.moderation_status or "draft").strip().lower() or "draft"
-    if status not in {"draft", "rejected"}:
+def _activate_user_for_matching(user: User) -> bool:
+    if not _email_is_verified(user) or _profile_completion_value(user) < 100:
         return False
 
-    user.moderation_status = "pending"
-    user.moderation_submitted_at = datetime.now(timezone.utc)
-    user.moderation_reviewed_at = None
+    was_active = user.is_active and (user.moderation_status or "draft") == "approved"
+    now = datetime.now(timezone.utc)
+    user.moderation_status = "approved"
+    user.moderation_submitted_at = user.moderation_submitted_at or now
+    user.moderation_reviewed_at = now
     user.moderation_note = None
-    user.is_active = False
-    return True
+    user.is_active = True
+    return not was_active
 
 
-def _send_profile_submitted_email(user: User) -> None:
+def _send_profile_activated_email(user: User) -> None:
     if not (user.email or "").strip():
         return
     send_user_email_notification(
         user,
-        subject="Your profile was submitted for review",
+        subject="Your MeetIn profile is active",
         body=(
             f"Hello {user.name or 'there'},\n\n"
-            "Thank you for completing your MeetIn profile. It has been sent to moderation.\n"
-            "After the admin team reviews it, you will receive an email with the result.\n\n"
+            "Your email is confirmed and your MeetIn profile is active.\n"
+            "You can now appear in matching rounds when there is another compatible active profile.\n\n"
             f"{_profile_url()}\n"
         ),
         preference_key="notify_system_email",
@@ -367,7 +371,7 @@ def _send_email_verification(db: Session, user: User) -> bool:
             "Please confirm this email address for your MeetIn account.\n"
             f"This link is valid for {TOKEN_TTL_MINUTES} minutes:\n\n"
             f"{verify_url}\n\n"
-            "After confirmation, you can submit your profile for review and join matching rounds.\n"
+            "After confirmation, your completed profile will become active for matching.\n"
         ),
     )
 
@@ -1139,6 +1143,7 @@ def cabinet_root(
     moderation_state = _build_moderation_state(request, user, profile_completion)
     show_profile_nudge = bool(request.session.pop(PROFILE_NUDGE_SESSION_KEY, False))
     show_moderation_submitted = bool(request.session.pop(MODERATION_SUBMITTED_SESSION_KEY, False))
+    show_profile_activated = bool(request.session.pop(PROFILE_ACTIVATED_SESSION_KEY, False))
     show_email_verification_sent = bool(request.session.pop(EMAIL_VERIFICATION_SENT_SESSION_KEY, False))
     show_email_verified = bool(request.session.pop(EMAIL_VERIFIED_SESSION_KEY, False))
     match_sections = _partition_match_items(matches)
@@ -1172,6 +1177,7 @@ def cabinet_root(
             "profile_completion": profile_completion,
             "show_profile_nudge": show_profile_nudge,
             "show_moderation_submitted": show_moderation_submitted,
+            "show_profile_activated": show_profile_activated,
             "show_email_verification_sent": show_email_verification_sent,
             "show_email_verified": show_email_verified,
             "notifications": _build_notification_items(notifications),
@@ -1400,18 +1406,15 @@ def cabinet_email_verify(
     now = datetime.now(timezone.utc)
     user.email_verified_at = now
     account_token.consumed_at = now
-    moderation_submitted = False
-    if _profile_completion_value(user) == 100 and (user.moderation_status or "draft") in {"draft", "rejected"}:
-        moderation_submitted = _submit_user_for_moderation(user)
+    profile_activated = _activate_user_for_matching(user)
     db.commit()
 
     request.session.clear()
     request.session["user_id"] = user.id
     request.session[EMAIL_VERIFIED_SESSION_KEY] = True
-    if moderation_submitted:
-        request.session[MODERATION_SUBMITTED_SESSION_KEY] = True
-        _send_profile_submitted_email(user)
-        _notify_admins_about_candidate(db, user)
+    if profile_activated:
+        request.session[PROFILE_ACTIVATED_SESSION_KEY] = True
+        _send_profile_activated_email(user)
 
     return _redirect_to_cabinet()
 
@@ -1471,8 +1474,6 @@ def cabinet_linkedin_callback(
             existing_user.email = linkedin_prefill.get("email") or existing_user.email
             existing_user.linkedin_avatar_url = linkedin_prefill.get("picture") or existing_user.linkedin_avatar_url
             existing_user.linkedin_url = linkedin_prefill.get("profile_url") or existing_user.linkedin_url
-            if existing_user.email:
-                existing_user.email_verified_at = existing_user.email_verified_at or datetime.now(timezone.utc)
             db.commit()
             request.session.clear()
             request.session["user_id"] = existing_user.id
@@ -1740,7 +1741,6 @@ def cabinet_register_post(
         user.linkedin_avatar_url = linkedin_prefill.get("picture") or user.linkedin_avatar_url
         if user.linkedin_sub:
             user.auth_provider = "linkedin"
-            user.email_verified_at = user.email_verified_at or datetime.now(timezone.utc)
 
     if email_changed:
         user.email_verified_at = None
@@ -1766,13 +1766,13 @@ def cabinet_register_post(
         user.password_hash = hash_password(password_input)
 
     current_completion_percent = _profile_completion_value(user)
-    moderation_submitted = False
+    profile_activated = False
     if current_completion_percent < 100 and user.moderation_status == "approved":
         user.moderation_status = "draft"
         user.moderation_note = None
         user.is_active = False
     elif current_completion_percent == 100 and _email_is_verified(user):
-        moderation_submitted = _submit_user_for_moderation(user)
+        profile_activated = _activate_user_for_matching(user)
 
     try:
         db.commit()
@@ -1794,10 +1794,9 @@ def cabinet_register_post(
         request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
     if is_new_user and current_completion_percent < 100:
         _send_pre_registration_email(user)
-    if moderation_submitted:
-        request.session[MODERATION_SUBMITTED_SESSION_KEY] = True
-        _send_profile_submitted_email(user)
-        _notify_admins_about_candidate(db, user)
+    if profile_activated:
+        request.session[PROFILE_ACTIVATED_SESSION_KEY] = True
+        _send_profile_activated_email(user)
     return _redirect_to_cabinet()
 
 
@@ -1884,15 +1883,11 @@ def cabinet_submit_for_moderation(
         request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
         return _redirect_to_cabinet()
 
-    user.moderation_status = "pending"
-    user.moderation_submitted_at = datetime.now(timezone.utc)
-    user.moderation_reviewed_at = None
-    user.moderation_note = None
-    user.is_active = False
+    profile_activated = _activate_user_for_matching(user)
     db.commit()
-    request.session[MODERATION_SUBMITTED_SESSION_KEY] = True
-    _send_profile_submitted_email(user)
-    _notify_admins_about_candidate(db, user)
+    if profile_activated:
+        request.session[PROFILE_ACTIVATED_SESSION_KEY] = True
+        _send_profile_activated_email(user)
     return _redirect_to_cabinet()
 
 
