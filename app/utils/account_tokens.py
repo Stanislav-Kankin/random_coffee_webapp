@@ -39,15 +39,17 @@ def create_account_token(db: Session, user: User, *, purpose: str) -> Tuple[Acco
     return token, raw_token
 
 
-def invalidate_active_tokens(db: Session, user_id: int, *, purpose: str) -> None:
+def invalidate_active_tokens(db: Session, user_id: int, *, purpose: str, except_token_id: int | None = None) -> None:
     now = datetime.now(timezone.utc)
+    query = db.query(AccountToken).filter(
+        AccountToken.user_id == user_id,
+        AccountToken.purpose == purpose,
+        AccountToken.consumed_at.is_(None),
+    )
+    if except_token_id is not None:
+        query = query.filter(AccountToken.id != except_token_id)
     (
-        db.query(AccountToken)
-        .filter(
-            AccountToken.user_id == user_id,
-            AccountToken.purpose == purpose,
-            AccountToken.consumed_at.is_(None),
-        )
+        query
         .update({AccountToken.consumed_at: now}, synchronize_session=False)
     )
 

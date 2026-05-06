@@ -358,12 +358,11 @@ def _send_email_verification(db: Session, user: User) -> bool:
     if not (user.email or "").strip():
         return False
 
-    invalidate_active_tokens(db, user.id, purpose=TOKEN_PURPOSE_EMAIL_VERIFY)
-    _, raw_token = create_account_token(db, user, purpose=TOKEN_PURPOSE_EMAIL_VERIFY)
+    token, raw_token = create_account_token(db, user, purpose=TOKEN_PURPOSE_EMAIL_VERIFY)
     db.commit()
 
     verify_url = f"{_profile_url('/email/verify')}?token={raw_token}"
-    return send_email(
+    sent = send_email(
         to_email=user.email,
         subject="Confirm your MeetIn email",
         text_body=(
@@ -374,18 +373,21 @@ def _send_email_verification(db: Session, user: User) -> bool:
             "After confirmation, your completed profile will become active for matching.\n"
         ),
     )
+    if not sent:
+        token.consumed_at = datetime.now(timezone.utc)
+        db.commit()
+    return sent
 
 
 def _send_password_reset_email(db: Session, user: User) -> bool:
     if not (user.email or "").strip():
         return False
 
-    invalidate_active_tokens(db, user.id, purpose=TOKEN_PURPOSE_PASSWORD_RESET)
-    _, raw_token = create_account_token(db, user, purpose=TOKEN_PURPOSE_PASSWORD_RESET)
+    token, raw_token = create_account_token(db, user, purpose=TOKEN_PURPOSE_PASSWORD_RESET)
     db.commit()
 
     reset_url = f"{_profile_url('/password/reset')}?token={raw_token}"
-    return send_email(
+    sent = send_email(
         to_email=user.email,
         subject="Reset your MeetIn password",
         text_body=(
@@ -396,6 +398,10 @@ def _send_password_reset_email(db: Session, user: User) -> bool:
             "If you did not request this, you can ignore this email.\n"
         ),
     )
+    if not sent:
+        token.consumed_at = datetime.now(timezone.utc)
+        db.commit()
+    return sent
 
 
 def _send_pre_registration_email(user: User) -> None:
@@ -1357,6 +1363,12 @@ def cabinet_password_reset_post(
     user = account_token.user
     user.password_hash = hash_password(password)
     account_token.consumed_at = datetime.now(timezone.utc)
+    invalidate_active_tokens(
+        db,
+        user.id,
+        purpose=TOKEN_PURPOSE_PASSWORD_RESET,
+        except_token_id=account_token.id,
+    )
     db.commit()
 
     request.session.clear()
@@ -1406,6 +1418,12 @@ def cabinet_email_verify(
     now = datetime.now(timezone.utc)
     user.email_verified_at = now
     account_token.consumed_at = now
+    invalidate_active_tokens(
+        db,
+        user.id,
+        purpose=TOKEN_PURPOSE_EMAIL_VERIFY,
+        except_token_id=account_token.id,
+    )
     profile_activated = _activate_user_for_matching(user)
     db.commit()
 

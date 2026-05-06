@@ -133,7 +133,7 @@
         <p class="mt-2 text-sm leading-7 text-[#6B6358]">Check your inbox and follow the link to activate matching.</p>
     </div>
     {% endif %}
-    {% if moderation_state and moderation_state.needs_email_verification %}
+    {% if moderation_state and moderation_state.needs_email_verification and not show_email_verification_sent %}
     <div class="mb-6 rounded-[2rem] border border-[#F5DAAB] bg-[#FDF3EA] px-5 py-4 shadow-[0_8px_24px_rgba(120,100,80,0.08)]">
         <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
