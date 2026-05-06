@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set is_error = tone == "error" %}
+<section class="mx-auto flex min-h-[65vh] max-w-2xl items-center px-4 py-12">
+    <div class="panel w-full rounded-[2rem] p-8 text-center shadow-[0_24px_80px_rgba(94,126,170,0.12)] md:p-10">
+        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-[1.4rem] {% if is_error %}bg-[#FDF0F0] text-[#B83232]{% else %}bg-[#EAF5F0] text-[#1D7A52]{% endif %}">
+            {% if is_error %}
+            <svg viewBox="0 0 24 24" class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8"/>
+                <path d="M12 8v5"/>
+                <path d="M12 16h.01"/>
+            </svg>
+            {% else %}
+            <svg viewBox="0 0 24 24" class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8"/>
+                <path d="M8 12l2.5 2.5L16 9"/>
+            </svg>
+            {% endif %}
+        </div>
+        <h1 class="mt-6 font-['Fraunces'] italic text-3xl font-semibold text-[#18160F]">{{ title }}</h1>
+        <p class="mx-auto mt-4 max-w-xl text-base leading-8 text-[#6B6358]">{{ body }}</p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <a href="/profile"
+                class="inline-flex items-center rounded-2xl bg-[#3B5BA5] px-6 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(59,91,165,0.18)] transition hover:-translate-y-0.5 hover:bg-[#2A4484]">
+                Open profile
+            </a>
+            <a href="/"
+                class="inline-flex items-center rounded-2xl border border-[rgba(160,145,125,0.28)] bg-white px-6 py-3 text-sm font-semibold text-[#3D3830] transition hover:bg-[#F3EFE9]">
+                Home
+            </a>
+        </div>
+    </div>
+</section>
+{% endblock %}

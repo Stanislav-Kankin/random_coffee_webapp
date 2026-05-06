@@ -24,6 +24,14 @@ from app.services.matching import (
     join_match_request_queue,
 )
 from app.services.notifications import create_notification, send_user_email_notification
+from app.utils.account_tokens import (
+    TOKEN_PURPOSE_EMAIL_VERIFY,
+    TOKEN_PURPOSE_PASSWORD_RESET,
+    TOKEN_TTL_MINUTES,
+    create_account_token,
+    find_active_token,
+    invalidate_active_tokens,
+)
 from app.utils.email_delivery import send_email
 from app.utils.rate_limit import rate_limiter
 from app.utils.linkedin_oauth import (
@@ -42,6 +50,10 @@ LINKEDIN_STATE_SESSION_KEY = "linkedin_oauth_state"
 LINKEDIN_PREFILL_SESSION_KEY = "linkedin_prefill"
 PROFILE_NUDGE_SESSION_KEY = "profile_nudge_once"
 MODERATION_SUBMITTED_SESSION_KEY = "moderation_submitted_once"
+EMAIL_VERIFICATION_SENT_SESSION_KEY = "email_verification_sent_once"
+EMAIL_VERIFIED_SESSION_KEY = "email_verified_once"
+PASSWORD_RESET_SENT_SESSION_KEY = "password_reset_sent_once"
+PASSWORD_RESET_DONE_SESSION_KEY = "password_reset_done_once"
 USERNAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
 PASSWORD_SPECIAL_CHARS = "!@#$%^&*_.-?"
 ALLOWED_COMMUNICATIONS = {"video"}
@@ -72,6 +84,7 @@ ALLOWED_MESSAGE_ATTACHMENT_EXTENSIONS = {
 }
 DEFAULT_VIDEO_PLATFORM = "Zoom / Google Meet"
 VIDEO_ROOM_READY_SYSTEM_MARKER = "[[blendin:video-room-ready]]"
+EMAIL_RESEND_RATE_LIMIT_SECONDS = 60
 ONBOARDING_GOAL_OPTIONS = (
     "meaningful_conversations",
     "professional_network",
@@ -138,6 +151,31 @@ def _redirect_to_cabinet() -> RedirectResponse:
 def _profile_url(path: str = "") -> str:
     normalized = path if path.startswith("/") else f"/{path}" if path else ""
     return f"{settings.PUBLIC_BASE_URL}/profile{normalized}"
+
+
+def _email_is_verified(user: Optional[User]) -> bool:
+    return bool(user and user.email and user.email_verified_at)
+
+
+def _render_auth_message(
+    request: Request,
+    *,
+    title: str,
+    body: str,
+    tone: str = "info",
+    status_code: int = 200,
+):
+    return templates.TemplateResponse(
+        "auth_message.html",
+        {
+            "request": request,
+            "page_title": title,
+            "title": title,
+            "body": body,
+            "tone": tone,
+        },
+        status_code=status_code,
+    )
 
 
 def _admin_emails(db: Session) -> set[str]:
@@ -236,6 +274,7 @@ def _build_profile_completion(request: Request, user: User) -> Dict[str, Any]:
 
 def _build_moderation_state(request: Request, user: User, profile_completion: Dict[str, Any]) -> Dict[str, Any]:
     status = (user.moderation_status or "draft").strip().lower() or "draft"
+    email_verified = _email_is_verified(user)
     status_map = {
         "draft": {
             "label": _tr(request, "cabinet.moderation.draft"),
@@ -259,14 +298,19 @@ def _build_moderation_state(request: Request, user: User, profile_completion: Di
         },
     }
     meta = status_map.get(status, status_map["draft"])
+    hint = meta["hint"]
+    if not email_verified:
+        hint = "Confirm your email before profile review and matching."
     return {
         "value": status,
         "label": meta["label"],
         "chip_class": meta["chip_class"],
-        "hint": meta["hint"],
-        "can_submit": profile_completion.get("percent") == 100 and status in {"draft", "rejected"},
+        "hint": hint,
+        "can_submit": email_verified and profile_completion.get("percent") == 100 and status in {"draft", "rejected"},
         "is_approved": status == "approved",
         "needs_completion": profile_completion.get("percent") < 100,
+        "email_verified": email_verified,
+        "needs_email_verification": not email_verified,
         "note": (user.moderation_note or "").strip(),
     }
 
@@ -303,6 +347,50 @@ def _send_profile_submitted_email(user: User) -> None:
             f"{_profile_url()}\n"
         ),
         preference_key="notify_system_email",
+    )
+
+
+def _send_email_verification(db: Session, user: User) -> bool:
+    if not (user.email or "").strip():
+        return False
+
+    invalidate_active_tokens(db, user.id, purpose=TOKEN_PURPOSE_EMAIL_VERIFY)
+    _, raw_token = create_account_token(db, user, purpose=TOKEN_PURPOSE_EMAIL_VERIFY)
+    db.commit()
+
+    verify_url = f"{_profile_url('/email/verify')}?token={raw_token}"
+    return send_email(
+        to_email=user.email,
+        subject="Confirm your MeetIn email",
+        text_body=(
+            f"Hello {user.name or 'there'},\n\n"
+            "Please confirm this email address for your MeetIn account.\n"
+            f"This link is valid for {TOKEN_TTL_MINUTES} minutes:\n\n"
+            f"{verify_url}\n\n"
+            "After confirmation, you can submit your profile for review and join matching rounds.\n"
+        ),
+    )
+
+
+def _send_password_reset_email(db: Session, user: User) -> bool:
+    if not (user.email or "").strip():
+        return False
+
+    invalidate_active_tokens(db, user.id, purpose=TOKEN_PURPOSE_PASSWORD_RESET)
+    _, raw_token = create_account_token(db, user, purpose=TOKEN_PURPOSE_PASSWORD_RESET)
+    db.commit()
+
+    reset_url = f"{_profile_url('/password/reset')}?token={raw_token}"
+    return send_email(
+        to_email=user.email,
+        subject="Reset your MeetIn password",
+        text_body=(
+            f"Hello {user.name or 'there'},\n\n"
+            "Use this link to set a new MeetIn password.\n"
+            f"This link is valid for {TOKEN_TTL_MINUTES} minutes:\n\n"
+            f"{reset_url}\n\n"
+            "If you did not request this, you can ignore this email.\n"
+        ),
     )
 
 
@@ -1012,6 +1100,7 @@ def _login_error(request: Request, message: str, identifier: str = ""):
             "matches": [],
             "login_error": message,
             "login_identifier": identifier,
+            "password_reset_done": bool(request.session.pop(PASSWORD_RESET_DONE_SESSION_KEY, False)),
         },
         status_code=400,
     )
@@ -1025,6 +1114,7 @@ def cabinet_root(
     user = _get_current_user(request, db)
 
     if not user:
+        password_reset_done = bool(request.session.pop(PASSWORD_RESET_DONE_SESSION_KEY, False))
         return templates.TemplateResponse(
             "cabinet.html",
             {
@@ -1034,6 +1124,7 @@ def cabinet_root(
                 "goal_tags": [],
                 "interests_tags": [],
                 "matches": [],
+                "password_reset_done": password_reset_done,
             },
         )
 
@@ -1048,6 +1139,8 @@ def cabinet_root(
     moderation_state = _build_moderation_state(request, user, profile_completion)
     show_profile_nudge = bool(request.session.pop(PROFILE_NUDGE_SESSION_KEY, False))
     show_moderation_submitted = bool(request.session.pop(MODERATION_SUBMITTED_SESSION_KEY, False))
+    show_email_verification_sent = bool(request.session.pop(EMAIL_VERIFICATION_SENT_SESSION_KEY, False))
+    show_email_verified = bool(request.session.pop(EMAIL_VERIFIED_SESSION_KEY, False))
     match_sections = _partition_match_items(matches)
     notifications = (
         db.query(UserNotification)
@@ -1079,6 +1172,8 @@ def cabinet_root(
             "profile_completion": profile_completion,
             "show_profile_nudge": show_profile_nudge,
             "show_moderation_submitted": show_moderation_submitted,
+            "show_email_verification_sent": show_email_verification_sent,
+            "show_email_verified": show_email_verified,
             "notifications": _build_notification_items(notifications),
             "unread_notifications": unread_notifications,
             "notification_preferences": _notification_preferences(user),
@@ -1139,6 +1234,188 @@ def cabinet_login_post(
     return _redirect_to_cabinet()
 
 
+@router.get("/password/forgot")
+def cabinet_password_forgot_get(request: Request):
+    reset_sent = bool(request.session.pop(PASSWORD_RESET_SENT_SESSION_KEY, False))
+    return templates.TemplateResponse(
+        "password_forgot.html",
+        {
+            "request": request,
+            "reset_sent": reset_sent,
+            "identifier": "",
+        },
+    )
+
+
+@router.post("/password/forgot")
+def cabinet_password_forgot_post(
+    request: Request,
+    db: Session = Depends(get_db),
+    identifier: str = Form(""),
+):
+    client_ip = (request.client.host if request.client else "unknown").strip() or "unknown"
+    rate_key = f"password-reset:{client_ip}"
+    limited, retry_after = rate_limiter.is_limited(rate_key, limit=5, window_seconds=900)
+    if limited:
+        return templates.TemplateResponse(
+            "password_forgot.html",
+            {
+                "request": request,
+                "reset_sent": False,
+                "identifier": identifier,
+                "error": f"Too many reset requests. Please wait about {retry_after} seconds.",
+            },
+            status_code=429,
+        )
+
+    rate_limiter.record_failure(rate_key, window_seconds=900)
+    identifier_clean = _normalize_identifier(identifier)
+    if identifier_clean:
+        user = (
+            db.query(User)
+            .filter(or_(User.email == identifier_clean, User.username == identifier_clean))
+            .first()
+        )
+        if user and user.password_hash and user.email:
+            _send_password_reset_email(db, user)
+
+    request.session[PASSWORD_RESET_SENT_SESSION_KEY] = True
+    return RedirectResponse(url="/profile/password/forgot", status_code=303)
+
+
+@router.get("/password/reset")
+def cabinet_password_reset_get(
+    request: Request,
+    token: str = "",
+    db: Session = Depends(get_db),
+):
+    account_token = find_active_token(db, token, purpose=TOKEN_PURPOSE_PASSWORD_RESET)
+    if not account_token:
+        return _render_auth_message(
+            request,
+            title="Password reset link expired",
+            body="This reset link is no longer valid. Request a new password reset link and try again.",
+            tone="error",
+            status_code=400,
+        )
+
+    return templates.TemplateResponse(
+        "password_reset.html",
+        {
+            "request": request,
+            "token": token,
+            "errors": [],
+        },
+    )
+
+
+@router.post("/password/reset")
+def cabinet_password_reset_post(
+    request: Request,
+    db: Session = Depends(get_db),
+    token: str = Form(""),
+    password: str = Form(""),
+    confirm_password: str = Form(""),
+):
+    account_token = find_active_token(db, token, purpose=TOKEN_PURPOSE_PASSWORD_RESET)
+    if not account_token or not account_token.user:
+        return _render_auth_message(
+            request,
+            title="Password reset link expired",
+            body="This reset link is no longer valid. Request a new password reset link and try again.",
+            tone="error",
+            status_code=400,
+        )
+
+    errors: List[str] = []
+    if not password:
+        errors.append(_tr(request, "register.error.password_required"))
+    elif password != confirm_password:
+        errors.append(_tr(request, "register.error.password_mismatch"))
+    elif not _password_is_valid(password):
+        errors.append(_tr(request, "register.error.password_rules"))
+
+    if errors:
+        account_token.attempts = (account_token.attempts or 0) + 1
+        db.commit()
+        return templates.TemplateResponse(
+            "password_reset.html",
+            {
+                "request": request,
+                "token": token,
+                "errors": errors,
+            },
+            status_code=400,
+        )
+
+    user = account_token.user
+    user.password_hash = hash_password(password)
+    account_token.consumed_at = datetime.now(timezone.utc)
+    db.commit()
+
+    request.session.clear()
+    request.session[PASSWORD_RESET_DONE_SESSION_KEY] = True
+    return RedirectResponse(url="/profile", status_code=303)
+
+
+@router.post("/email/resend")
+def cabinet_email_resend(
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = _get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/profile", status_code=303)
+    if _email_is_verified(user):
+        return _redirect_to_cabinet()
+
+    client_ip = (request.client.host if request.client else "unknown").strip() or "unknown"
+    rate_key = f"email-verify:{client_ip}:{user.id}"
+    limited, _ = rate_limiter.is_limited(rate_key, limit=1, window_seconds=EMAIL_RESEND_RATE_LIMIT_SECONDS)
+    if not limited:
+        rate_limiter.record_failure(rate_key, window_seconds=EMAIL_RESEND_RATE_LIMIT_SECONDS)
+        _send_email_verification(db, user)
+        request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
+
+    return _redirect_to_cabinet()
+
+
+@router.get("/email/verify")
+def cabinet_email_verify(
+    request: Request,
+    token: str = "",
+    db: Session = Depends(get_db),
+):
+    account_token = find_active_token(db, token, purpose=TOKEN_PURPOSE_EMAIL_VERIFY)
+    if not account_token or not account_token.user:
+        return _render_auth_message(
+            request,
+            title="Email confirmation link expired",
+            body="This email confirmation link is no longer valid. Sign in and request a new confirmation email.",
+            tone="error",
+            status_code=400,
+        )
+
+    user = account_token.user
+    now = datetime.now(timezone.utc)
+    user.email_verified_at = now
+    account_token.consumed_at = now
+    moderation_submitted = False
+    if _profile_completion_value(user) == 100 and (user.moderation_status or "draft") in {"draft", "rejected"}:
+        moderation_submitted = _submit_user_for_moderation(user)
+    db.commit()
+
+    request.session.clear()
+    request.session["user_id"] = user.id
+    request.session[EMAIL_VERIFIED_SESSION_KEY] = True
+    if moderation_submitted:
+        request.session[MODERATION_SUBMITTED_SESSION_KEY] = True
+        _send_profile_submitted_email(user)
+        _notify_admins_about_candidate(db, user)
+
+    return _redirect_to_cabinet()
+
+
 @router.get("/auth/linkedin/start")
 def cabinet_linkedin_start(request: Request):
     if not settings.linkedin_enabled:
@@ -1194,6 +1471,8 @@ def cabinet_linkedin_callback(
             existing_user.email = linkedin_prefill.get("email") or existing_user.email
             existing_user.linkedin_avatar_url = linkedin_prefill.get("picture") or existing_user.linkedin_avatar_url
             existing_user.linkedin_url = linkedin_prefill.get("profile_url") or existing_user.linkedin_url
+            if existing_user.email:
+                existing_user.email_verified_at = existing_user.email_verified_at or datetime.now(timezone.utc)
             db.commit()
             request.session.clear()
             request.session["user_id"] = existing_user.id
@@ -1320,6 +1599,7 @@ def cabinet_register_post(
     current_user = _get_current_user(request, db)
     is_new_user = current_user is None
     editing = current_user is not None
+    previous_email = (current_user.email or "").strip().lower() if current_user else ""
     errors: List[str] = []
     linkedin_prefill = request.session.get(LINKEDIN_PREFILL_SESSION_KEY)
 
@@ -1439,6 +1719,7 @@ def cabinet_register_post(
         user.is_active = False
         user.moderation_status = "draft"
 
+    email_changed = bool(previous_email and previous_email != email_clean)
     user.name = name_clean
     user.username = username_clean
     user.email = email_clean or None
@@ -1459,6 +1740,14 @@ def cabinet_register_post(
         user.linkedin_avatar_url = linkedin_prefill.get("picture") or user.linkedin_avatar_url
         if user.linkedin_sub:
             user.auth_provider = "linkedin"
+            user.email_verified_at = user.email_verified_at or datetime.now(timezone.utc)
+
+    if email_changed:
+        user.email_verified_at = None
+        user.is_active = False
+        if user.moderation_status == "approved":
+            user.moderation_status = "draft"
+            user.moderation_note = None
 
     db.flush()
 
@@ -1482,7 +1771,7 @@ def cabinet_register_post(
         user.moderation_status = "draft"
         user.moderation_note = None
         user.is_active = False
-    elif current_completion_percent == 100:
+    elif current_completion_percent == 100 and _email_is_verified(user):
         moderation_submitted = _submit_user_for_moderation(user)
 
     try:
@@ -1500,6 +1789,9 @@ def cabinet_register_post(
     request.session.clear()
     request.session["user_id"] = user.id
     _maybe_queue_profile_nudge(request, user)
+    if not _email_is_verified(user) and user.email:
+        _send_email_verification(db, user)
+        request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
     if is_new_user and current_completion_percent < 100:
         _send_pre_registration_email(user)
     if moderation_submitted:
@@ -1566,7 +1858,7 @@ def cabinet_status_update(
     if next_status not in STATUS_OPTIONS:
         return _redirect_to_cabinet()
 
-    if next_status == "active" and (user.moderation_status or "draft") != "approved":
+    if next_status == "active" and ((user.moderation_status or "draft") != "approved" or not _email_is_verified(user)):
         user.is_active = False
         db.commit()
         return _redirect_to_cabinet()
@@ -1586,6 +1878,10 @@ def cabinet_submit_for_moderation(
         return RedirectResponse(url="/profile", status_code=303)
 
     if _profile_completion_value(user) < 100:
+        return _redirect_to_cabinet()
+    if not _email_is_verified(user):
+        _send_email_verification(db, user)
+        request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
         return _redirect_to_cabinet()
 
     user.moderation_status = "pending"

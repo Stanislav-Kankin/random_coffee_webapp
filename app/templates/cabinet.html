@@ -48,6 +48,11 @@
                 {{ login_error }}
             </div>
             {% endif %}
+            {% if password_reset_done %}
+            <div class="mt-5 rounded-2xl border border-[#A0D4BE] bg-[#EAF5F0] px-4 py-3 text-sm text-[#1D7A52]">
+                Your password was updated. Sign in with the new password.
+            </div>
+            {% endif %}
 
             <form method="post" action="/profile/login" class="mt-6 space-y-4">
                 <div>
@@ -66,6 +71,11 @@
                     class="inline-flex w-full items-center justify-center rounded-2xl bg-[#F3EFE9] px-6 py-3 text-base font-semibold text-[#18160F] transition hover:bg-white">
                     {{ t("cabinet.auth.submit") }}
                 </button>
+                <div class="text-center">
+                    <a href="/profile/password/forgot" class="text-sm font-semibold text-[#3B5BA5] transition hover:text-[#2A4484]">
+                        Forgot password?
+                    </a>
+                </div>
             </form>
         </div>
     </div>
@@ -103,6 +113,34 @@
     <div class="mb-6 rounded-[2rem] border border-[#A0D4BE] bg-[#EAF5F0] px-5 py-4 text-[#1D7A52] shadow-[0_8px_24px_rgba(120,100,80,0.08)]">
         <p class="text-sm font-semibold">{{ t("cabinet.moderation.sent_title") }}</p>
         <p class="mt-2 text-sm leading-7 text-[#6B6358]">{{ t("cabinet.moderation.sent_body") }}</p>
+    </div>
+    {% endif %}
+    {% if show_email_verified %}
+    <div class="mb-6 rounded-[2rem] border border-[#A0D4BE] bg-[#EAF5F0] px-5 py-4 text-[#1D7A52] shadow-[0_8px_24px_rgba(120,100,80,0.08)]">
+        <p class="text-sm font-semibold">Email confirmed</p>
+        <p class="mt-2 text-sm leading-7 text-[#6B6358]">Your account email is confirmed. You can now move through profile review and matching.</p>
+    </div>
+    {% endif %}
+    {% if show_email_verification_sent %}
+    <div class="mb-6 rounded-[2rem] border border-[#F5DAAB] bg-[#FDF3EA] px-5 py-4 text-[#C96B2B] shadow-[0_8px_24px_rgba(120,100,80,0.08)]">
+        <p class="text-sm font-semibold">Confirmation email sent</p>
+        <p class="mt-2 text-sm leading-7 text-[#6B6358]">Check your inbox and follow the link to unlock review and matching.</p>
+    </div>
+    {% endif %}
+    {% if moderation_state and moderation_state.needs_email_verification %}
+    <div class="mb-6 rounded-[2rem] border border-[#F5DAAB] bg-[#FDF3EA] px-5 py-4 shadow-[0_8px_24px_rgba(120,100,80,0.08)]">
+        <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+                <p class="text-sm font-semibold text-[#C96B2B]">Confirm your email</p>
+                <p class="mt-2 text-sm leading-7 text-[#6B6358]">We need to verify {{ user.email }} before profile review and matching.</p>
+            </div>
+            <form method="post" action="/profile/email/resend">
+                <button type="submit"
+                    class="inline-flex items-center justify-center rounded-2xl bg-[#C96B2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#A95723]">
+                    Send confirmation
+                </button>
+            </form>
+        </div>
     </div>
     {% endif %}
     {% if show_approved_welcome %}

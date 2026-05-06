@@ -91,6 +91,7 @@ def is_profile_ready(user: User) -> bool:
         and user.moderation_status == "approved"
         and user.name
         and user.email
+        and user.email_verified_at
         and has_auth
         and channels
     )

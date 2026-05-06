@@ -611,7 +611,7 @@ def admin_approve_user(
         user.moderation_status = "approved"
         user.moderation_reviewed_at = datetime.now(timezone.utc)
         user.moderation_note = None
-        user.is_active = True
+        user.is_active = bool(user.email_verified_at)
         create_notification(
             db,
             user_id=user.id,
