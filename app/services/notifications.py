@@ -77,7 +77,7 @@ def send_user_email_notification(
         if sent:
             logger.info("Email notification sent", extra={"user_id": user.id, "email": user.email, "subject": subject})
         else:
-            logger.warning("Email notification skipped by configuration", extra={"user_id": user.id, "email": user.email, "subject": subject})
+            logger.warning("Email notification was not delivered", extra={"user_id": user.id, "email": user.email, "subject": subject})
         return sent
     except Exception:
         logger.exception("Email notification failed", extra={"user_id": user.id, "email": user.email, "subject": subject})

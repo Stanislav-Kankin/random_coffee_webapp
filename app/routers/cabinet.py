@@ -351,7 +351,6 @@ def _send_profile_activated_email(user: User) -> None:
             "You can now appear in matching rounds when there is another compatible active profile.\n\n"
             f"{_profile_url()}\n"
         ),
-        preference_key="notify_system_email",
     )
 
 
@@ -418,7 +417,6 @@ def _send_pre_registration_email(user: User) -> None:
             "To unlock moderation and matching, please complete your profile to 100%.\n\n"
             f"{_profile_url('/profile/edit')}\n"
         ),
-        preference_key="notify_system_email",
     )
 
 
@@ -1497,15 +1495,10 @@ def cabinet_linkedin_callback(
             existing_user.email = linkedin_prefill.get("email") or existing_user.email
             existing_user.linkedin_avatar_url = linkedin_prefill.get("picture") or existing_user.linkedin_avatar_url
             existing_user.linkedin_url = linkedin_prefill.get("profile_url") or existing_user.linkedin_url
-            if existing_user.email:
-                existing_user.email_verified_at = existing_user.email_verified_at or datetime.now(timezone.utc)
-            profile_activated = _activate_user_for_matching(existing_user)
             db.commit()
             request.session.clear()
             request.session["user_id"] = existing_user.id
             _maybe_queue_profile_nudge(request, existing_user)
-            if profile_activated:
-                request.session[PROFILE_ACTIVATED_SESSION_KEY] = True
             return _redirect_to_cabinet()
 
     request.session[LINKEDIN_PREFILL_SESSION_KEY] = linkedin_prefill
@@ -1769,8 +1762,6 @@ def cabinet_register_post(
         user.linkedin_avatar_url = linkedin_prefill.get("picture") or user.linkedin_avatar_url
         if user.linkedin_sub:
             user.auth_provider = "linkedin"
-            if user.email:
-                user.email_verified_at = user.email_verified_at or datetime.now(timezone.utc)
 
     if email_changed:
         user.email_verified_at = None
