@@ -52,6 +52,7 @@ PROFILE_NUDGE_SESSION_KEY = "profile_nudge_once"
 MODERATION_SUBMITTED_SESSION_KEY = "moderation_submitted_once"
 PROFILE_ACTIVATED_SESSION_KEY = "profile_activated_once"
 EMAIL_VERIFICATION_SENT_SESSION_KEY = "email_verification_sent_once"
+EMAIL_VERIFICATION_FAILED_SESSION_KEY = "email_verification_failed_once"
 EMAIL_VERIFIED_SESSION_KEY = "email_verified_once"
 PASSWORD_RESET_SENT_SESSION_KEY = "password_reset_sent_once"
 PASSWORD_RESET_DONE_SESSION_KEY = "password_reset_done_once"
@@ -1151,6 +1152,7 @@ def cabinet_root(
     show_moderation_submitted = bool(request.session.pop(MODERATION_SUBMITTED_SESSION_KEY, False))
     show_profile_activated = bool(request.session.pop(PROFILE_ACTIVATED_SESSION_KEY, False))
     show_email_verification_sent = bool(request.session.pop(EMAIL_VERIFICATION_SENT_SESSION_KEY, False))
+    show_email_verification_failed = bool(request.session.pop(EMAIL_VERIFICATION_FAILED_SESSION_KEY, False))
     show_email_verified = bool(request.session.pop(EMAIL_VERIFIED_SESSION_KEY, False))
     match_sections = _partition_match_items(matches)
     notifications = (
@@ -1185,6 +1187,7 @@ def cabinet_root(
             "show_moderation_submitted": show_moderation_submitted,
             "show_profile_activated": show_profile_activated,
             "show_email_verification_sent": show_email_verification_sent,
+            "show_email_verification_failed": show_email_verification_failed,
             "show_email_verified": show_email_verified,
             "notifications": _build_notification_items(notifications),
             "unread_notifications": unread_notifications,
@@ -1392,8 +1395,10 @@ def cabinet_email_resend(
     limited, _ = rate_limiter.is_limited(rate_key, limit=1, window_seconds=EMAIL_RESEND_RATE_LIMIT_SECONDS)
     if not limited:
         rate_limiter.record_failure(rate_key, window_seconds=EMAIL_RESEND_RATE_LIMIT_SECONDS)
-        _send_email_verification(db, user)
-        request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
+        if _send_email_verification(db, user):
+            request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
+        else:
+            request.session[EMAIL_VERIFICATION_FAILED_SESSION_KEY] = True
 
     return _redirect_to_cabinet()
 
@@ -1808,8 +1813,10 @@ def cabinet_register_post(
     request.session["user_id"] = user.id
     _maybe_queue_profile_nudge(request, user)
     if not _email_is_verified(user) and user.email:
-        _send_email_verification(db, user)
-        request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
+        if _send_email_verification(db, user):
+            request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
+        else:
+            request.session[EMAIL_VERIFICATION_FAILED_SESSION_KEY] = True
     if is_new_user and current_completion_percent < 100:
         _send_pre_registration_email(user)
     if profile_activated:
@@ -1897,8 +1904,10 @@ def cabinet_submit_for_moderation(
     if _profile_completion_value(user) < 100:
         return _redirect_to_cabinet()
     if not _email_is_verified(user):
-        _send_email_verification(db, user)
-        request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
+        if _send_email_verification(db, user):
+            request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
+        else:
+            request.session[EMAIL_VERIFICATION_FAILED_SESSION_KEY] = True
         return _redirect_to_cabinet()
 
     profile_activated = _activate_user_for_matching(user)
