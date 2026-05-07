@@ -9,7 +9,7 @@ from sqlalchemy import or_
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models import Match, MatchMessage
-from app.utils.email_delivery import send_email
+from app.utils.email_delivery import send_email_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ def deliver_unread_message_emails() -> None:
                 continue
 
             to_email, subject, body = payload
-            if send_email(to_email=to_email, subject=subject, text_body=body):
+            if send_email_with_retry(to_email=to_email, subject=subject, text_body=body):
                 message.email_notified_at = datetime.now(timezone.utc)
                 db.commit()
     finally:

@@ -32,7 +32,7 @@ from app.utils.account_tokens import (
     find_active_token,
     invalidate_active_tokens,
 )
-from app.utils.email_delivery import send_email
+from app.utils.email_delivery import send_email_with_retry
 from app.utils.rate_limit import rate_limiter
 from app.utils.linkedin_oauth import (
     build_authorization_url,
@@ -53,6 +53,7 @@ MODERATION_SUBMITTED_SESSION_KEY = "moderation_submitted_once"
 PROFILE_ACTIVATED_SESSION_KEY = "profile_activated_once"
 EMAIL_VERIFICATION_SENT_SESSION_KEY = "email_verification_sent_once"
 EMAIL_VERIFICATION_FAILED_SESSION_KEY = "email_verification_failed_once"
+EMAIL_VERIFICATION_RATE_LIMITED_SESSION_KEY = "email_verification_rate_limited_once"
 EMAIL_VERIFIED_SESSION_KEY = "email_verified_once"
 PASSWORD_RESET_SENT_SESSION_KEY = "password_reset_sent_once"
 PASSWORD_RESET_DONE_SESSION_KEY = "password_reset_done_once"
@@ -86,7 +87,7 @@ ALLOWED_MESSAGE_ATTACHMENT_EXTENSIONS = {
 }
 DEFAULT_VIDEO_PLATFORM = "Zoom / Google Meet"
 VIDEO_ROOM_READY_SYSTEM_MARKER = "[[blendin:video-room-ready]]"
-EMAIL_RESEND_RATE_LIMIT_SECONDS = 60
+EMAIL_RESEND_RATE_LIMIT_SECONDS = 300
 ONBOARDING_GOAL_OPTIONS = (
     "meaningful_conversations",
     "professional_network",
@@ -362,7 +363,8 @@ def _send_email_verification(db: Session, user: User) -> bool:
     db.commit()
 
     verify_url = f"{_profile_url('/email/verify')}?token={raw_token}"
-    sent = send_email(
+    now = datetime.now(timezone.utc)
+    sent = send_email_with_retry(
         to_email=user.email,
         subject="Confirm your MeetIn email",
         text_body=(
@@ -373,10 +375,20 @@ def _send_email_verification(db: Session, user: User) -> bool:
             "After confirmation, your completed profile will become active for matching.\n"
         ),
     )
+    user.confirmation_email_sent_at = now
     if not sent:
-        token.consumed_at = datetime.now(timezone.utc)
-        db.commit()
+        token.consumed_at = now
+    db.commit()
     return sent
+
+
+def _confirmation_email_retry_after_seconds(user: User) -> int:
+    last_sent_at = _normalize_dt(getattr(user, "confirmation_email_sent_at", None))
+    if not last_sent_at:
+        return 0
+    elapsed = (datetime.now(timezone.utc) - last_sent_at).total_seconds()
+    retry_after = EMAIL_RESEND_RATE_LIMIT_SECONDS - int(elapsed)
+    return max(0, retry_after)
 
 
 def _send_password_reset_email(db: Session, user: User) -> bool:
@@ -387,7 +399,7 @@ def _send_password_reset_email(db: Session, user: User) -> bool:
     db.commit()
 
     reset_url = f"{_profile_url('/password/reset')}?token={raw_token}"
-    sent = send_email(
+    sent = send_email_with_retry(
         to_email=user.email,
         subject="Reset your MeetIn password",
         text_body=(
@@ -439,7 +451,7 @@ def _notify_admins_about_candidate(db: Session, user: User) -> None:
         recipients = ["stanislav.kankin@gmail.com"]
 
     for admin_email in recipients:
-        send_email(
+        send_email_with_retry(
             to_email=admin_email,
             subject="New candidate waiting for review",
             text_body=(
@@ -1151,6 +1163,7 @@ def cabinet_root(
     show_profile_activated = bool(request.session.pop(PROFILE_ACTIVATED_SESSION_KEY, False))
     show_email_verification_sent = bool(request.session.pop(EMAIL_VERIFICATION_SENT_SESSION_KEY, False))
     show_email_verification_failed = bool(request.session.pop(EMAIL_VERIFICATION_FAILED_SESSION_KEY, False))
+    show_email_verification_rate_limited = bool(request.session.pop(EMAIL_VERIFICATION_RATE_LIMITED_SESSION_KEY, False))
     show_email_verified = bool(request.session.pop(EMAIL_VERIFIED_SESSION_KEY, False))
     match_sections = _partition_match_items(matches)
     notifications = (
@@ -1186,6 +1199,7 @@ def cabinet_root(
             "show_profile_activated": show_profile_activated,
             "show_email_verification_sent": show_email_verification_sent,
             "show_email_verification_failed": show_email_verification_failed,
+            "show_email_verification_rate_limited": show_email_verification_rate_limited,
             "show_email_verified": show_email_verified,
             "notifications": _build_notification_items(notifications),
             "unread_notifications": unread_notifications,
@@ -1388,15 +1402,22 @@ def cabinet_email_resend(
     if _email_is_verified(user):
         return _redirect_to_cabinet()
 
+    if _confirmation_email_retry_after_seconds(user):
+        request.session[EMAIL_VERIFICATION_RATE_LIMITED_SESSION_KEY] = True
+        return _redirect_to_cabinet()
+
     client_ip = (request.client.host if request.client else "unknown").strip() or "unknown"
     rate_key = f"email-verify:{client_ip}:{user.id}"
     limited, _ = rate_limiter.is_limited(rate_key, limit=1, window_seconds=EMAIL_RESEND_RATE_LIMIT_SECONDS)
-    if not limited:
-        rate_limiter.record_failure(rate_key, window_seconds=EMAIL_RESEND_RATE_LIMIT_SECONDS)
-        if _send_email_verification(db, user):
-            request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
-        else:
-            request.session[EMAIL_VERIFICATION_FAILED_SESSION_KEY] = True
+    if limited:
+        request.session[EMAIL_VERIFICATION_RATE_LIMITED_SESSION_KEY] = True
+        return _redirect_to_cabinet()
+
+    rate_limiter.record_failure(rate_key, window_seconds=EMAIL_RESEND_RATE_LIMIT_SECONDS)
+    if _send_email_verification(db, user):
+        request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
+    else:
+        request.session[EMAIL_VERIFICATION_FAILED_SESSION_KEY] = True
 
     return _redirect_to_cabinet()
 
@@ -1811,7 +1832,9 @@ def cabinet_register_post(
     request.session["user_id"] = user.id
     _maybe_queue_profile_nudge(request, user)
     if not _email_is_verified(user) and user.email:
-        if _send_email_verification(db, user):
+        if _confirmation_email_retry_after_seconds(user):
+            request.session[EMAIL_VERIFICATION_RATE_LIMITED_SESSION_KEY] = True
+        elif _send_email_verification(db, user):
             request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
         else:
             request.session[EMAIL_VERIFICATION_FAILED_SESSION_KEY] = True
@@ -1902,7 +1925,9 @@ def cabinet_submit_for_moderation(
     if _profile_completion_value(user) < 100:
         return _redirect_to_cabinet()
     if not _email_is_verified(user):
-        if _send_email_verification(db, user):
+        if _confirmation_email_retry_after_seconds(user):
+            request.session[EMAIL_VERIFICATION_RATE_LIMITED_SESSION_KEY] = True
+        elif _send_email_verification(db, user):
             request.session[EMAIL_VERIFICATION_SENT_SESSION_KEY] = True
         else:
             request.session[EMAIL_VERIFICATION_FAILED_SESSION_KEY] = True

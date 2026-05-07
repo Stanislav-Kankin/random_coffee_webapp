@@ -45,6 +45,7 @@ class User(Base):
     moderation_reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     moderation_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     email_verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    confirmation_email_sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Каналы связи и контакты
     # contact_channels — JSON строка с флагами, типа:

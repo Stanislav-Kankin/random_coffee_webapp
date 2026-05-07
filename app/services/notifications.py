@@ -6,7 +6,7 @@ from typing import Iterable
 from sqlalchemy.orm import Session
 
 from app.models import User, UserNotification
-from app.utils.email_delivery import send_email
+from app.utils.email_delivery import send_email_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +73,7 @@ def send_user_email_notification(
         return False
 
     try:
-        sent = send_email(to_email=user.email, subject=subject, text_body=body)
+        sent = send_email_with_retry(to_email=user.email, subject=subject, text_body=body)
         if sent:
             logger.info("Email notification sent", extra={"user_id": user.id, "email": user.email, "subject": subject})
         else:

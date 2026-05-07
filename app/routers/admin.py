@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,7 @@ from app.services.matching import (
     run_matching_round,
 )
 from app.services.notifications import create_bulk_notifications, create_notification, send_user_email_notification
-from app.utils.email_delivery import send_email
+from app.utils.email_delivery import check_smtp_connection, get_smtp_status, send_email_with_retry
 from app.utils.rate_limit import rate_limiter
 
 router = APIRouter()
@@ -166,6 +166,7 @@ def _ensure_admin_csrf(request: Request, csrf_token: str) -> None:
 
 
 def _get_email_status() -> dict[str, object]:
+    smtp_status = get_smtp_status()
     return {
         "enabled": settings.smtp_enabled,
         "host": settings.SMTP_HOST,
@@ -174,6 +175,10 @@ def _get_email_status() -> dict[str, object]:
         "poll_seconds": settings.MESSAGE_EMAIL_POLL_SECONDS,
         "uses_tls": settings.SMTP_USE_TLS,
         "uses_ssl": settings.SMTP_USE_SSL,
+        "ok": smtp_status.get("ok"),
+        "checked_at": smtp_status.get("checked_at"),
+        "error": smtp_status.get("error"),
+        "auth_error": smtp_status.get("auth_error"),
     }
 
 
@@ -319,6 +324,20 @@ def admin_index(
     return _render_admin(request, db)
 
 
+@router.get("/smtp-status")
+def admin_smtp_status(admin: str = Depends(get_current_admin)):
+    ok = check_smtp_connection()
+    smtp_status = get_smtp_status()
+    return JSONResponse(
+        {
+            "smtp_ok": ok,
+            "checked_at": smtp_status.get("checked_at"),
+            "error": smtp_status.get("error"),
+            "auth_error": smtp_status.get("auth_error"),
+        }
+    )
+
+
 @router.post("/")
 def admin_run_round(
     request: Request,
@@ -439,7 +458,7 @@ def admin_send_test_email(
         )
 
     try:
-        sent = send_email(
+        sent = send_email_with_retry(
             to_email=target_email,
             subject=subject,
             text_body=(
@@ -459,7 +478,7 @@ def admin_send_test_email(
     message = (
         f"Test email sent to {target_email}."
         if sent
-        else "SMTP is not configured yet. Fill in SMTP settings and try again."
+        else "Test email was not delivered. Check SMTP status and server logs."
     )
     return _render_admin(
         request,
@@ -532,7 +551,7 @@ def admin_send_broadcast(
     sent_recipients: list[str] = []
     for recipient in recipient_snapshot:
         try:
-            sent = send_email(
+            sent = send_email_with_retry(
                 to_email=str(recipient["email"]),
                 subject=subject,
                 text_body=body,

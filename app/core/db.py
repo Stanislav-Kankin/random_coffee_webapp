@@ -69,6 +69,8 @@ def _ensure_schema_updates() -> None:
                     "WHERE email IS NOT NULL AND TRIM(email) != ''"
                 )
             )
+        if "confirmation_email_sent_at" not in user_columns:
+            connection.execute(text("ALTER TABLE users ADD COLUMN confirmation_email_sent_at TIMESTAMP NULL"))
         if "notify_unread_messages_email" not in user_columns:
             connection.execute(text("ALTER TABLE users ADD COLUMN notify_unread_messages_email BOOLEAN NOT NULL DEFAULT TRUE"))
         if "notify_match_events_email" not in user_columns:
