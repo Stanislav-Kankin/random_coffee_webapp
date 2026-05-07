@@ -2,36 +2,18 @@ from __future__ import annotations
 
 import logging
 import smtplib
-from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
-_SMTP_AUTH_BACKOFF_UNTIL: datetime | None = None
 
 
 def send_email(*, to_email: str, subject: str, text_body: str) -> bool:
-    global _SMTP_AUTH_BACKOFF_UNTIL
-
     if not settings.smtp_enabled or not to_email:
         logger.warning(
             "Email send skipped because SMTP is not configured or recipient is missing",
             extra={"smtp_enabled": settings.smtp_enabled, "to_email": to_email, "subject": subject},
-        )
-        return False
-
-    now = datetime.now(timezone.utc)
-    if _SMTP_AUTH_BACKOFF_UNTIL and now < _SMTP_AUTH_BACKOFF_UNTIL:
-        logger.warning(
-            "Email send skipped because SMTP auth is in backoff",
-            extra={
-                "to_email": to_email,
-                "subject": subject,
-                "smtp_host": settings.SMTP_HOST,
-                "smtp_port": settings.SMTP_PORT,
-                "retry_after": _SMTP_AUTH_BACKOFF_UNTIL.isoformat(),
-            },
         )
         return False
 
@@ -67,10 +49,18 @@ def send_email(*, to_email: str, subject: str, text_body: str) -> bool:
             if settings.SMTP_USERNAME:
                 server.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
             server.send_message(message)
-    except smtplib.SMTPAuthenticationError:
-        _SMTP_AUTH_BACKOFF_UNTIL = now + timedelta(minutes=15)
+    except smtplib.SMTPAuthenticationError as exc:
+        smtp_code = getattr(exc, "smtp_code", None)
+        smtp_error = str(getattr(exc, "smtp_error", exc))
         logger.error(
-            "SMTP authentication rejected; email delivery paused temporarily",
+            "SMTP authentication rejected: code=%s error=%s host=%s port=%s tls=%s ssl=%s username=%s",
+            smtp_code,
+            smtp_error,
+            settings.SMTP_HOST,
+            settings.SMTP_PORT,
+            settings.SMTP_USE_TLS,
+            settings.SMTP_USE_SSL,
+            settings.SMTP_USERNAME,
             extra={
                 "to_email": to_email,
                 "subject": subject,
@@ -79,7 +69,8 @@ def send_email(*, to_email: str, subject: str, text_body: str) -> bool:
                 "smtp_tls": settings.SMTP_USE_TLS,
                 "smtp_ssl": settings.SMTP_USE_SSL,
                 "smtp_username": settings.SMTP_USERNAME,
-                "retry_after": _SMTP_AUTH_BACKOFF_UNTIL.isoformat(),
+                "smtp_code": smtp_code,
+                "smtp_error": smtp_error,
             },
         )
         return False
@@ -98,6 +89,5 @@ def send_email(*, to_email: str, subject: str, text_body: str) -> bool:
         )
         return False
 
-    _SMTP_AUTH_BACKOFF_UNTIL = None
     logger.info("Email sent successfully", extra={"to_email": to_email, "subject": subject})
     return True
